@@ -4,7 +4,6 @@
   "description": "",
   "license": "BSD-3-Clause",
   "private": true,
-  "packageManager": "yarn@1.22.22",
   "scripts": {
     "build": "d2-app-scripts build",
     "start": "d2-app-scripts start",
