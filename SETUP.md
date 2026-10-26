@@ -8,10 +8,20 @@ cd School-Inspection-DHIS2
 npm install
 ```
 
-Then run these in two terminals:
+Alternative 1 - Run these two in terminal:
 
 ```bash
 npm run portal
+```
+
+```bash
+npm start
+```
+
+Alternative 2 - Run these two in terminal:
+
+```bash
+npx dhis-portal --target=https://research.im.dhis2.org/in5320g12
 ```
 
 ```bash
