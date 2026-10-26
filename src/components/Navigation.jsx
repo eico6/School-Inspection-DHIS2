@@ -1,18 +1,17 @@
 import React from "react";
 import { Menu, MenuItem } from "@dhis2/ui";
+import { useLocation, useNavigate } from "react-router";
 
-export function Navigation(props) {
+export function Navigation() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   return (
     <Menu>
       <MenuItem
-        label="Browse"
-        active={props.activePage == "Browse"}
-        onClick={() => props.activePageHandler("Browse")}
-      />
-      <MenuItem
-        label="Insert"
-        active={props.activePage == "Insert"}
-        onClick={() => props.activePageHandler("Insert")}
+        label="Schools"
+        active={location.pathname === "/" || location.pathname.startsWith("/schools")}
+        onClick={() => navigate("/")}
       />
     </Menu>
   );

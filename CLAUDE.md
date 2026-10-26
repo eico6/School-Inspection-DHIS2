@@ -1,0 +1,59 @@
+# School Inspection app (IN5320 h26, group 12)
+
+DHIS2 web app that supports school inspectors in Edutopia (IN5320 group project).
+Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
+
+## Stack
+- DHIS2 App Platform (`@dhis2/cli-app-scripts` 12.x, Vite, React 18)
+- JavaScript, not TypeScript. JSX only in `.jsx` files.
+- npm only. Commit `package-lock.json`; never add `yarn.lock` or `pnpm-lock.yaml`.
+- All API calls through `@dhis2/app-runtime` (`useDataQuery`, `useDataMutation`). No fetch/axios, no hard-coded server URLs or credentials.
+- UI: `@dhis2/ui` components and design tokens (`spacers`, `colors`, `<CssVariables>`). Styling with CSS Modules (`*.module.css`). No Tailwind. Don't override @dhis2/ui internal styles.
+- Routing: React Router 7 with `HashRouter` (DHIS2 serves the app as static files). Routes are defined in `src/App.jsx`.
+- Code style: match existing files (2-space indent, double quotes, named exports for pages and components).
+
+## Commands
+- `npm install`
+- Two terminals: `npm run portal` (dhis-portal proxy to the group instance at http://localhost:9999) and `npm start` (app at http://localhost:3000). Log in with server `http://localhost:9999`.
+- Don't use the built-in `--proxy` option: with this instance the login loops back to the login page (the session cookie is lost). dhis-portal keeps the cookie in the proxy instead.
+- `npm run build` → installable zip in `build/bundle/`; `npm run deploy` uploads it.
+
+## DHIS2 instance
+- https://research.im.dhis2.org/in5320g12 (group instance; NOT data.research.dhis2.org/in5320)
+- Credentials are in the course's technical starting point PDF. Never put them in code, commits, docs or screenshots.
+- UIDs (case-sensitive; verify in the instance):
+  - School Inspection event program: `UxK2o06ScIe`
+  - Baseline data set "EMIS Toolkit - Primary Tool": `x0V4c4DxJHE`
+  - Org unit levels: 1 National, 2 Region, 3 District, 4 Schools
+  - User `in5320` is assigned to the districts Banjul `RlPlK44dtoo` (35 schools) and Kanifing `Bp3y61WbHwn` (502 schools). The planner reads these from `/api/me`.
+  - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
+  - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
+  - Example baseline data item: `ue3QIMOAC7G`
+
+## API rules
+- Read events: `GET /api/tracker/events` (program, orgUnit, orgUnitMode=DESCENDANTS, order=occurredAt:desc, fields)
+- Write events: `POST /api/tracker?async=false` with `{ events: [...] }`, `importStrategy=CREATE_AND_UPDATE` (default is CREATE). Never `/api/events` (removed in 2.42).
+- Use `occurredAt` with an ISO date (2026-10-29), not `eventDate` or a period like 202510.
+- Always read the import report; the importer also enforces some program rules.
+- Baseline (aggregate): `/api/dataValueSets` for raw values, `/api/analytics` for totals (analytics can lag).
+- Request only the fields you need; collections are paged (default 50).
+- dataStore only for app config, with namespace and schema decided first.
+- Check `/api/system/info` for the server version and read the matching docs.
+
+## Requirements
+- Compulsory: routine and follow-up inspections (follow-up = school inspected within 6 months; builds on the previous inspection's observations), data entry with validation and clear feedback, and a review step that compares new data with historical data before submit.
+- Additional (assumed, confirm with the group): #1 School visit planner, #4 Offline work.
+- Offline: `pwa: { enabled: true }` in d2.config.js; show `useDhis2ConnectionStatus`; save inspections to a local outbox first and sync when connected; get event UIDs while online from `/api/system/id`.
+- Users are school inspectors with mixed digital skills: use inspection terms, not DHIS2 jargon; follow the DHIS2 design system.
+
+## Structure
+- `src/App.jsx`: HashRouter and routes
+- `src/pages/`: PlannerPage (`#/`), SchoolPage (`#/schools/:schoolId`), InspectionPage (`#/schools/:schoolId/inspect`), ReviewPage (`#/schools/:schoolId/review`)
+- `src/components/`: shared components (Navigation)
+- `src/queries/`: query and mutation objects
+- `src/hooks/`, `src/utils/`: shared hooks and helpers
+- Planned: `src/offline/` (outbox and sync), `src/constants.js` (UIDs only), `docs/api-notes.md`, `docs/platform-log.md`
+
+## Workflow
+- Work on branches and merge to `main` through pull requests; merge often.
+- Keep README sections current: functionality, implementation, missing/not working.

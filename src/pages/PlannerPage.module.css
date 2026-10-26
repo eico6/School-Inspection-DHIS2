@@ -1,0 +1,11 @@
+.filters {
+  display: grid;
+  grid-template-columns: 240px minmax(200px, 360px);
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.count {
+  margin: 8px 0;
+  color: #4a5768;
+}

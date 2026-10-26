@@ -12,10 +12,7 @@ import enTranslations from './en/translations.json'
 
 const namespace = 'default'
 
-// Use 'deep' = true and 'overwrite' = false to add to, but not overwrite,
-// custom translations from the datastore (added by the app adapter)
-
-i18n.addResourceBundle('en', namespace, enTranslations, true, false)
-i18n.addResourceBundle('en', namespace, enTranslations, true, false)
+i18n.addResources('en', namespace, enTranslations)
+i18n.addResources('en', namespace, enTranslations)
 
 export default i18n
