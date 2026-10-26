@@ -1,0 +1,21 @@
+# DHIS2 platform
+node_modules
+.d2
+build
+src/locales
+
+# Secrets and local config
+.env
+.env.*
+
+# OS and editor files
+.DS_Store
+.vscode
+.idea
+
+# Logs and test output
+*.log
+coverage
+
+# Claude Code local settings
+.claude

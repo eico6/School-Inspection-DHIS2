@@ -1,0 +1,23 @@
+{
+  "name": "school-inspection-g12",
+  "version": "1.0.0",
+  "description": "",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "packageManager": "yarn@1.22.22",
+  "scripts": {
+    "build": "d2-app-scripts build",
+    "start": "d2-app-scripts start",
+    "test": "d2-app-scripts test",
+    "deploy": "d2-app-scripts deploy"
+  },
+  "dependencies": {
+    "@dhis2/app-runtime": "^3.17.4",
+    "@dhis2/ui": "^10.20.0",
+    "react": "^18",
+    "react-dom": "^18"
+  },
+  "devDependencies": {
+    "@dhis2/cli-app-scripts": "^12.11.0-alpha.1"
+  }
+}

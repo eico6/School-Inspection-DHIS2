@@ -1,7 +1,3 @@
 {
-    "ERROR": "ERROR",
-    "Loading...": "Loading...",
-    "Hello {{name}}": "Hello {{name}}",
-    "Welcome to DHIS2!": "Welcome to DHIS2!",
-    "__MANIFEST_APP_TITLE_Application title": "myfirstapp2"
+    "__MANIFEST_APP_TITLE_Application title": "school-inspection-g12"
 }

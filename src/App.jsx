@@ -2,9 +2,9 @@ import React from "react";
 import classes from "./App.module.css";
 import { useState } from "react";
 
-import { Browse } from "./Browse";
-import { Insert } from "./Insert";
-import { Navigation } from "./Navigation";
+import { Browse } from "./pages/Browse";
+import { Insert } from "./pages/Insert";
+import { Navigation } from "./components/Navigation";
 
 function MyApp() {
   const [activePage, setActivePage] = useState("Browse");
