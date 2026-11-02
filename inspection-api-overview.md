@@ -23,6 +23,7 @@ All requests use `https://research.im.dhis2.org/in5320g12` and require login. `f
 | Data element | A question in the questionnaire. |
 | Option set | The allowed choices for a question. |
 | Event | One inspection: a school, a date and answers linked to question IDs. |
+| Note | A free-text comment attached to an inspection, separate from the question answers. |
 
 Every inspection uses the same program and stage. Each visit creates a new event.
 
@@ -119,6 +120,31 @@ The answers above mean **20 classrooms** and **Outstanding computer lab conditio
 
 `order=occurredAt:desc` sorts newest first. `pageSize=1` returns one inspection. Follow `pager.nextPage` for older results.
 
+### Read inspection notes
+
+`notes` contains comments on the inspection. Each entry is a separate note; the two `"test"` entries have different IDs, so they are two saved comments.
+
+[Get inspections with notes](https://research.im.dhis2.org/in5320g12/api/tracker/events?program=UxK2o06ScIe&orgUnit=RVonF1pqAyH&order=occurredAt:desc&pageSize=1&fields=event,notes%5Bnote,value,storedAt,createdBy%5BdisplayName%5D%5D)
+
+One of the `"test"` notes, with only the requested properties:
+
+```json
+{
+  "note": "wX5RUQISSMJ",
+  "value": "test",
+  "storedAt": "2026-10-26T09:55:04.916",
+  "createdBy": { "displayName": "admin admin" }
+}
+```
+
+The earlier history query does not request `notes`, so it leaves them out even when they exist. A missing property alone does not prove there are no notes. Request `notes` explicitly and handle both a missing property and an empty array:
+
+```js
+const notes = event.notes ?? [];
+```
+
+Notes work like a logbook: saved notes cannot be edited or deleted individually. Add a new note to correct an earlier one. [DHIS2 notes reference](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/tracker.html#notes)
+
 ## 4. Save a new inspection
 
 Send this example body to `POST /api/tracker?async=false`:
@@ -136,6 +162,9 @@ Send this example body to `POST /api/tracker?async=false`:
         { "dataElement": "ya5SyA5hej4", "value": "20" },
         { "dataElement": "Nvp4hIbXrzF", "value": "true" },
         { "dataElement": "gzhjCMe7OyS", "value": "4" }
+      ],
+      "notes": [
+        { "value": "Two classrooms need roof repairs. Follow up next visit." }
       ]
     }
   ]
@@ -143,6 +172,8 @@ Send this example body to `POST /api/tracker?async=false`:
 ```
 
 Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspection date and entered answers. Send values as strings, including numbers and booleans.
+
+To add a note, include `notes: [{ "value": "Your comment" }]` alongside `dataValues`. DHIS2 generates the note ID, timestamp and author. Omit `notes` when there is no comment.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 
