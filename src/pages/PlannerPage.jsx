@@ -8,9 +8,11 @@ import {
   NoticeBox,
   SingleSelectField,
   SingleSelectOption,
+  Table,TableHead,TableRowHead,TableCellHead,TableBody,TableRow, TableCell, Button, Tag,
 } from "@dhis2/ui";
 import { useNavigate } from "react-router";
 import classes from "./PlannerPage.module.css";
+import { SchoolTable } from "../components/SchoolTable";
 
 // The areas (districts) the logged-in inspector is assigned to in DHIS2,
 // with the schools directly under each area.
@@ -77,15 +79,39 @@ export function PlannerPage() {
         {schools.length === 0 ? (
           <NoticeBox title="No matching schools">Try another name.</NoticeBox>
         ) : (
-          <Menu>
+          <Table>
+            <TableHead>
+              <TableRowHead>
+                <TableCellHead>School</TableCellHead>
+                <TableCellHead>Last Inspection</TableCellHead> 
+                <TableCellHead>Suggested next</TableCellHead>
+                <TableCellHead>Action</TableCellHead>
+              </TableRowHead>
+            </TableHead>
+            <TableBody>
             {schools.map((school) => (
-              <MenuItem
-                key={school.id}
-                label={school.displayName}
-                onClick={() => navigate(`/schools/${school.id}`)}
-              />
+              <TableRow key={school.id} >
+                <TableCell> 
+                  <a
+                    href={`#/schools/${school.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/schools/${school.id}`);
+    }}
+  >
+    {school.displayName}
+  </a>
+  </TableCell>
+            {/* Add in the function showing the last inspection and suggested next (Routine or Follow-up) later */}
+                <TableCell>
+                  <Button small onClick={() => navigate(`/schools/${school.id}/inspect`)}>
+                Start Inspection
+                </Button>
+              </TableCell>
+              </TableRow>
             ))}
-          </Menu>
+          </TableBody>
+        </Table>
         )}
       </>
     );
