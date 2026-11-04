@@ -17,10 +17,19 @@ export function PreviewProvider({ children }) {
     setCurrentSchoolId(school.id);
     setDrafts((current) => ({
       ...current,
-      [school.id]: { ...(current[school.id] ?? emptyDraft(school)), ...changes },
+      [school.id]: {
+        ...(current[school.id] ?? emptyDraft(school)),
+        ...changes,
+      },
     }));
   }
-  return <PreviewContext.Provider value={{ drafts, updateDraft, currentSchoolId, setCurrentSchoolId }}>{children}</PreviewContext.Provider>;
+  return (
+    <PreviewContext.Provider
+      value={{ drafts, updateDraft, currentSchoolId, setCurrentSchoolId }}
+    >
+      {children}
+    </PreviewContext.Provider>
+  );
 }
 export const usePreview = () => useContext(PreviewContext);
 export function useSchoolPreview() {
@@ -35,5 +44,9 @@ export function useSchoolPreview() {
 }
 export function displayDate(value) {
   if (!value) return "No date selected";
-  return new Date(value + "T12:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(value + "T12:00:00").toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }

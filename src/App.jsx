@@ -7,7 +7,10 @@ import { PlannerPage } from "./pages/PlannerPage";
 import { SchoolPage } from "./pages/SchoolPage";
 import { StartInspectionPage } from "./pages/StartInspectionPage";
 import { InspectionPage } from "./pages/InspectionPage";
-import { PreviousRecommendationsPage, RecommendationsPage } from "./pages/RecommendationsPage";
+import {
+  PreviousRecommendationsPage,
+  RecommendationsPage,
+} from "./pages/RecommendationsPage";
 import { ReviewPage, ReportPage, ConfirmationPage } from "./pages/ReviewPage";
 import classes from "./App.module.css";
 
@@ -28,23 +31,44 @@ export default function MyApp() {
       <PreviewProvider>
         <CssVariables colors spacers theme />
         <div className={classes.app}>
-          <a className={classes.skipLink} href="#main-content" onClick={(event) => {
-            event.preventDefault();
-            document.getElementById("main-content")?.focus();
-          }}>Skip to content</a>
+          <a
+            className={classes.skipLink}
+            href="#main-content"
+            onClick={(event) => {
+              event.preventDefault();
+              document.getElementById("main-content")?.focus();
+            }}
+          >
+            Skip to content
+          </a>
           <Navigation />
           <RouteFocus />
           <Routes>
             <Route path="/" element={<PlannerPage />} />
             <Route path="/inspect" element={<StartInspectionPage />} />
             <Route path="/schools/:schoolId" element={<SchoolPage />} />
-            <Route path="/schools/:schoolId/inspect" element={<StartInspectionPage />} />
-            <Route path="/schools/:schoolId/inspect/previous" element={<PreviousRecommendationsPage />} />
-            <Route path="/schools/:schoolId/inspect/form" element={<InspectionPage />} />
-            <Route path="/schools/:schoolId/inspect/recommendations" element={<RecommendationsPage />} />
+            <Route
+              path="/schools/:schoolId/inspect"
+              element={<StartInspectionPage />}
+            />
+            <Route
+              path="/schools/:schoolId/inspect/previous"
+              element={<PreviousRecommendationsPage />}
+            />
+            <Route
+              path="/schools/:schoolId/inspect/form"
+              element={<InspectionPage />}
+            />
+            <Route
+              path="/schools/:schoolId/inspect/recommendations"
+              element={<RecommendationsPage />}
+            />
             <Route path="/schools/:schoolId/review" element={<ReviewPage />} />
             <Route path="/schools/:schoolId/report" element={<ReportPage />} />
-            <Route path="/schools/:schoolId/confirmation-preview" element={<ConfirmationPage />} />
+            <Route
+              path="/schools/:schoolId/confirmation-preview"
+              element={<ConfirmationPage />}
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
