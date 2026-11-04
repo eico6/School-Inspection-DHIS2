@@ -1,21 +1,53 @@
 import React from "react";
-import { Button, ButtonStrip } from "@dhis2/ui";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
+import { Button, InputField, Radio, SingleSelectField, SingleSelectOption } from "@dhis2/ui";
+import { Page, Panel, WorkflowHeading, Actions, BackButton, MissingSchool } from "../components/InspectionLayout";
+import { useSchoolPreview } from "../preview/PreviewContext";
+import { sections, ratings } from "../preview/data";
+import classes from "../App.module.css";
+
+function PreviewField({ field, value, previous, onChange }) {
+  return <div className={classes.formField}>
+    {previous && <span className={classes.previousValue}>Last time: {field.previous}</span>}
+    {field.kind === "boolean" ? <fieldset className={classes.radioField}><legend>{field.label}</legend><div className={classes.radioRow}>
+      {["Yes", "No"].map((answer) => <Radio key={answer} name={field.id} label={answer} value={answer} checked={value === answer} onChange={() => onChange(answer)} />)}
+      {value && <button type="button" className={classes.textButton} onClick={() => onChange("")}>Clear</button>}
+    </div></fieldset> : field.kind === "rating" ?
+      <SingleSelectField label={field.label} selected={value} onChange={({ selected }) => onChange(selected)} placeholder="Select a rating" clearable>
+        {ratings.map((rating) => <SingleSelectOption key={rating} value={rating} label={rating} />)}
+      </SingleSelectField> :
+      <InputField label={field.label} name={field.id} type="number" value={value} onChange={({ value: answer }) => onChange(answer)} placeholder="Enter a number" inputWidth="280px" step="any" />}
+  </div>;
+}
 
 export function InspectionPage() {
-  const { schoolId } = useParams();
+  const { school, draft, update } = useSchoolPreview();
   const navigate = useNavigate();
-
-  return (
-    <div>
-      <h1>Inspection</h1>
-      <p>Inspection form: (coming soon)</p>
-      <ButtonStrip>
-        <Button primary onClick={() => navigate(`/schools/${schoolId}/review`)}>
-          Review
-        </Button>
-        <Button onClick={() => navigate(`/schools/${schoolId}`)}>Back</Button>
-      </ButtonStrip>
+  const [params, setParams] = useSearchParams();
+  if (!school) return <MissingSchool />;
+  const index = Math.max(0, sections.findIndex((item) => item.id === params.get("section")));
+  const section = sections[index];
+  const base = "/schools/" + school.id;
+  const selectSection = (next) => { setParams({ section: sections[next].id }); document.getElementById("form-section")?.scrollIntoView({ block: "start" }); };
+  return <Page>
+    <WorkflowHeading title="Inspection form" school={school} draft={draft} active="form" />
+    <div className={classes.formLayout}>
+      <nav className={classes.sectionNav} aria-label="Form sections"><p>Sections</p>
+        {sections.map((item, itemIndex) => <button key={item.id} className={index === itemIndex ? classes.activeSection : ""} aria-current={index === itemIndex ? "step" : undefined} onClick={() => selectSection(itemIndex)}>
+          <span>{itemIndex + 1}. {item.label}</span><span className={classes.muted}>{item.fields.filter((field) => draft.answers[field.id]).length} of {item.fields.length}</span>
+        </button>)}
+      </nav>
+      <div className={classes.sectionContent} id="form-section">
+        <Panel title={(index + 1) + ". " + section.label} action={<span className={classes.muted}>Section {index + 1} of {sections.length}</span>}>
+          <p className={classes.developerNote}>Example fields · All answers are optional. Validation and live questions come in a later iteration.</p>
+          <div className={classes.fields}>{section.fields.map((field) => <PreviewField key={field.id} field={field} previous={!!school.date} value={draft.answers[field.id] ?? ""} onChange={(value) => update({ answers: { ...draft.answers, [field.id]: value } })} />)}</div>
+        </Panel>
+        <Actions back={<BackButton onClick={() => index > 0 ? selectSection(index - 1) : navigate(base + "/inspect" + (draft.type === "Follow-up" ? "/previous" : ""))}>{index > 0 ? "Back to " + sections[index - 1].label : "Back"}</BackButton>}>
+          <Button primary onClick={() => index < sections.length - 1 ? selectSection(index + 1) : navigate(base + "/inspect/recommendations")}>
+            {index < sections.length - 1 ? "Continue to " + sections[index + 1].label : "Continue to recommendations"}
+          </Button>
+        </Actions>
+      </div>
     </div>
-  );
+  </Page>;
 }
