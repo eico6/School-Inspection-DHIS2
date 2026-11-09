@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router";
 import {
   Button,
+  CircularLoader,
   DataTable,
   DataTableHead,
   DataTableBody,
@@ -10,9 +11,11 @@ import {
   DataTableCell,
   IconCheckmark16,
   IconChevronLeft16,
+  NoticeBox,
   Tag,
 } from "@dhis2/ui";
 import { displayDate } from "../preview/PreviewContext";
+import { useSchools } from "../hooks/SchoolsProvider";
 import classes from "../App.module.css";
 
 export function Page({ children, size = "wide" }) {
@@ -190,11 +193,34 @@ export function PreviewTable({ columns, rows, label }) {
   );
 }
 export function MissingSchool() {
+  const { loading, error, refetch } = useSchools();
+  if (loading) {
+    return (
+      <Page>
+        <CircularLoader />
+      </Page>
+    );
+  }
+  if (error) {
+    return (
+      <Page>
+        <BackLink />
+        <NoticeBox error title="Could not load your schools">
+          {error.message}
+          <div>
+            <Button small onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        </NoticeBox>
+      </Page>
+    );
+  }
   return (
     <Page>
       <Heading
-        title="Choose an example school"
-        subtitle="This preview uses School A–F. Live school data will be connected in the next iteration."
+        title="School not found"
+        subtitle="This school is not in your assigned areas, or the link is wrong."
       />
       <BackLink />
     </Page>

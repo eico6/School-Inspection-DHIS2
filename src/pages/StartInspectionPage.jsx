@@ -19,13 +19,14 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { usePreview } from "../preview/PreviewContext";
-import { schools } from "../preview/data";
+import { useSchools } from "../hooks/SchoolsProvider";
 import classes from "../App.module.css";
 
 export function StartInspectionPage() {
   const { schoolId } = useParams();
   const navigate = useNavigate();
   const preview = usePreview();
+  const { schools, loading } = useSchools();
   const [selectedId, setSelectedId] = useState("");
   const school = schools.find((item) => item.id === (schoolId || selectedId));
   const draft = school && preview.drafts[school.id];
@@ -61,7 +62,8 @@ export function StartInspectionPage() {
                 label="School"
                 selected={selectedId}
                 onChange={({ selected }) => setSelectedId(selected)}
-                placeholder="Select a school"
+                placeholder={loading ? "Loading schools…" : "Select a school"}
+                disabled={loading}
                 filterable
               >
                 {schools.map((item) => (
@@ -72,9 +74,6 @@ export function StartInspectionPage() {
                   />
                 ))}
               </SingleSelectField>
-            )}
-            {!schoolId && (
-              <p className={classes.developerNote}>Example assigned schools</p>
             )}
           </div>
           <div>

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from "react";
 import { useParams } from "react-router";
-import { schools } from "./data";
+import { useSchools } from "../hooks/SchoolsProvider";
 
 const PreviewContext = createContext(null);
 const emptyDraft = (school) => ({
@@ -34,6 +34,7 @@ export function PreviewProvider({ children }) {
 export const usePreview = () => useContext(PreviewContext);
 export function useSchoolPreview() {
   const { schoolId } = useParams();
+  const { schools } = useSchools();
   const school = schools.find((item) => item.id === schoolId);
   const preview = usePreview();
   return {
