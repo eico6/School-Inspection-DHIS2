@@ -28,6 +28,8 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - User `in5320` is assigned to the districts Banjul `RlPlK44dtoo` (35 schools) and Kanifing `Bp3y61WbHwn` (502 schools). The planner reads these from `/api/me`.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
+  - The inspection program is assigned to 3 schools only: Atta Awun Islamic LBS `RVonF1pqAyH`, Albion LBS `Shc3qNhrPAz` (registered as closed since 31 Aug 2026) and Bethel LBS `UHeYtNeR3CM`. An inspection for any other school, Campama LBS included, is rejected with E1029 (checked 10 Nov 2026).
+  - "Inspection Type" question `H3KCOzXt2GQ` (codes `ROUTINE_INSPECTION`, `FOLLOW_UP`) was added to the program on 10 Nov 2026; older inspections have no answer to it.
   - Example baseline data item: `ue3QIMOAC7G`
 
 ## API rules
@@ -48,10 +50,12 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 
 ## Structure
 - `src/App.jsx`: HashRouter and routes
-- `src/pages/`: PlannerPage (`#/`), SchoolPage (`#/schools/:schoolId`), InspectionPage (`#/schools/:schoolId/inspect`), ReviewPage (`#/schools/:schoolId/review`)
-- `src/components/`: shared components (Navigation)
+- `src/pages/`: PlannerPage (`#/`), InspectionPlanPage (`#/plan`), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), ReportPage (`#/schools/:schoolId/report`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`)
+- `src/components/`: shared components (Navigation, InspectionLayout, InspectionDetails, SchoolVisit)
 - `src/queries/`: query and mutation objects
-- `src/hooks/`, `src/utils/`: shared hooks and helpers
+- `src/hooks/`: SchoolsProvider (schools, inspections, form), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined)
+- `src/utils/`: rules as plain functions with unit tests (`npm test`): priority, plans, form, inspection, schools
+- API contract, the visit plan format and what was verified in the instance: `inspection-api-overview.md`
 - Planned: `src/offline/` (outbox and sync), `src/constants.js` (UIDs only), `docs/api-notes.md`, `docs/platform-log.md`
 
 ## Workflow
