@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   Button,
   ButtonStrip,
@@ -16,11 +16,22 @@ import {
   BackLink,
   Panel,
   PreviewTable,
+  TypeTag,
   MissingSchool,
 } from "../components/InspectionLayout";
-import { useSchoolPreview } from "../preview/PreviewContext";
+import {
+  InspectionDetails,
+  InspectionSummary,
+} from "../components/InspectionDetails";
+import {
+  ReasonTag,
+  SchoolLocation,
+  SchoolWarnings,
+} from "../components/SchoolVisit";
+import { usePlanner } from "../hooks/usePlanner";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { summariseRecommendations } from "../utils/inspection";
+import { describeWhen, displayWhen } from "../utils/plans";
 import searchIcon from "../assets/inspection/search.svg";
 import classes from "../App.module.css";
 
@@ -36,14 +47,77 @@ function RecommendationsCell({ recommendations }) {
 }
 
 export function SchoolPage() {
-  const { school } = useSchoolPreview();
+  const { schoolId } = useParams();
+  const planner = usePlanner();
+  const school = planner.schools.find((item) => item.id === schoolId);
   if (!school) return <MissingSchool />;
-  return <SchoolLog school={school} />;
+  // The key starts a fresh log (and history request) for another school.
+  return <SchoolLog key={school.id} school={school} planner={planner} />;
 }
 
-// The school log: every inspection of one school, newest first. Separate
-// component so the history is only requested once the school is known.
-function SchoolLog({ school }) {
+function PlannedVisit({ school, planner }) {
+  const { nextVisit } = school;
+  if (planner.plansLoading) {
+    return <span className={classes.muted}>Loading…</span>;
+  }
+  if (planner.plansError) {
+    return (
+      <>
+        <span className={classes.muted}>
+          Your inspection plan could not be loaded
+        </span>
+        <Button small onClick={() => planner.reloadPlans()}>
+          Try again
+        </Button>
+      </>
+    );
+  }
+  if (!nextVisit) {
+    return <span className={classes.muted}>No visit planned</span>;
+  }
+  return (
+    <>
+      {displayWhen(nextVisit)} ({describeWhen(nextVisit.date, planner.today)})
+      <TypeTag type={nextVisit.type} />
+      <Link to="/plan">Open inspection plan</Link>
+    </>
+  );
+}
+
+// Why and when to visit this school, and where it is.
+function VisitStatus({ school, planner }) {
+  const { need } = school;
+  return (
+    <Panel title="Visit">
+      <dl className={classes.summaryList}>
+        <div>
+          <dt>Why visit</dt>
+          <dd className={classes.inline}>
+            <ReasonTag reason={need.reason} />
+            {[need.detail, need.note].filter(Boolean).join(". ")}
+          </dd>
+        </div>
+        <div>
+          <dt>Planned visit</dt>
+          <dd className={classes.inline}>
+            <PlannedVisit school={school} planner={planner} />
+          </dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>
+            <SchoolLocation school={school} showCoordinates />
+          </dd>
+        </div>
+      </dl>
+    </Panel>
+  );
+}
+
+// The school log: what is known about one school. The latest inspection in
+// full, then every inspection, newest first. Separate component so the
+// history is only requested once the school is known.
+function SchoolLog({ school, planner }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("any");
@@ -58,8 +132,9 @@ function SchoolLog({ school }) {
         (typeFilter === "unknown" ? !entry.type : entry.type === typeFilter)),
   );
   const reportPath = (entry) => base + "/report?event=" + entry.id;
+  const latest = entries[0];
 
-  const parts = [school.path];
+  const parts = [school.location];
   if (!loading && !error) {
     parts.push(
       entries.length === 1 ? "1 inspection" : entries.length + " inspections",
@@ -86,6 +161,8 @@ function SchoolLog({ school }) {
           </Button>
         </ButtonStrip>
       </Heading>
+      <SchoolWarnings school={school} />
+      <VisitStatus school={school} planner={planner} />
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load previous inspections">
@@ -103,8 +180,17 @@ function SchoolLog({ school }) {
           record its first visit.
         </NoticeBox>
       )}
-      {!loading && !error && entries.length > 0 && (
+      {!loading && !error && latest && (
         <>
+          <Panel title="Latest inspection">
+            <InspectionSummary entry={latest}>
+              <Button small onClick={() => navigate(reportPath(latest))}>
+                Open as report
+              </Button>
+            </InspectionSummary>
+            <InspectionDetails entry={latest} form={planner.form} />
+          </Panel>
+          <h2>All inspections</h2>
           <Panel>
             <div className={classes.filters}>
               <InputField
@@ -151,7 +237,10 @@ function SchoolLog({ school }) {
                 date: (
                   <div className={classes.cellStack}>
                     <Link to={reportPath(entry)}>{entry.date}</Link>
-                    <span className={classes.muted}>{entry.ago}</span>
+                    <span className={classes.muted}>
+                      {entry.ago}
+                      {!entry.completed && " · Not completed"}
+                    </span>
                   </div>
                 ),
                 inspector: entry.inspector ?? "—",

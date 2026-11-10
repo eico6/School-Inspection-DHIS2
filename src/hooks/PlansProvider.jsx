@@ -1,107 +1,116 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
-import { useSchools } from "./SchoolsProvider";
-import { addDays } from "../utils/plans";
+import { useDataEngine } from "@dhis2/app-runtime";
+import { PLANS_QUERY, SAVE_PLANS_MUTATION } from "../queries/plans";
+import { fromDocument, newPlan, toDocument } from "../utils/plans";
 
-// Where plans are stored is not decided yet (userDataStore or scheduled
-// events), so they live in memory. Pages only call usePlans(); replacing the
-// body of this provider with real reads and writes should not change a page.
+// The inspector's visit plan, saved in DHIS2 (see queries/plans.js). Pages only
+// call usePlans(). The functions that change the plan return a promise: it
+// resolves once DHIS2 has saved the change and rejects when saving failed, in
+// which case the plan is unchanged.
 const PlansContext = createContext({
   plans: [],
-  loading: false,
+  loading: true,
   error: null,
-  addPlan: () => {},
-  reschedule: () => {},
-  cancel: () => {},
-  complete: () => {},
+  reload: () => {},
+  addPlan: async () => {},
+  reschedule: async () => {},
+  cancel: async () => {},
+  complete: async () => {},
 });
 
-let counter = 0;
-const newId = () => `example-plan-${++counter}`;
-
-// Example plans built from the user's real schools so the page has something
-// to show. Remove together with the in-memory storage.
-function examplePlans(schools) {
-  const [a, b, c, d] = schools;
-  return [
-    a && { schoolId: a.id, date: addDays(3), time: "09:00", type: a.suggested },
-    b && { schoolId: b.id, date: addDays(10), time: "", type: b.suggested },
-    c && {
-      schoolId: c.id,
-      date: addDays(-4),
-      time: "10:30",
-      type: c.suggested,
-      note: "Head teacher asked for a visit",
-    },
-    d && {
-      schoolId: d.id,
-      date: addDays(-20),
-      time: "",
-      type: d.suggested,
-      status: "COMPLETED",
-    },
-  ]
-    .filter(Boolean)
-    .map((plan) => ({
-      id: newId(),
-      status: "PLANNED",
-      note: "",
-      rescheduleCount: 0,
-      ...plan,
-    }));
+// The plan as it is saved right now. DHIS2 answers "not found" until the first
+// visit has been planned, which simply means an empty plan.
+async function readPlans(engine) {
+  try {
+    const { plans } = await engine.query(PLANS_QUERY);
+    return fromDocument(plans);
+  } catch (error) {
+    if (error?.details?.httpStatusCode === 404) return [];
+    throw error;
+  }
 }
 
 export function PlansProvider({ children }) {
-  const { schools } = useSchools();
+  const engine = useDataEngine();
   const [plans, setPlans] = useState([]);
-  const [seeded, setSeeded] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      setPlans(await readPlans(engine));
+      setError(null);
+    } catch (problem) {
+      setError(problem);
+    } finally {
+      setLoading(false);
+    }
+  }, [engine]);
 
   useEffect(() => {
-    if (!seeded && schools.length) {
-      setPlans(examplePlans(schools));
-      setSeeded(true);
-    }
-  }, [seeded, schools]);
+    reload();
+  }, [reload]);
 
   const value = useMemo(() => {
-    const change = (id, makeChanges) =>
-      setPlans((current) =>
-        current.map((plan) =>
-          plan.id === id ? { ...plan, ...makeChanges(plan) } : plan,
-        ),
-      );
+    // Every change starts from the plan as it is saved now, not from what this
+    // browser tab loaded earlier. Otherwise a second tab or device would undo
+    // visits that were planned somewhere else in the meantime.
+    const change = async (makeChanges) => {
+      const next = makeChanges(await readPlans(engine));
+      await engine.mutate(SAVE_PLANS_MUTATION, {
+        variables: { document: toDocument(next) },
+      });
+      setPlans(next);
+      setError(null);
+    };
+    const changeOne = (id, makeChanges) =>
+      change((current) => {
+        if (!current.some((plan) => plan.id === id)) {
+          throw new Error(
+            "This visit is no longer in the plan. It may have been removed on another device.",
+          );
+        }
+        return current.map((plan) =>
+          plan.id === id
+            ? {
+                ...plan,
+                ...makeChanges(plan),
+                updatedAt: new Date().toISOString(),
+              }
+            : plan,
+        );
+      });
+
     return {
       plans,
-      loading: false,
-      error: null,
-      addPlan: (plan) =>
-        setPlans((current) => [
-          ...current,
-          {
-            id: newId(),
-            status: "PLANNED",
-            note: "",
-            rescheduleCount: 0,
-            ...plan,
-          },
-        ]),
+      loading,
+      error,
+      reload,
+      // fields: { schoolId, date, time, type, note, lastInspectionAt }
+      addPlan: (fields) => change((current) => [...current, newPlan(fields)]),
       reschedule: (id, { date, time }) =>
-        change(id, (plan) => ({
+        changeOne(id, (plan) => ({
           date,
           time,
           rescheduleCount: plan.rescheduleCount + 1,
         })),
       cancel: (id, reason) =>
-        change(id, () => ({ status: "CANCELLED", cancelReason: reason })),
+        changeOne(id, () => ({ status: "CANCELLED", cancelReason: reason })),
+      // For the submit step: links the visit to the inspection that was saved.
+      // Until then a visit counts as completed as soon as the school has a new
+      // inspection (see resolvePlans in utils/plans.js).
       complete: (id, eventId) =>
-        change(id, () => ({ status: "COMPLETED", eventId })),
+        changeOne(id, () => ({ status: "COMPLETED", eventId })),
     };
-  }, [plans]);
+  }, [engine, plans, loading, error, reload]);
 
   return (
     <PlansContext.Provider value={value}>{children}</PlansContext.Provider>

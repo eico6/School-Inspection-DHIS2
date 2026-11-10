@@ -23,7 +23,7 @@ export function Navigation() {
           <span>Menu</span>
         </button>
         <span className={classes.developerNote}>
-          Layout preview · Example data · Nothing is saved to DHIS2
+          Inspection form preview · Its example answers are not saved to DHIS2
         </span>
       </div>
       <dialog
@@ -67,7 +67,8 @@ export function Navigation() {
             )}
           </nav>
           <p className={classes.drawerNote + " " + classes.developerNote}>
-            This is a layout preview. Refreshing clears your example entries.
+            The inspection form is a layout preview: refreshing clears your
+            example entries. Visit plans are saved to DHIS2.
           </p>
         </div>
       </dialog>

@@ -1,4 +1,6 @@
-// Shared helpers for inspection data. UIDs and rules live here only.
+// Shared helpers for inspection data. The UIDs and rules of the program live
+// here; the questions of the form are in form.js.
+import { addDays, toDateString } from "./plans";
 
 // School Inspection event program (see CLAUDE.md).
 export const PROGRAM_ID = "UxK2o06ScIe";
@@ -8,6 +10,11 @@ export const SCHOOL_LEVEL = 4;
 
 // A school inspected within the last six months gets a follow-up suggested.
 export const FOLLOW_UP_WINDOW_DAYS = 183;
+
+// "Inspection Type" question, added to the program on 10 Nov 2026. Inspections
+// saved before that carry the type as a note instead (see inspectionTypeOf).
+export const INSPECTION_TYPE_ELEMENT = "H3KCOzXt2GQ";
+const TYPE_ANSWERS = { ROUTINE_INSPECTION: "Routine", FOLLOW_UP: "Follow-up" };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,9 +41,14 @@ export const formatAgo = (days) => {
   return years === 1 ? "1 year ago" : `${years} years ago`;
 };
 
+// Last day ("YYYY-MM-DD") a follow-up of the inspection on `iso` can take place.
+export const followUpDeadline = (iso) =>
+  addDays(FOLLOW_UP_WINDOW_DAYS, new Date(iso.slice(0, 10) + "T12:00:00"));
+
 // iso = date of the latest inspection, or undefined if never inspected.
-export const suggestNextType = (iso) =>
-  iso && daysSince(iso) <= FOLLOW_UP_WINDOW_DAYS ? "Follow-up" : "Routine";
+// on = the day of the next visit ("YYYY-MM-DD"), today unless a visit is planned.
+export const suggestNextType = (iso, on = toDateString()) =>
+  iso && on <= followUpDeadline(iso) ? "Follow-up" : "Routine";
 
 // DHIS2 sends booleans as the strings "true" and "false".
 export const formatValue = (value) => {
@@ -51,15 +63,24 @@ const TYPE_NOTE = /^\[INSPECTION type=(ROUTINE|FOLLOW_UP)\]/;
 const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
 const TYPE_LABELS = { ROUTINE: "Routine", FOLLOW_UP: "Follow-up" };
 
-// "Routine" | "Follow-up" | null. null = older event without a type note, so the
+// "Routine" | "Follow-up" | null. The answer to the "Inspection Type" question
+// wins; older inspections have a type note instead. null = neither, so the
 // recorded type is unknown (the DHIS2 status is not an inspection type).
-export const inspectionTypeOf = (notes = []) => {
-  for (const note of notes) {
+export const inspectionTypeOf = (event) => {
+  const answer = event.dataValues?.find(
+    (item) => item.dataElement === INSPECTION_TYPE_ELEMENT,
+  )?.value;
+  if (TYPE_ANSWERS[answer]) return TYPE_ANSWERS[answer];
+  for (const note of event.notes ?? []) {
     const match = TYPE_NOTE.exec((note.value ?? "").trim());
     if (match) return TYPE_LABELS[match[1]];
   }
   return null;
 };
+
+// A recommendation is open until a follow-up marks it as done.
+export const isOpenRecommendation = (recommendation) =>
+  recommendation.status !== "DONE";
 
 // One entry per recommendation id; the newest note (storedAt) gives the status.
 export function parseRecommendations(notes = []) {
@@ -125,22 +146,41 @@ export function inspectorName(event) {
   );
 }
 
+// { questionId: answer } for one inspection. Answers are strings, as DHIS2
+// stores them ("true", "3", "20").
+export const answersOf = (event) =>
+  Object.fromEntries(
+    (event.dataValues ?? []).map((item) => [item.dataElement, item.value]),
+  );
+
 // One row of a school's inspection history (the "school log").
 export function toHistoryEntry(event) {
   const notes = event.notes ?? [];
   const recommendations = parseRecommendations(notes);
   const comments = notes
-    .map((note) => (note.value ?? "").trim())
-    .filter(isPlainNote);
+    .map((note) => ({
+      id: note.note,
+      text: (note.value ?? "").trim(),
+      author: note.createdBy?.displayName ?? null,
+      storedAt: note.storedAt ?? null,
+    }))
+    .filter((comment) => isPlainNote(comment.text));
   return {
     id: event.event,
     iso: event.occurredAt,
     date: formatDate(event.occurredAt),
     ago: formatAgo(daysSince(event.occurredAt)),
-    type: inspectionTypeOf(notes),
+    type: inspectionTypeOf(event),
     inspector: inspectorName(event),
+    // false for an inspection that was started in DHIS2 but never completed.
+    completed: event.status !== "ACTIVE",
+    answers: answersOf(event),
     recommendations,
-    searchText: [...comments, ...recommendations.map((rec) => rec.text)]
+    comments,
+    searchText: [
+      ...comments.map((comment) => comment.text),
+      ...recommendations.map((rec) => rec.text),
+    ]
       .join(" ")
       .toLowerCase(),
   };

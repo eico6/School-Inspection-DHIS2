@@ -1,28 +1,21 @@
 import React from "react";
 import { useNavigate } from "react-router";
-import { Button, IconEdit16, IconCheckmark24, NoticeBox } from "@dhis2/ui";
+import { Button, IconEdit16, IconCheckmark24 } from "@dhis2/ui";
 import {
   Page,
   Panel,
-  Heading,
-  BackLink,
   WorkflowHeading,
   Actions,
   BackButton,
   PreviewTable,
-  TypeTag,
   StatusTag,
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview, displayDate } from "../preview/PreviewContext";
-import {
-  sections,
-  previousRecommendations,
-  newRecommendations,
-} from "../preview/data";
+import { sections, newRecommendations } from "../preview/data";
 import classes from "../App.module.css";
 
-function AnswerSections({ school, draft, report = false }) {
+function AnswerSections({ school, draft }) {
   const navigate = useNavigate();
   return sections.map((section, index) => (
     <Panel
@@ -30,31 +23,25 @@ function AnswerSections({ school, draft, report = false }) {
       flush
       title={index + 1 + ". " + section.label}
       action={
-        !report && (
-          <Button
-            small
-            icon={<IconEdit16 />}
-            onClick={() =>
-              navigate(
-                "/schools/" + school.id + "/inspect/form?section=" + section.id,
-              )
-            }
-          >
-            Edit
-          </Button>
-        )
+        <Button
+          small
+          icon={<IconEdit16 />}
+          onClick={() =>
+            navigate(
+              "/schools/" + school.id + "/inspect/form?section=" + section.id,
+            )
+          }
+        >
+          Edit
+        </Button>
       }
     >
       <PreviewTable
         label={section.label + " answers"}
         columns={[
           { key: "question", label: "Question" },
-          {
-            key: "current",
-            label: report ? school.date : "This visit",
-            width: "230px",
-          },
-          ...(!report && school.date
+          { key: "current", label: "This visit", width: "230px" },
+          ...(school.date
             ? [
                 {
                   key: "previous",
@@ -67,11 +54,9 @@ function AnswerSections({ school, draft, report = false }) {
         rows={section.fields.map((field) => ({
           id: field.id,
           question: field.label,
-          current: report
-            ? field.previous
-            : draft.answers[field.id] || (
-                <span className={classes.muted}>Not answered</span>
-              ),
+          current: draft.answers[field.id] || (
+            <span className={classes.muted}>Not answered</span>
+          ),
           previous: field.previous,
         }))}
       />
@@ -175,64 +160,6 @@ export function ReviewPage() {
           </span>
         </Button>
       </div>
-    </Page>
-  );
-}
-
-export function ReportPage() {
-  const { school, draft } = useSchoolPreview();
-  const navigate = useNavigate();
-  if (!school) return <MissingSchool />;
-  const base = "/schools/" + school.id;
-  return (
-    <Page>
-      <BackLink to={base}>{school.name}</BackLink>
-      <Heading
-        title="Inspection report"
-        subtitle={
-          school.name +
-          (school.date
-            ? " · " + school.date + " · Example inspector"
-            : " · No previous inspection")
-        }
-      >
-        {school.type && <TypeTag type={school.type} />}
-      </Heading>
-      {school.date ? (
-        <>
-          <Panel>
-            <div className={classes.summary}>
-              <div>
-                <span className={classes.muted}>Recommendations</span>
-                <p>2 not started · 1 done</p>
-              </div>
-              <div>
-                <span className={classes.muted}>Inspection</span>
-                <p>Latest visit · Example report</p>
-              </div>
-            </div>
-          </Panel>
-          <AnswerSections school={school} draft={draft} report />
-          <Panel title="Recommendations from this inspection (3)">
-            <RecommendationList items={previousRecommendations} />
-          </Panel>
-        </>
-      ) : (
-        <NoticeBox title="No report available">
-          This school has no previous inspection.
-        </NoticeBox>
-      )}
-      <Actions
-        back={
-          <BackButton onClick={() => navigate(base)}>
-            Back to {school.name}
-          </BackButton>
-        }
-      >
-        <Button primary onClick={() => navigate(base + "/inspect")}>
-          Start inspection
-        </Button>
-      </Actions>
     </Page>
   );
 }

@@ -6,15 +6,17 @@ import { PreviewProvider } from "./preview/PreviewContext";
 import { SchoolsProvider } from "./hooks/SchoolsProvider";
 import { PlansProvider } from "./hooks/PlansProvider";
 import { InspectionPlanPage } from "./pages/InspectionPlanPage";
+import { PlanVisitPage } from "./pages/PlanVisitPage";
 import { PlannerPage } from "./pages/PlannerPage";
 import { SchoolPage } from "./pages/SchoolPage";
+import { ReportPage } from "./pages/ReportPage";
 import { StartInspectionPage } from "./pages/StartInspectionPage";
 import { InspectionPage } from "./pages/InspectionPage";
 import {
   PreviousRecommendationsPage,
   RecommendationsPage,
 } from "./pages/RecommendationsPage";
-import { ReviewPage, ReportPage, ConfirmationPage } from "./pages/ReviewPage";
+import { ReviewPage, ConfirmationPage } from "./pages/ReviewPage";
 import classes from "./App.module.css";
 
 function RouteFocus() {
@@ -51,6 +53,7 @@ export default function MyApp() {
               <Routes>
                 <Route path="/" element={<PlannerPage />} />
                 <Route path="/plan" element={<InspectionPlanPage />} />
+                <Route path="/plan/new" element={<PlanVisitPage />} />
                 <Route path="/inspect" element={<StartInspectionPage />} />
                 <Route path="/schools/:schoolId" element={<SchoolPage />} />
                 <Route

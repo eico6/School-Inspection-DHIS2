@@ -1,0 +1,56 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.details h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--colors-grey800);
+}
+
+/* The sections of the form side by side; one below the other on a tablet. */
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 24px 40px;
+}
+
+.answer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--colors-grey300);
+}
+
+.answer dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.points {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.comments {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comments li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

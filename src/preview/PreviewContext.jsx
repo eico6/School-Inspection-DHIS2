@@ -43,11 +43,5 @@ export function useSchoolPreview() {
     update: (changes) => preview.updateDraft(school, changes),
   };
 }
-export function displayDate(value) {
-  if (!value) return "No date selected";
-  return new Date(value + "T12:00:00").toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
+// Moved to utils/plans.js; still exported here for the preview pages.
+export { displayDate } from "../utils/plans";
