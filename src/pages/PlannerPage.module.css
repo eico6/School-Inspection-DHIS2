@@ -9,3 +9,6 @@
   margin: 8px 0;
   color: #4a5768;
 }
+.withArea.withArea {
+  grid-template-columns: minmax(0, 1fr) 220px 260px;
+}
