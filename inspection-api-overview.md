@@ -16,7 +16,7 @@ Use this reference when implementing school selection, form loading, history, su
 
 All requests use `https://research.im.dhis2.org/in5320g12` and require login. `fields` selects what the response includes.
 
-API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. Creation and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
+API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. The Inspection Type metadata was supplied by the user from the program query on **10 November 2026**; it was not independently re-fetched during this documentation update. Creation (including the new type answer) and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
 
 ## How the data fits together
 
@@ -97,12 +97,12 @@ Questions are under `programStages[0].programStageDataElements`. One question lo
 ```
 
 - `valueType`: the answer type, such as number or yes/no.
-- `compulsory`: whether an answer is required. All 17 questions have this set to `false`.
+- `compulsory`: whether an answer is required. The original 17 questions were optional in the verified metadata. The newly supplied Inspection Type field also has `compulsory: false`; with that addition, the documented questionnaire has 18 data elements.
 - `optionSet`: allowed choices. Display the label and save the code: **Good → `"3"`**. All rating questions share this scale.
 
 ### Question order and validation
 
-The stage has one API section, **Inspection form**. Request `programStages[programStageSections[id,displayName,sortOrder,dataElements[id]]]` along with the question metadata to get its ordered question IDs. Match these IDs to `programStageDataElements`; do not assume their returned array is in presentation order. Individual field `sortOrder` values have gaps and a duplicate. The API does not define the prototype's separate sections.
+The stage has one API section, **Inspection form**. Request `programStages[programStageSections[id,displayName,sortOrder,dataElements[id]]]` along with the question metadata to get its ordered question IDs. Match these IDs to `programStageDataElements`; do not assume their returned array is in presentation order. Individual field `sortOrder` values have gaps and a duplicate. The API does not define the prototype's separate sections. Section membership/order for the newly added Inspection Type field has not been re-verified. The app should bind its existing setup selection to that field without displaying it twice.
 
 Use each field's metadata for validation: availability fields are `BOOLEAN`, ratings use their option codes, the two classroom fields are `NUMBER`, and toilet count is `INTEGER_ZERO_OR_POSITIVE`. Do not silently turn an unanswered field into zero or false, or impose integer-only validation on a `NUMBER` field just because its label describes a count.
 
@@ -137,9 +137,9 @@ The answers above mean **20 classrooms** and **Outstanding computer lab conditio
 
 ### Read inspection notes
 
-`notes` contains comments on the inspection. Each entry has its own note ID. Request these alongside answers when loading the school history so recommendations and inspection type can be decoded too.
+`notes` contains comments on the inspection. Each entry has its own note ID. Request these alongside answers when loading the school history to decode recommendations. Inspection type is read from `dataValues`, not from new notes.
 
-[Get inspections with notes](https://research.im.dhis2.org/in5320g12/api/tracker/events?program=UxK2o06ScIe&orgUnit=RVonF1pqAyH&order=occurredAt:desc&pageSize=1&fields=event,notes%5Bnote,value,storedAt,createdBy%5BdisplayName%5D%5D)
+[Get inspections with notes](https://research.im.dhis2.org/in5320g12/api/tracker/events?program=UxK2o06ScIe&orgUnit=RVonF1pqAyH&order=occurredAt:desc&pageSize=1&fields=event,dataValues%5BdataElement,value%5D,notes%5Bnote,value,storedAt,createdBy%5BdisplayName%5D%5D)
 
 One of the `"test"` notes, with only the requested properties:
 
@@ -160,18 +160,34 @@ const notes = event.notes ?? [];
 
 Notes work like a logbook: saved notes cannot be edited or deleted individually. Add a new note to correct an earlier one. [DHIS2 notes reference](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/tracker.html#notes)
 
-### App metadata stored in notes
+### Inspection type stored as an answer
 
-The questionnaire has no routine/follow-up field. Save the inspector's chosen type as a separate note on the new inspection:
+The program now includes this dedicated data element, as shown in the user's program metadata response on 10 November 2026:
 
-```text
-[INSPECTION type=ROUTINE]
-[INSPECTION type=FOLLOW_UP]
+| Property | Value |
+| --- | --- |
+| Data element | `H3KCOzXt2GQ` — Inspection Type |
+| Value type | `TEXT` |
+| Option set | `nuXzgK5uk2o` — Inspection Type |
+| Routine option | `ROUTINE_INSPECTION` — Routine inspection |
+| Follow-up option | `FOLLOW_UP` — Follow up |
+| Compulsory | `false` |
+
+Save the inspector's setup selection as one item in the event's `dataValues`:
+
+```json
+{ "dataElement": "H3KCOzXt2GQ", "value": "ROUTINE_INSPECTION" }
 ```
 
-These are alternatives: write one type note, reflecting the inspector's choice rather than the suggestion. An older event without this prefix has an unknown recorded type; its DHIS2 `status` (`COMPLETED`, for example) is not an inspection type.
+Use `FOLLOW_UP` for a follow-up. Send the option code, not its display label or option-set ID. `ROUTINE` is not a valid code for this field. The six-month suggestion does not replace the inspector's choice, and event status such as `COMPLETED` is unrelated to inspection type.
 
-Recommendations use a different prefix:
+History reads must request `dataValues[dataElement,value]` and locate this data element to display the recorded type. Do not infer a missing value from the inspection date. Earlier inspections may have no type answer; legacy note fallback/migration remains a product decision to agree before implementation.
+
+The earlier `[INSPECTION type=ROUTINE]` / `[INSPECTION type=FOLLOW_UP]` note convention is superseded for new submissions. Do not write these type notes. Existing app code still parses them and needs updating; this document describes the new contract, not completed integration.
+
+### Recommendations stored in notes
+
+Recommendations continue to use this prefix:
 
 ```text
 [REC id=abc123 status=NOT_STARTED] Repair the library roof.
@@ -196,10 +212,10 @@ Send this example body to `POST /api/tracker?async=false`:
       "dataValues": [
         { "dataElement": "ya5SyA5hej4", "value": "20" },
         { "dataElement": "Nvp4hIbXrzF", "value": "true" },
-        { "dataElement": "gzhjCMe7OyS", "value": "4" }
+        { "dataElement": "gzhjCMe7OyS", "value": "4" },
+        { "dataElement": "H3KCOzXt2GQ", "value": "ROUTINE_INSPECTION" }
       ],
       "notes": [
-        { "value": "[INSPECTION type=ROUTINE]" },
         { "value": "[REC id=abc123 status=NOT_STARTED] Repair the library roof." }
       ]
     }
@@ -209,7 +225,7 @@ Send this example body to `POST /api/tracker?async=false`:
 
 Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspection date and entered answers. Send values as strings, including numbers and booleans.
 
-Include the chosen type note and any new recommendation notes alongside `dataValues`. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
+Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. Do not include a type note. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 
@@ -229,6 +245,7 @@ Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstandin
 
 | Question | Data element ID | Input |
 | --- | --- | --- |
+| Inspection Type | `H3KCOzXt2GQ` | Text option: `ROUTINE_INSPECTION` or `FOLLOW_UP` |
 | Computer lab availability | `Nvp4hIbXrzF` | Yes/no |
 | Computer lab condition | `gzhjCMe7OyS` | Rating 1–4 |
 | Electricity supply condition | `MH2eDd7qWxR` | Rating 1–4 |
