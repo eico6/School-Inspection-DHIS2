@@ -30,7 +30,7 @@ export function buildSchoolsQuery(areas) {
         orgUnit: area.id,
         orgUnitMode: "DESCENDANTS",
         order: "occurredAt:desc",
-        fields: "event,orgUnit,occurredAt,notes[value]",
+        fields: "event,orgUnit,occurredAt,dataValues[dataElement,value]",
         paging: false,
       },
     };

@@ -23,9 +23,18 @@ export function PreviewProvider({ children }) {
       },
     }));
   }
+  function clearDraft(schoolId) {
+    setDrafts(({ [schoolId]: _removed, ...rest }) => rest);
+  }
   return (
     <PreviewContext.Provider
-      value={{ drafts, updateDraft, currentSchoolId, setCurrentSchoolId }}
+      value={{
+        drafts,
+        updateDraft,
+        clearDraft,
+        currentSchoolId,
+        setCurrentSchoolId,
+      }}
     >
       {children}
     </PreviewContext.Provider>
@@ -39,7 +48,7 @@ export function useSchoolPreview() {
   const preview = usePreview();
   return {
     school,
-    draft: school ? (preview.drafts[school.id] ?? emptyDraft(school)) : null,
+    draft: school ? preview.drafts[school.id] ?? emptyDraft(school) : null,
     update: (changes) => preview.updateDraft(school, changes),
   };
 }
