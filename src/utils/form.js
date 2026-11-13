@@ -101,12 +101,109 @@ export const sections = [
   },
 ];
 
+export const isAnswered = (value) =>
+  value !== undefined && value !== null && value !== "";
+
+// The answer choices of a question, or undefined when it has none: the shared
+// ratings, or the `options` of a question that only DHIS2 knows (see buildForm).
+const choicesOf = (field) =>
+  field.kind === "rating" ? ratings : field.options;
+
 // A stored value as the inspector reads it: "true" → Yes, "3" → Good.
 export function formatAnswer(field, value) {
-  if (value === undefined || value === null || value === "") return "—";
+  if (!isAnswered(value)) return "—";
   if (field.kind === "boolean") return value === "true" ? "Yes" : "No";
-  if (field.kind === "rating") {
-    return ratings.find((rating) => rating.code === value)?.label ?? value;
-  }
-  return value;
+  return (
+    choicesOf(field)?.find((choice) => choice.code === value)?.label ?? value
+  );
+}
+
+// --- Reading recorded inspections (school page, report, visit planner)
+
+// The 1–4 condition scale in DHIS2 ("Quality Condition - School Inspection").
+const RATING_OPTION_SET_ID = "SGCIMWrjdpI";
+// Ratings a follow-up should look at again: Inadequate and Needs Improvement.
+const LOW_RATINGS = ["1", "2"];
+
+// A question that is on the form in DHIS2 but not in `sections`, in the same
+// shape as the fields there. Its label and answer choices come from DHIS2.
+function fieldFrom(dataElement) {
+  const { valueType, optionSet } = dataElement;
+  const kind =
+    valueType === "BOOLEAN" || valueType === "TRUE_ONLY"
+      ? "boolean"
+      : optionSet?.id === RATING_OPTION_SET_ID
+        ? "rating"
+        : optionSet
+          ? "choice"
+          : "text";
+  return {
+    id: dataElement.id,
+    label: (dataElement.displayName ?? "").replace(/^SI - /, ""),
+    kind,
+    unknown: true, // not one of the app's own questions
+    options:
+      kind === "choice"
+        ? (optionSet.options ?? []).map((option) => ({
+            code: option.code,
+            label: option.displayName,
+          }))
+        : undefined,
+  };
+}
+
+// The form as it is shown for a recorded inspection: `sections`, plus an
+// "Other questions" section for every question DHIS2 has on the form that the
+// app does not know yet. The form in DHIS2 can change (the Inspection Type
+// question was added on 10 Nov 2026), and a recorded answer must not be hidden.
+// program = the School Inspection program with the questions of its stage
+// (see PROGRAM_FIELDS in queries/schools.js). Returns { sections }.
+export function buildForm(program) {
+  const known = new Set(
+    sections.flatMap((section) => section.fields.map((field) => field.id)),
+  );
+  const other = (program?.programStages?.[0]?.programStageDataElements ?? [])
+    .map((item) => item.dataElement)
+    .filter((item) => item.id !== TYPE_ELEMENT_ID && !known.has(item.id))
+    .map(fieldFrom);
+  return {
+    sections: other.length
+      ? [...sections, { id: "other", label: "Other questions", fields: other }]
+      : sections,
+  };
+}
+
+// false for an answer that is not one of the question's choices, such as a
+// rating of 5 on the 1–4 scale. Our instance has an inspection with such a
+// value, so it is shown as recorded and marked, not hidden.
+export function isKnownAnswer(field, value) {
+  const choices = choicesOf(field);
+  return (
+    !isAnswered(value) ||
+    !choices ||
+    choices.some((choice) => choice.code === value)
+  );
+}
+
+// An answer a follow-up should look at again: something the school does not
+// have (all yes/no questions in `sections` ask whether something is
+// available), or a condition rated Inadequate or Needs Improvement. Never for
+// a question the app does not know: what "No" means there is not known.
+export const needsFollowUp = (field, value) =>
+  !field.unknown &&
+  ((field.kind === "boolean" && value === "false") ||
+    (field.kind === "rating" && LOW_RATINGS.includes(value)));
+
+// All such answers of one inspection, in the order of the form.
+// form = see buildForm (the app's own `sections` when it is not loaded yet),
+// values = { [dataElementId]: value }.
+export function pointsToFollowUp(form, values) {
+  return (form ?? { sections }).sections
+    .flatMap((section) => section.fields)
+    .filter((field) => needsFollowUp(field, values[field.id]))
+    .map((field) => ({
+      id: field.id,
+      label: field.label,
+      answer: formatAnswer(field, values[field.id]),
+    }));
 }

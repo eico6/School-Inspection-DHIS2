@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
 import { ME_QUERY, buildSchoolsQuery } from "../queries/schools";
+import { buildForm } from "../utils/form";
 import { buildSchools } from "../utils/schools";
 
 const empty = {
   schools: [],
   areas: [],
+  form: null,
   loading: true,
   error: null,
   refetch: () => {},
@@ -16,16 +18,18 @@ const SchoolsContext = createContext(empty);
 function SchoolsLoader({ areas, children }) {
   const query = useMemo(() => buildSchoolsQuery(areas), [areas]);
   const { loading, error, data, refetch } = useDataQuery(query);
-  const value = useMemo(
-    () => ({
-      schools: data ? buildSchools(areas, data) : [],
+  const value = useMemo(() => {
+    // The questions of the inspection form; needed to read inspection answers.
+    const form = data ? buildForm(data.program) : null;
+    return {
+      schools: data ? buildSchools(areas, data, form) : [],
       areas,
+      form,
       loading,
       error,
       refetch,
-    }),
-    [areas, data, loading, error, refetch],
-  );
+    };
+  }, [areas, data, loading, error, refetch]);
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>
   );

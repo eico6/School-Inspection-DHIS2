@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { useAlert } from "@dhis2/app-runtime";
 import {
   Button,
   ButtonStrip,
@@ -21,10 +22,18 @@ import {
   PreviewTable,
   TypeTag,
 } from "../components/InspectionLayout";
-import { useSchools } from "../hooks/SchoolsProvider";
+import { SchoolLocation } from "../components/SchoolVisit";
+import { usePlanner } from "../hooks/usePlanner";
 import { usePlans } from "../hooks/PlansProvider";
-import { displayDate } from "../preview/PreviewContext";
-import { describeWhen, groupPlans, toDateString } from "../utils/plans";
+import { useSaving } from "../hooks/useSaving";
+import { usePreview } from "../preview/PreviewContext";
+import {
+  describeWhen,
+  displayDate,
+  displayWhen,
+  explainProblem,
+  groupPlans,
+} from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./InspectionPlanPage.module.css";
 
@@ -35,46 +44,64 @@ const TABS = [
 ];
 
 const EMPTY = {
-  upcoming: "No visits are planned. Planned visits will be listed here.",
+  upcoming:
+    "No visits are planned. Choose Plan visit to add the first one, or pick a school in Assigned schools.",
   missed: "No missed visits.",
   completed: "No completed visits yet.",
 };
 
-function RescheduleModal({ plan, school, onSave, onClose }) {
-  const today = toDateString();
+function NotSaved({ problem }) {
+  if (!problem) return null;
+  return (
+    <NoticeBox error title="The change was not saved">
+      {explainProblem(problem)}
+    </NoticeBox>
+  );
+}
+
+// onSave and onRemove return a promise: the dialog stays open, with the reason,
+// when DHIS2 could not save the change.
+function RescheduleModal({ plan, school, today, onSave, onClose }) {
   const [date, setDate] = useState(plan.date < today ? today : plan.date);
   const [time, setTime] = useState(plan.time ?? "");
+  const { saving, problem, run } = useSaving();
   const invalid = !date || date < today;
   return (
-    <Modal small onClose={onClose}>
+    <Modal small onClose={saving ? undefined : onClose}>
       <ModalTitle>Reschedule visit</ModalTitle>
       <ModalContent>
-        <p className={classes.muted}>{school.name}</p>
-        <InputField
-          label="New date"
-          name="reschedule-date"
-          type="date"
-          min={today}
-          value={date}
-          error={invalid}
-          validationText={invalid ? "Choose today or a later date" : ""}
-          onChange={({ value }) => setDate(value)}
-        />
-        <InputField
-          label="Time (optional)"
-          name="reschedule-time"
-          type="time"
-          value={time}
-          onChange={({ value }) => setTime(value)}
-        />
+        <div className={classes.stack}>
+          <p className={classes.muted}>{school.name}</p>
+          <InputField
+            label="New date"
+            name="reschedule-date"
+            type="date"
+            min={today}
+            value={date}
+            error={invalid}
+            validationText={invalid ? "Choose today or a later date" : ""}
+            onChange={({ value }) => setDate(value)}
+          />
+          <InputField
+            label="Time (optional)"
+            name="reschedule-time"
+            type="time"
+            value={time}
+            onChange={({ value }) => setTime(value)}
+          />
+          <NotSaved problem={problem} />
+        </div>
       </ModalContent>
       <ModalActions>
         <ButtonStrip end>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={onClose}>
+            Cancel
+          </Button>
           <Button
             primary
+            loading={saving}
             disabled={invalid}
-            onClick={() => onSave({ date, time })}
+            onClick={() => !saving && run(() => onSave({ date, time }))}
           >
             Save new date
           </Button>
@@ -86,29 +113,37 @@ function RescheduleModal({ plan, school, onSave, onClose }) {
 
 function RemoveModal({ plan, school, onRemove, onClose }) {
   const [reason, setReason] = useState("");
+  const { saving, problem, run } = useSaving();
   return (
-    <Modal small onClose={onClose}>
+    <Modal small onClose={saving ? undefined : onClose}>
       <ModalTitle>Remove visit</ModalTitle>
       <ModalContent>
-        <p>
-          Remove the planned visit to {school.name} on {displayDate(plan.date)}?
-        </p>
-        <TextAreaField
-          label="Reason"
-          name="remove-reason"
-          required
-          value={reason}
-          helpText="Say why the visit will not happen."
-          onChange={({ value }) => setReason(value)}
-        />
+        <div className={classes.stack}>
+          <p>
+            Remove the planned visit to {school.name} on{" "}
+            {displayDate(plan.date)}?
+          </p>
+          <TextAreaField
+            label="Reason"
+            name="remove-reason"
+            required
+            value={reason}
+            helpText="Say why the visit will not happen."
+            onChange={({ value }) => setReason(value)}
+          />
+          <NotSaved problem={problem} />
+        </div>
       </ModalContent>
       <ModalActions>
         <ButtonStrip end>
-          <Button onClick={onClose}>Keep visit</Button>
+          <Button disabled={saving} onClick={onClose}>
+            Keep visit
+          </Button>
           <Button
             destructive
+            loading={saving}
             disabled={!reason.trim()}
-            onClick={() => onRemove(reason.trim())}
+            onClick={() => !saving && run(() => onRemove(reason.trim()))}
           >
             Remove visit
           </Button>
@@ -120,35 +155,86 @@ function RemoveModal({ plan, school, onRemove, onClose }) {
 
 export function InspectionPlanPage() {
   const navigate = useNavigate();
-  const added = useLocation().state;
-  const { schools, loading, error, refetch } = useSchools();
-  const { plans, reschedule, cancel } = usePlans();
+  const location = useLocation();
+  // Set by the Plan visit form. Kept for this visit to the page only: without
+  // the clean-up below "Visit planned" would come back on every reload.
+  const [added] = useState(location.state);
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true });
+  }, [location, navigate]);
+  const planner = usePlanner();
+  const { schools, plans, today, loading, error, refetch } = planner;
+  const { reschedule, cancel } = usePlans();
+  const preview = usePreview();
+  const { show: showSaved } = useAlert(({ message }) => message, {
+    success: true,
+    duration: 4000,
+  });
   const [tab, setTab] = useState("upcoming");
   const [dialog, setDialog] = useState(null); // { kind, plan }
 
-  const today = toDateString();
-  const groups = groupPlans(plans, today);
+  // `plans` only has visits to schools that are assigned to the inspector.
   const schoolById = new Map(schools.map((school) => [school.id, school]));
-  // A plan for a school that is no longer assigned cannot be shown.
-  const visible = groups[tab].filter((plan) => schoolById.has(plan.schoolId));
+  const groups = groupPlans(plans, today);
+  const visible = groups[tab];
   const dialogSchool = dialog && schoolById.get(dialog.plan.schoolId);
 
   const columns = [
-    { key: "school", label: "School" },
+    { key: "school", label: "School and location" },
     {
       key: "when",
-      label: tab === "completed" ? "Visited" : "Visit",
+      label: tab === "completed" ? "Visited" : "Date and time",
       width: "190px",
     },
-    { key: "type", label: "Type", width: "140px" },
-    { key: "note", label: "Note" },
+    { key: "type", label: "Type", width: "120px" },
+    { key: "note", label: "Note", width: "190px" },
     { key: "action", label: "Action", width: "290px", align: "right" },
   ];
 
-    const actionsFor = (plan) => {
+  function startInspection(plan) {
+    // The inspection starts with the type that was planned.
+    preview.updateDraft(schoolById.get(plan.schoolId), { type: plan.type });
+    navigate("/schools/" + plan.schoolId + "/inspect");
+  }
+
+  const whenFor = (plan) => {
     if (tab === "completed") {
+      const visited = plan.visited ?? plan.date;
       return (
-        <Button small onClick={() => navigate("/schools/" + plan.schoolId)}>
+        <div className={classes.cellStack}>
+          {displayDate(visited)}
+          <span className={classes.muted}>
+            {visited === plan.date
+              ? describeWhen(visited, today)
+              : "Planned for " + displayDate(plan.date)}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div className={classes.cellStack}>
+        {displayWhen(plan)}
+        <span className={classes.muted}>
+          {tab === "missed"
+            ? "Missed " + describeWhen(plan.date, today)
+            : describeWhen(plan.date, today)}
+        </span>
+      </div>
+    );
+  };
+
+  const actionsFor = (plan) => {
+    if (tab === "completed") {
+      const base = "/schools/" + plan.schoolId;
+      return plan.eventId ? (
+        <Button
+          small
+          onClick={() => navigate(base + "/report?event=" + plan.eventId)}
+        >
+          View report
+        </Button>
+      ) : (
+        <Button small onClick={() => navigate(base)}>
           View school log
         </Button>
       );
@@ -160,7 +246,7 @@ export function InspectionPlanPage() {
             small
             primary
             className={styles.startButton}
-            onClick={() => navigate("/schools/" + plan.schoolId + "/inspect")}
+            onClick={() => startInspection(plan)}
           >
             <span className={styles.startLabel}>
               Start <br />
@@ -178,14 +264,18 @@ export function InspectionPlanPage() {
     );
   };
 
+  const ready = !loading && !error && !planner.plansError;
+
   return (
     <Page>
       <Heading
         title="Inspection plan"
         subtitle={
-          loading
-            ? "Loading…"
-            : `${groups.upcoming.length} upcoming · ${groups.missed.length} missed · ${groups.completed.length} completed`
+          ready
+            ? `${groups.upcoming.length} upcoming · ${groups.missed.length} missed · ${groups.completed.length} completed`
+            : loading
+              ? "Loading…"
+              : "Could not be loaded"
         }
       >
         <Button
@@ -196,16 +286,9 @@ export function InspectionPlanPage() {
           Plan visit
         </Button>
       </Heading>
-      <aside className={classes.developerNotice} role="note">
-        <h2>Plan preview</h2>
-        <p>
-          Visits you plan stay in this browser tab only. Saving plans to DHIS2
-          will be connected later.
-        </p>
-      </aside>
       {added?.added && (
-        <NoticeBox title="Visit planned">
-          {added.added} on {displayDate(added.date)} is now in your upcoming
+        <NoticeBox valid title="Visit planned">
+          {added.added} on {displayDate(added.date)} is saved in your upcoming
           visits.
         </NoticeBox>
       )}
@@ -220,7 +303,17 @@ export function InspectionPlanPage() {
           </div>
         </NoticeBox>
       )}
-      {!loading && !error && (
+      {!loading && !error && planner.plansError && (
+        <NoticeBox error title="Could not load your inspection plan">
+          {explainProblem(planner.plansError)}
+          <div>
+            <Button small onClick={() => planner.reloadPlans()}>
+              Try again
+            </Button>
+          </div>
+        </NoticeBox>
+      )}
+      {ready && (
         <>
           <TabBar>
             {TABS.map((item) => (
@@ -250,20 +343,10 @@ export function InspectionPlanPage() {
                   school: (
                     <div className={classes.cellStack}>
                       <Link to={"/schools/" + school.id}>{school.name}</Link>
-                      <span className={classes.muted}>{school.path}</span>
+                      <SchoolLocation school={school} />
                     </div>
                   ),
-                  when: (
-                    <div className={classes.cellStack}>
-                      {displayDate(plan.date) +
-                        (plan.time ? " · " + plan.time : "")}
-                      <span className={classes.muted}>
-                        {tab === "missed"
-                          ? "Missed " + describeWhen(plan.date, today)
-                          : describeWhen(plan.date, today)}
-                      </span>
-                    </div>
-                  ),
+                  when: whenFor(plan),
                   type: <TypeTag type={plan.type} />,
                   note: plan.note || "—",
                   action: actionsFor(plan),
@@ -279,11 +362,15 @@ export function InspectionPlanPage() {
         <RescheduleModal
           plan={dialog.plan}
           school={dialogSchool}
+          today={today}
           onClose={() => setDialog(null)}
-          onSave={(next) => {
-            reschedule(dialog.plan.id, next);
+          onSave={async (next) => {
+            await reschedule(dialog.plan.id, next);
             setDialog(null);
             setTab("upcoming");
+            showSaved({
+              message: `Visit to ${dialogSchool.name} moved to ${displayDate(next.date)}`,
+            });
           }}
         />
       )}
@@ -292,9 +379,12 @@ export function InspectionPlanPage() {
           plan={dialog.plan}
           school={dialogSchool}
           onClose={() => setDialog(null)}
-          onRemove={(reason) => {
-            cancel(dialog.plan.id, reason);
+          onRemove={async (reason) => {
+            await cancel(dialog.plan.id, reason);
             setDialog(null);
+            showSaved({
+              message: `Visit to ${dialogSchool.name} removed from the plan`,
+            });
           }}
         />
       )}

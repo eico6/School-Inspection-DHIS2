@@ -1,5 +1,7 @@
-// Shared helpers for inspection data. UIDs and rules live here only.
+// Shared helpers for inspection data. The UIDs and rules of the program live
+// here; the questions of the form are in form.js.
 import { TYPE_ELEMENT_ID, typeOptions } from "./form";
+import { addDays, toDateString } from "./plans";
 
 // School Inspection event program (see CLAUDE.md).
 export const PROGRAM_ID = "UxK2o06ScIe";
@@ -48,9 +50,14 @@ export const formatAgo = (days) => {
   return years === 1 ? "1 year ago" : `${years} years ago`;
 };
 
+// Last day ("YYYY-MM-DD") a follow-up of the inspection on `iso` can take place.
+export const followUpDeadline = (iso) =>
+  addDays(FOLLOW_UP_WINDOW_DAYS, new Date(iso.slice(0, 10) + "T12:00:00"));
+
 // iso = date of the latest inspection, or undefined if never inspected.
-export const suggestNextType = (iso) =>
-  iso && daysSince(iso) <= FOLLOW_UP_WINDOW_DAYS ? "Follow-up" : "Routine";
+// on = the day of the next visit ("YYYY-MM-DD"), today unless a visit is planned.
+export const suggestNextType = (iso, on = toDateString()) =>
+  iso && on <= followUpDeadline(iso) ? "Follow-up" : "Routine";
 
 // DHIS2 sends booleans as the strings "true" and "false".
 export const formatValue = (value) => {
@@ -64,7 +71,7 @@ export const formatValue = (value) => {
 // status is not an inspection type).
 export const inspectionTypeOf = (event) => {
   const code = event.dataValues?.find(
-    (item) => item.dataElement === TYPE_ELEMENT_ID
+    (item) => item.dataElement === TYPE_ELEMENT_ID,
   )?.value;
   return TYPE_LABELS[code] ?? null;
 };
@@ -72,6 +79,10 @@ export const inspectionTypeOf = (event) => {
 // --- Notes: recommendations are stored in event notes (see inspection-api-overview.md)
 
 const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
+
+// A recommendation is open until a follow-up marks it as done.
+export const isOpenRecommendation = (recommendation) =>
+  recommendation.status !== "DONE";
 
 // One entry per recommendation id; the newest note (storedAt) gives the status.
 export function parseRecommendations(notes = []) {
@@ -138,6 +149,13 @@ export function inspectorName(event) {
   );
 }
 
+// The answers of one inspection: { [dataElementId]: value }. Values are
+// strings, as DHIS2 stores them ("true", "3", "20").
+export const valuesOf = (event) =>
+  Object.fromEntries(
+    (event.dataValues ?? []).map((item) => [item.dataElement, item.value]),
+  );
+
 // One row of a school's inspection history (the "school log").
 export function toHistoryEntry(event) {
   const notes = event.notes ?? [];
@@ -154,9 +172,7 @@ export function toHistoryEntry(event) {
     inspector: inspectorName(event),
     recommendations,
     // Answers of that visit: { [dataElementId]: value }
-    values: Object.fromEntries(
-      (event.dataValues ?? []).map((item) => [item.dataElement, item.value]),
-    ),
+    values: valuesOf(event),
     searchText: [...comments, ...recommendations.map((rec) => rec.text)]
       .join(" ")
       .toLowerCase(),
