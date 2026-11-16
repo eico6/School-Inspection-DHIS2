@@ -38,11 +38,11 @@ export const PROGRAM = {
           "SI - Anti-bullying policies and interventions availability",
           "BOOLEAN",
         ),
-        question("H3KCOzXt2GQ", "Inspection Type", "TEXT", {
-          id: "nuXzgK5uk2o",
+        question("hf7hPfFGfch", "Inspection Type", "TEXT", {
+          id: "fiSfU2rTNyu",
           options: [
-            { code: "ROUTINE_INSPECTION", displayName: "Routine inspection" },
-            { code: "FOLLOW_UP", displayName: "Follow up" },
+            { code: "ROUTINE_INSPECTION", displayName: "Routine" },
+            { code: "FOLLOWUP_INSPECTION", displayName: "Followup" },
           ],
         }),
       ],

@@ -16,10 +16,10 @@ const unit = (id, displayName, district, changes = {}) => ({
   ...changes,
 });
 
-beforeAll(() => {
-  jest.useFakeTimers();
-  jest.setSystemTime(new Date(2026, 10, 10, 12));
-});
+// The schools below are built when this file loads, so "today" is fixed here
+// and not in beforeAll.
+jest.useFakeTimers();
+jest.setSystemTime(new Date(2026, 10, 10, 12));
 afterAll(() => jest.useRealTimers());
 
 const data = {
@@ -39,7 +39,7 @@ const data = {
         Y6DQqwTdhiZ: "false",
         IAomDvMcUDr: "2",
         ya5SyA5hej4: "18",
-        H3KCOzXt2GQ: "FOLLOW_UP",
+        hf7hPfFGfch: "FOLLOWUP_INSPECTION",
       }),
       inspection(
         "b1",

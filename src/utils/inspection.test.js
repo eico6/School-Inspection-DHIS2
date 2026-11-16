@@ -29,13 +29,13 @@ describe("inspectionTypeOf", () => {
   it("reads the answer to the Inspection Type question", () => {
     expect(
       inspectionTypeOf(
-        inspection("e", "s", "2026-11-01", { H3KCOzXt2GQ: "FOLLOW_UP" }),
+        inspection("e", "s", "2026-11-01", { hf7hPfFGfch: "FOLLOWUP_INSPECTION" }),
       ),
     ).toBe("Follow-up");
     expect(
       inspectionTypeOf(
         inspection("e", "s", "2026-11-01", {
-          H3KCOzXt2GQ: "ROUTINE_INSPECTION",
+          hf7hPfFGfch: "ROUTINE_INSPECTION",
         }),
       ),
     ).toBe("Routine");
@@ -46,7 +46,7 @@ describe("inspectionTypeOf", () => {
     expect(inspectionTypeOf({ event: "e" })).toBeNull();
     expect(
       inspectionTypeOf(
-        inspection("e", "s", "2026-11-01", { H3KCOzXt2GQ: "SOMETHING_ELSE" }),
+        inspection("e", "s", "2026-11-01", { hf7hPfFGfch: "SOMETHING_ELSE" }),
       ),
     ).toBeNull();
   });
@@ -61,7 +61,7 @@ describe("toHistoryEntry", () => {
       {
         ya5SyA5hej4: "20",
         Y6DQqwTdhiZ: "true",
-        H3KCOzXt2GQ: "ROUTINE_INSPECTION",
+        hf7hPfFGfch: "ROUTINE_INSPECTION",
       },
       [
         "[REC id=r1 status=NOT_STARTED] Repair the library roof.",

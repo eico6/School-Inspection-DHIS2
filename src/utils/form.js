@@ -5,15 +5,16 @@
 // "Inspection Type" data element. It is chosen on the start page, so it is not
 // part of `sections`. The saved value is the option code; `label` is the short
 // name the app shows, `optionLabel` the name in DHIS2.
-export const TYPE_ELEMENT_ID = "H3KCOzXt2GQ";
-export const TYPE_OPTION_SET_ID = "nuXzgK5uk2o"; // shared by both choices
+export const TYPE_ELEMENT_ID = "hf7hPfFGfch";
+export const TYPE_OPTION_SET_ID = "fiSfU2rTNyu"; // shared by both choices
 // The two options of the option set, in the order the app shows them.
 export const typeOptions = [
-  { code: "FOLLOW_UP", label: "Follow-up", optionLabel: "Follow up" },
+  // The label must stay "Follow-up": pages and suggestNextType compare with it.
+  { code: "FOLLOWUP_INSPECTION", label: "Follow-up", optionLabel: "Followup" },
   {
     code: "ROUTINE_INSPECTION",
     label: "Routine",
-    optionLabel: "Routine inspection",
+    optionLabel: "Routine",
   },
 ];
 

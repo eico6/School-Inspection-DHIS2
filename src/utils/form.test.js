@@ -39,7 +39,7 @@ describe("buildForm", () => {
   });
 
   it("leaves out the inspection type: it is not an answer", () => {
-    expect(field("H3KCOzXt2GQ")).toBeUndefined();
+    expect(field("hf7hPfFGfch")).toBeUndefined();
   });
 
   it("shows a question it does not know under Other questions", () => {

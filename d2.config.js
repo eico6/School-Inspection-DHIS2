@@ -6,6 +6,9 @@ const config = {
     entryPoints: {
         app: './src/App.jsx',
     },
+    pwa: {
+        enabled: true,
+    },
 
     direction: 'auto',
 }

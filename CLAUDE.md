@@ -29,7 +29,7 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
   - The inspection program is assigned to all 537 schools in Banjul and Kanifing (checked 13 Nov 2026; on 10 Nov it was only 3, and other schools got E1029). Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
-  - "Inspection Type" question `H3KCOzXt2GQ` (codes `ROUTINE_INSPECTION`, `FOLLOW_UP`) was added to the program on 10 Nov 2026; older inspections have no answer to it.
+  - "Inspection Type" question `hf7hPfFGfch` (option set `fiSfU2rTNyu`, codes `ROUTINE_INSPECTION`, `FOLLOWUP_INSPECTION`), checked 16 Nov 2026. It replaced `H3KCOzXt2GQ` (added 10 Nov, now deleted); older inspections have no answer to it.
   - Example baseline data item: `ue3QIMOAC7G`
 
 ## API rules
