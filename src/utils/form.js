@@ -9,7 +9,7 @@ export const TYPE_ELEMENT_ID = "hf7hPfFGfch";
 export const TYPE_OPTION_SET_ID = "nuXzgK5uk2o"; // shared by both choices
 // The two options of the option set, in the order the app shows them.
 export const typeOptions = [
-  { code: "FOLLOWUP_INSPECTION", label: "Followup", optionLabel: "Follow up" },
+  { code: "FOLLOWUP_INSPECTION", label: "Follow-up", optionLabel: "Follow up" },
   {
     code: "ROUTINE_INSPECTION",
     label: "Routine",
