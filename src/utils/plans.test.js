@@ -133,6 +133,41 @@ describe("resolvePlans", () => {
     ).toEqual(["upcoming"]);
   });
 
+  it("counts a second inspection on the same day as the one already known", () => {
+    // Inspected this morning, visit planned, inspected again in the
+    // afternoon: both inspections have the same date in DHIS2.
+    const [resolved] = resolvePlans(
+      [
+        plan("a", "s1", TODAY, {
+          lastInspectionAt: "2026-11-10T00:00:00.000",
+          knownInspectionIds: ["morning"],
+        }),
+      ],
+      inspections({
+        s1: [
+          { id: "morning", iso: "2026-11-10T00:00:00.000" },
+          { id: "afternoon", iso: "2026-11-10T00:00:00.000" },
+        ],
+      }),
+      TODAY,
+    );
+    expect(resolved).toMatchObject({ state: "completed", eventId: "afternoon" });
+  });
+
+  it("does not count the known inspection when the ids are stored", () => {
+    expect(
+      state(
+        [
+          plan("a", "s1", "2027-02-10", {
+            lastInspectionAt: "2026-11-10T00:00:00.000",
+            knownInspectionIds: ["today"],
+          }),
+        ],
+        { s1: [{ id: "today", iso: "2026-11-10T00:00:00.000" }] },
+      ),
+    ).toEqual(["upcoming"]);
+  });
+
   it("completes the first visit of a never inspected school", () => {
     expect(
       state([plan("a", "s1", "2026-11-06")], {
@@ -268,6 +303,8 @@ describe("storage", () => {
         type: "Follow-up",
         status: "PLANNED",
         lastInspectionAt: null,
+        // An entry saved before the ids were stored: compared by date.
+        knownInspectionIds: null,
         rescheduleCount: 0,
       },
     ]);

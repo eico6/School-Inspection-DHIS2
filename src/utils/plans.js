@@ -67,6 +67,18 @@ export function describeWhen(date, today = toDateString()) {
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
 
+// Did `inspection` ({ id, iso }) take place after the visit was planned?
+// knownInspectionIds = the school's inspections when the visit was planned.
+// DHIS2 stores the inspection date without a time, so two inspections on one
+// day have the same date: the ids tell them apart. Visits saved before the
+// ids were stored compare the date with lastInspectionAt.
+function isNewInspection(plan, inspection) {
+  if (Array.isArray(plan.knownInspectionIds)) {
+    return !plan.knownInspectionIds.includes(inspection.id);
+  }
+  return !plan.lastInspectionAt || inspection.iso > plan.lastInspectionAt;
+}
+
 const byDateTime = (a, b) =>
   (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""));
 
@@ -87,7 +99,7 @@ export function resolvePlans(
     const inspection = (inspectionsBySchool.get(plan.schoolId) ?? []).find(
       (item) =>
         !used.has(item.id) &&
-        (!plan.lastInspectionAt || item.iso > plan.lastInspectionAt),
+        isNewInspection(plan, item),
     );
     if (inspection) {
       used.add(inspection.id);
@@ -147,7 +159,9 @@ export const newPlanId = () =>
   "plan-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // A plan as the pages use it, from the form's fields.
-// lastInspectionAt = the school's latest inspection when the visit was planned.
+// lastInspectionAt = the school's latest inspection when the visit was planned,
+// knownInspectionIds = the ids of all its inspections then (see
+// isNewInspection).
 export function newPlan({
   schoolId,
   date,
@@ -155,6 +169,7 @@ export function newPlan({
   type,
   note,
   lastInspectionAt,
+  knownInspectionIds,
 }) {
   const now = new Date().toISOString();
   return {
@@ -166,6 +181,7 @@ export function newPlan({
     note: note ?? "",
     status: "PLANNED",
     lastInspectionAt: lastInspectionAt ?? null,
+    knownInspectionIds: knownInspectionIds ?? [],
     rescheduleCount: 0,
     createdAt: now,
     updatedAt: now,
@@ -199,6 +215,10 @@ export function fromDocument(document) {
       type: TYPE_LABELS[plan.type] ?? "Routine",
       status: STATUSES.includes(plan.status) ? plan.status : "PLANNED",
       lastInspectionAt: plan.lastInspectionAt ?? null,
+      // Missing in visits saved before the ids were stored.
+      knownInspectionIds: Array.isArray(plan.knownInspectionIds)
+        ? plan.knownInspectionIds
+        : null,
       rescheduleCount: plan.rescheduleCount ?? 0,
     }));
 }

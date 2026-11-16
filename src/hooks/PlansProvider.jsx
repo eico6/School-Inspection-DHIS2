@@ -94,7 +94,8 @@ export function PlansProvider({ children }) {
       loading,
       error,
       reload,
-      // fields: { schoolId, date, time, type, note, lastInspectionAt }
+      // fields: { schoolId, date, time, type, note, lastInspectionAt,
+      //   knownInspectionIds }
       addPlan: (fields) => change((current) => [...current, newPlan(fields)]),
       reschedule: (id, { date, time }) =>
         changeOne(id, (plan) => ({

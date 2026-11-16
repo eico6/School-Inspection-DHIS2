@@ -290,6 +290,7 @@ Both statements about the server were checked with validate-only imports, which 
       "note": "Meet the head teacher",
       "status": "PLANNED",
       "lastInspectionAt": "2026-09-15T09:00:00.000",
+      "knownInspectionIds": ["DJYl3sYCF19"],
       "rescheduleCount": 0,
       "createdAt": "2026-11-10T11:30:00.000Z",
       "updatedAt": "2026-11-10T11:30:00.000Z"
@@ -306,10 +307,11 @@ Both statements about the server were checked with validate-only imports, which 
 | `type` | `ROUTINE` or `FOLLOW_UP`. |
 | `status` | `PLANNED`, `COMPLETED` or `CANCELLED`. A removed visit is kept as `CANCELLED` with a `cancelReason`. |
 | `lastInspectionAt` | `occurredAt` of the school's latest inspection when the visit was planned, or `null`. |
+| `knownInspectionIds` | Event ids of all the school's inspections when the visit was planned (`[]` if none). Missing in visits saved before 16 Nov 2026. |
 | `eventId` | Only when `status` is `COMPLETED`: the inspection that completed the visit. |
 | `rescheduleCount` | How many times the date was changed. |
 
-"Upcoming" and "Missed" are not stored: a `PLANNED` visit is missed when its date has passed. A `PLANNED` visit is shown as completed when the school has an inspection with `occurredAt` later than `lastInspectionAt`, so a visit on another day than planned still counts, and a follow-up that was planned right after a routine inspection is not completed by that same inspection. One inspection completes one visit, the earliest planned (`resolvePlans` in `src/utils/plans.js`).
+"Upcoming" and "Missed" are not stored: a `PLANNED` visit is missed when its date has passed. A `PLANNED` visit is shown as completed when the school has an inspection that is not in `knownInspectionIds`, so a visit on another day than planned still counts, and a follow-up that was planned right after a routine inspection is not completed by that same inspection. The ids are needed because DHIS2 stores `occurredAt` without a time: two inspections on one day have the same `occurredAt`. A visit without `knownInspectionIds` (saved earlier) is completed by an inspection with `occurredAt` later than `lastInspectionAt`. One inspection completes one visit, the earliest planned (`resolvePlans` in `src/utils/plans.js`).
 
 Before every save the app reads the document again and applies the change to what it just read. A plan that is open in two tabs or on two devices therefore keeps the visits from both. Check the result of the save; when it fails, keep what the inspector entered and say that it was not saved.
 

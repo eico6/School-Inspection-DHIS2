@@ -162,6 +162,7 @@ function PlanVisitForm({ linkedSchoolId }) {
         type,
         note: note.trim(),
         lastInspectionAt: school.lastIso,
+        knownInspectionIds: school.inspections.map((item) => item.id),
       }),
     );
     if (saved) navigate(returnTo, { state: { added: school.name, date } });
