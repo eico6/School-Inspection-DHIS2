@@ -13,10 +13,12 @@ Use this reference when implementing school selection, form loading, history, su
 | `GET /api/tracker/events/{eventId}` | Get one inspection. |
 | `POST /api/tracker?async=false` | Save a new inspection. |
 | `POST /api/tracker?async=false&importStrategy=UPDATE` | Append a recommendation status note to an existing inspection. |
+| `GET /api/userDataStore/school-inspection/visit-plans` | Read the inspector's visit plan. |
+| `PUT /api/userDataStore/school-inspection/visit-plans` | Save the inspector's visit plan. |
 
 All requests use `https://research.im.dhis2.org/in5320g12` and require login. `fields` selects what the response includes.
 
-API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. The current Inspection Type ID and option codes follow the app configuration in `src/utils/form.js`. The current field metadata has not been independently verified against DHIS2. Creation (including the new type answer) and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
+API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. The Inspection Type ID, option set and option codes were checked against the instance on **16 November 2026**. Which schools accept inspections (section 1) and the visit plan requests (section 6) were checked on 10 November 2026. Creation (including the new type answer) and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
 
 ## How the data fits together
 
@@ -55,6 +57,19 @@ Response excerpt:
 ```
 
 Use the selected school’s `id` as `orgUnit` in inspection requests.
+
+### Which schools accept inspections
+
+On **13 November 2026** the program is assigned to all 537 schools in Banjul and Kanifing (3,550 organisation units in total). On 10 November it was assigned to only 3 schools: Atta Awun Islamic LBS (`RVonF1pqAyH`), Albion LBS (`Shc3qNhrPAz`) and Bethel LBS (`UHeYtNeR3CM`).
+
+DHIS2 rejects an inspection for a school that is not assigned. On 10 November a validate-only import (`POST /api/tracker?async=false&importMode=VALIDATE`, which stores nothing) for Campama LBS (`IT3x07NwCxd`) answered `409` with `E1029: Event OrganisationUnit and Program do not match`.
+
+The app reads the assigned schools together with the form (`school.canInspect` from `useSchools()`), and warns when a school is not assigned.
+
+Two things in the data to know about when testing:
+
+- Albion LBS (`Shc3qNhrPAz`) has a closing date of 31 Aug 2026, and an inspection dated 15 Sep 2026.
+- Albion LBS (Banjul) (`vCrGxfUrgMN`) is another organisation unit. It has one inspection that was never completed (status `ACTIVE`, 1 Aug 2026), with 10 of the 17 questions answered, a rating of `5` (not on the 1–4 scale) and a value for a question that is no longer on the form (`IKiSAA19Xvl`).
 
 ## 2. Load the inspection form
 
@@ -168,9 +183,9 @@ The app uses the dedicated Inspection Type data element for the inspector's sele
 | --- | --- |
 | Data element | `hf7hPfFGfch` — Inspection Type |
 | Value type | `TEXT` |
-| Option set | `nuXzgK5uk2o` — Inspection Type |
-| Routine option | `ROUTINE_INSPECTION` — Routine inspection |
-| Follow-up option | `FOLLOWUP_INSPECTION` — Follow up |
+| Option set | `fiSfU2rTNyu` — Inspection Type |
+| Routine option | `ROUTINE_INSPECTION` — Routine |
+| Follow-up option | `FOLLOWUP_INSPECTION` — Followup |
 
 Save the inspector's setup selection as one item in the event's `dataValues`:
 
@@ -238,9 +253,71 @@ Append a new note to the **original inspection**, even when the recommendation i
 
 The program has expiry settings (`expiryDays: 15`, `completeEventsExpiryDays: 0`). The current account reports program/stage data write access and has `ALL` and `F_EDIT_EXPIRED` authorities, so it is suitable for testing older-event updates. Do not assume every inspector account has those privileges. Handle rejected updates without showing the recommendation as successfully saved. This path has not yet been write-tested.
 
+## 6. Visit plans
+
+Checked on **10 November 2026**, with a throwaway key that was deleted again.
+
+The visit plan is one JSON document per inspector in the user data store:
+
+```text
+GET /api/userDataStore/school-inspection/visit-plans
+PUT /api/userDataStore/school-inspection/visit-plans
+```
+
+- `GET` answers `404` (`E1005`) until the first visit has been planned. Read that as an empty plan, not as an error.
+- `PUT` creates the document the first time (`201`) and replaces it afterwards (`200`). There is no need for a separate `POST`.
+- The user data store belongs to the logged-in user. Everyone who logs in as `in5320` shares one plan.
+
+The plan is not stored as scheduled events, for these reasons:
+
+- An event of an event program must have `occurredAt`, the date it happened. Without it the import fails with `E1031`. A planned visit would need a made-up `occurredAt` in the future, and would then be read as an inspection by every request for a school's inspections.
+- Our server (2.42.7.1) does accept status `SCHEDULE` on such a future-dated event, but the DHIS2 2.43 documentation allows only `ACTIVE` and `COMPLETED` for event programs.
+- An event can only be saved for a school the program is assigned to (see section 1), and a visit must be plannable for any school.
+- A plan belongs to one inspector, and needs a type and a note. Events are shared and have no fields for those.
+
+Both statements about the server were checked with validate-only imports, which store nothing.
+
+```json
+{
+  "version": 1,
+  "plans": [
+    {
+      "id": "plan-mhs3k2x1ab12cd",
+      "schoolId": "RVonF1pqAyH",
+      "date": "2026-11-14",
+      "time": "09:00",
+      "type": "FOLLOW_UP",
+      "note": "Meet the head teacher",
+      "status": "PLANNED",
+      "lastInspectionAt": "2026-09-15T09:00:00.000",
+      "knownInspectionIds": ["DJYl3sYCF19"],
+      "rescheduleCount": 0,
+      "createdAt": "2026-11-10T11:30:00.000Z",
+      "updatedAt": "2026-11-10T11:30:00.000Z"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Made by the app. |
+| `schoolId` | Organisation unit of the school. |
+| `date`, `time` | Local date (`YYYY-MM-DD`) and time (`HH:MM`) of the visit. `time` is `""` when no time was planned. |
+| `type` | `ROUTINE` or `FOLLOW_UP`. |
+| `status` | `PLANNED`, `COMPLETED` or `CANCELLED`. A removed visit is kept as `CANCELLED` with a `cancelReason`. |
+| `lastInspectionAt` | `occurredAt` of the school's latest inspection when the visit was planned, or `null`. |
+| `knownInspectionIds` | Event ids of all the school's inspections when the visit was planned (`[]` if none). Missing in visits saved before 16 Nov 2026. |
+| `eventId` | Only when `status` is `COMPLETED`: the inspection that completed the visit. |
+| `rescheduleCount` | How many times the date was changed. |
+
+"Upcoming" and "Missed" are not stored: a `PLANNED` visit is missed when its date has passed. A `PLANNED` visit is shown as completed when the school has an inspection that is not in `knownInspectionIds`, so a visit on another day than planned still counts, and a follow-up that was planned right after a routine inspection is not completed by that same inspection. The ids are needed because DHIS2 stores `occurredAt` without a time: two inspections on one day have the same `occurredAt`. A visit without `knownInspectionIds` (saved earlier) is completed by an inspection with `occurredAt` later than `lastInspectionAt`. One inspection completes one visit, the earliest planned (`resolvePlans` in `src/utils/plans.js`).
+
+Before every save the app reads the document again and applies the change to what it just read. A plan that is open in two tabs or on two devices therefore keeps the visits from both. Check the result of the save; when it fails, keep what the inspector entered and say that it was not saved.
+
 ## Form fields
 
-Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding**. The `SI -` label prefix is omitted below.
+Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below.
 
 | Question | Data element ID | Input |
 | --- | --- | --- |

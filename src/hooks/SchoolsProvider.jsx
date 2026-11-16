@@ -14,7 +14,7 @@ const empty = {
 };
 const SchoolsContext = createContext(empty);
 
-// Step 2: the assigned areas are known, so the schools query can be built.
+// Step 2: the area is known, so the schools query can be built.
 function SchoolsLoader({ areas, children }) {
   const query = useMemo(() => buildSchoolsQuery(areas), [areas]);
   const key = "schools:" + areas.map((area) => area.id).join(",");
@@ -22,17 +22,22 @@ function SchoolsLoader({ areas, children }) {
     key,
     query,
   );
-  const typeElementId = useInspectionForm().form?.typeElementId;
+  // The form tells the inspection type and the points to follow up. While it
+  // loads the schools wait for it, so their priority does not jump; when it
+  // cannot be loaded the schools are shown without them.
+  const inspectionForm = useInspectionForm();
+  const form = inspectionForm.form;
+  const waiting = inspectionForm.loading && !form;
   const value = useMemo(
     () => ({
-      schools: data ? buildSchools(areas, data, typeElementId) : [],
+      schools: data && !waiting ? buildSchools(areas, data, form) : [],
       areas,
-      loading,
+      loading: loading || waiting,
       error,
       savedAt,
       refetch,
     }),
-    [areas, data, typeElementId, loading, error, savedAt, refetch],
+    [areas, data, form, waiting, loading, error, savedAt, refetch],
   );
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>

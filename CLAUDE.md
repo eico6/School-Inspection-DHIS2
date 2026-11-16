@@ -29,6 +29,8 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - Kanifing `Bp3y61WbHwn` (502 schools) is out of scope.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
+  - The inspection program is assigned to all 35 schools in Banjul (and the 502 in Kanifing) (checked 13 Nov 2026; on 10 Nov it was only 3, and other schools got E1029). Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
+  - "Inspection Type" question `hf7hPfFGfch` (option set `fiSfU2rTNyu`, codes `ROUTINE_INSPECTION`, `FOLLOWUP_INSPECTION`), checked 16 Nov 2026. It replaced `H3KCOzXt2GQ` (added 10 Nov, now deleted); older inspections have no answer to it.
   - Example baseline data item: `ue3QIMOAC7G`
 
 ## API rules
@@ -49,11 +51,13 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 
 ## Structure
 - `src/App.jsx`: HashRouter and routes
-- `src/pages/`: PlannerPage (`#/`), SchoolPage (`#/schools/:schoolId`), InspectionPage (`#/schools/:schoolId/inspect`), ReviewPage (`#/schools/:schoolId/review`)
-- `src/components/`: shared components (Navigation)
+- `src/pages/`: PlannerPage (`#/`), InspectionPlanPage (`#/plan`), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`, also ReportPage at `/report`)
+- `src/components/`: shared components (Navigation, InspectionLayout, SchoolVisit)
 - `src/queries/`: query and mutation objects
-- `src/hooks/`, `src/utils/`: shared hooks and helpers
+- `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection)
+- `src/utils/`: rules as plain functions with unit tests (`npm test`): priority, plans, form (turns the program into the form), inspection, schools
 - `src/constants.js`: UIDs only (program, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
+- API contract, the visit plan format and what was verified in the instance: `inspection-api-overview.md`
 - Planned: `src/offline/` (outbox and sync), `docs/api-notes.md`, `docs/platform-log.md`
 
 ## Workflow

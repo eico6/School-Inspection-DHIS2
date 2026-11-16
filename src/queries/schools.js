@@ -11,6 +11,20 @@ export const AREA_QUERY = {
   },
 };
 
+// A school with what the planner shows about it: district and region, map
+// position (geometry, missing for many schools), and opening and closing date.
+const SCHOOL_FIELDS =
+  "id,displayName,code,openingDate,closedDate,geometry,parent[displayName,parent[displayName]]";
+
+// Every inspection with its answers and notes: the latest one per school tells
+// what a follow-up has to check.
+const EVENT_FIELDS =
+  "event,status,orgUnit,occurredAt,dataValues[dataElement,value],notes[value,storedAt]";
+
+// The schools the program is assigned to (inspections can only be saved for
+// these). The questions of the form come from queries/form.js.
+const PROGRAM_FIELDS = "organisationUnits[id]";
+
 // For every assigned area: its schools, and all inspection events below it
 // (newest first). Keys are schools0/events0, schools1/events1, ...
 // The area can be a district, region or the whole country, so schools are
@@ -24,7 +38,7 @@ export function buildSchoolsQuery(areas) {
     programUnits: {
       resource: "programs",
       id: PROGRAM_ID,
-      params: { fields: "organisationUnits[id]" },
+      params: { fields: PROGRAM_FIELDS },
     },
   };
   areas.forEach((area, index) => {
@@ -32,7 +46,7 @@ export function buildSchoolsQuery(areas) {
       resource: "organisationUnits",
       params: {
         filter: [`path:like:${area.id}`, `level:eq:${SCHOOL_LEVEL}`],
-        fields: "id,displayName,code,parent[displayName]",
+        fields: SCHOOL_FIELDS,
         paging: false,
       },
     };
@@ -43,7 +57,7 @@ export function buildSchoolsQuery(areas) {
         orgUnit: area.id,
         orgUnitMode: "DESCENDANTS",
         order: "occurredAt:desc",
-        fields: "event,orgUnit,occurredAt,dataValues[dataElement,value]",
+        fields: EVENT_FIELDS,
         paging: false,
       },
     };

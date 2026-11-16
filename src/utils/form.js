@@ -264,12 +264,45 @@ export function buildForm(program) {
   };
 }
 
+export const isAnswered = (value) =>
+  value !== undefined && value !== null && value !== "";
+
 // A stored value as the inspector reads it: "true" → Yes, "3" → Good.
 export function formatAnswer(field, value) {
-  if (value === undefined || value === null || value === "") return "—";
+  if (!isAnswered(value)) return "—";
   if (field.kind === "boolean") return value === "true" ? "Yes" : "No";
   if (field.kind === "choice") {
     return field.options.find((option) => option.code === value)?.label ?? value;
   }
   return value;
+}
+
+// --- What a follow-up should look at again (visit planner)
+
+// Condition ratings Inadequate and Needs Improvement (option codes 1 and 2 of
+// the 1–4 condition scale in DHIS2).
+const LOW_RATINGS = ["1", "2"];
+
+// An answer a follow-up should look at again: something the school does not
+// have (the yes/no questions ask whether something is available), or a
+// condition (a choice that belongs to the question before it, see
+// linkConditions) rated Inadequate or Needs Improvement.
+export const needsFollowUp = (field, value) =>
+  (field.kind === "boolean" && value === "false") ||
+  (field.kind === "choice" &&
+    Boolean(field.dependsOn) &&
+    LOW_RATINGS.includes(value));
+
+// All such answers of one inspection, in the order of the form.
+// form = see buildForm, or null when it could not be loaded (then there are
+// none). values = { [dataElementId]: value }.
+export function pointsToFollowUp(form, values) {
+  return (form?.sections ?? [])
+    .flatMap((section) => section.fields)
+    .filter((field) => needsFollowUp(field, values[field.id]))
+    .map((field) => ({
+      id: field.id,
+      label: field.label,
+      answer: formatAnswer(field, values[field.id]),
+    }));
 }
