@@ -191,13 +191,6 @@ export function ReviewPage() {
         draft={draft}
         active="review"
       />
-      <aside className={classes.developerNotice} role="note">
-        <h2>Review preview</h2>
-        <p>
-          Check the layout and example comparison. Validation and submission
-          will be connected in later iterations.
-        </p>
-      </aside>
       <Panel>
         <div className={classes.summary}>
           <div>
@@ -295,13 +288,6 @@ export function ReviewPage() {
           </ModalActions>
         </Modal>
       )}
-      <div className={classes.previewLink}>
-        <Button onClick={() => navigate(base + "/confirmation-preview")}>
-          <span className={classes.developerNote}>
-            Preview confirmation screen
-          </span>
-        </Button>
-      </div>
     </Page>
   );
 }

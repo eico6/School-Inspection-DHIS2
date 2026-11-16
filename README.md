@@ -7,7 +7,7 @@ See [SETUP.md](SETUP.md) for startup instructions and [inspection-api-overview.m
 
 ### School visit planner (works against DHIS2)
 
-**Assigned schools (`#/`)** is the landing page. It lists the schools in Banjul that the School Inspection program is assigned to (only those can be inspected). Each school has one reason to visit, its priority, and by default the list is sorted by it:
+**Assigned schools (`#/`)** is the landing page. It lists the schools below Banjul district that the School Inspection program is assigned to (only those can be inspected). The five schools of the inspector are chosen in DHIS2, by assigning the program to them. Each school has one reason to visit, its priority, and by default the list is sorted by it:
 
 | Order | Reason | Which schools | Why it has this place |
 | --- | --- | --- | --- |
@@ -31,40 +31,48 @@ The plan is saved in DHIS2, so it is the same on every computer and tablet the i
 
 ### Inspection
 
-Start inspection, the grouped form, review and submit work against DHIS2. The form has the real questions and shows the answer from the latest inspection next to each one ("Last time"). The review step compares the new answers with the latest inspection. Submit inspection saves the inspection to DHIS2 with its type (Routine or Follow-up). If DHIS2 rejects it, the messages from the import report are shown and the entries are kept.
+Start inspection, the grouped form, review and submit work against DHIS2.
 
-Still example content: the previous and the new recommendations (adding and editing are disabled), and the confirmation screen's recommendation count. The inspection date starts at an example date (22 Oct 2026) and has to be changed on the start page. Entries that have not been submitted are lost on refresh.
+- **The form** is read from the inspection program in DHIS2: its sections (Administration, Infrastructure, Resources), questions, answer choices and which questions are compulsory. A change there shows in the app without a new version. Each question shows the answer from the latest inspection ("Last time"). A rating (condition) question appears only after Yes to the question before it (or a number above 0); after No it is left blank and not sent.
+- **Validation:** the inspector cannot go to the next section, to the recommendations or to the review until every shown question has a valid answer. Numbers must be 0 or more, whole numbers for counts, and clean and secure classrooms cannot be more than the number of classrooms. The inspection date starts at today and cannot be in the future. Typing the address of a later step does not skip this.
+- **Review** compares the new answers with the latest inspection. The sections can be opened and closed. Submit inspection asks "Are you sure?" first.
+- **Feedback:** DHIS2 alerts say whether the inspection was saved (green) or not (red, with the reason from the import report). If DHIS2 rejects it, the entries are kept.
+
+### Offline work
+
+- The app opens without a connection after one online visit (PWA). The form, the schools and a school's history are kept on the device and used when DHIS2 cannot be reached; the planner says when the copy it shows was saved.
+- Submit saves the inspection on the device first, then sends it. Without a connection it stays in the outbox and is sent automatically when DHIS2 can be reached. Each inspection has its own UID, so a retry cannot create a second one.
+- DHIS2's Online/Offline badge shows how many inspections are waiting. The planner lists them under "Waiting to send", where a refused one can be tried again or deleted, and shows when the last one was sent. The confirmation page says when an inspection was only saved on the device.
+
+Still example content: the previous and the new recommendations (adding and editing are disabled), and the confirmation screen's recommendation count. Answers that have not been submitted are lost on refresh.
 
 ## Implementation
 
 React 18 on the DHIS2 App Platform, `@dhis2/ui`, CSS Modules, React Router with `HashRouter`. All requests go through `@dhis2/app-runtime`.
 
-- `src/hooks/SchoolsProvider.jsx` reads the assigned areas from `/api/me`, then the schools, all inspection events and the inspection form in one query. `src/utils/schools.js` turns that into one object per school.
+- `src/hooks/SchoolsProvider.jsx` reads the area the app works in (`SCOPE_ID`, Banjul district, in `src/constants.js`), then its schools, all inspection events and the schools the program is assigned to. `src/utils/schools.js` turns that into one object per school. `src/hooks/InspectionFormProvider.jsx` reads the form from the program (`src/queries/form.js`).
 - `src/hooks/PlansProvider.jsx` reads and saves the visit plan: one JSON document in the user's own data store (`userDataStore`). Every change first reads the saved plan again, so two tabs or devices do not overwrite each other. Format and reasons are in [inspection-api-overview.md](inspection-api-overview.md#6-visit-plans).
 - `src/hooks/usePlanner.js` combines the two: each school with its reason to visit and planned visit, each planned visit with its state.
-- The rules are plain functions with unit tests: `src/utils/priority.js` (reasons and order), `src/utils/plans.js` (dates, visit states, storage format), `src/utils/form.js` (questions, answers, points to follow up), `src/utils/inspection.js` (inspection type, follow-up deadline, recommendations).
-- `src/utils/form.js` has the form: the questions in their three sections (`sections`) and how an answer is shown. `buildForm` adds any question DHIS2 has that the app does not know yet, so a recorded answer is never hidden.
-- `src/hooks/useSubmitInspection.js` saves an inspection (`buildEvent` in `src/utils/inspection.js`, `SUBMIT_INSPECTION` in `src/queries/inspection.js`) and returns the messages of the import report when DHIS2 rejects it. After a submit the schools are read again, so the planner shows the new inspection.
+- The rules are plain functions: `src/utils/priority.js` (reasons and order), `src/utils/plans.js` (dates, visit states, storage format), `src/utils/form.js` (questions, answers, points to follow up), `src/utils/inspection.js` (inspection type, follow-up deadline, recommendations).
+- `src/utils/form.js` turns the program into the form (`buildForm`: sections, questions, choices; the Inspection Type question is found by its option codes, not its UID) and has the answer rules: which questions are shown, required and valid, and how an answer is displayed. `src/hooks/useFormGate.js` keeps the inspector from going past an incomplete form.
+- `src/hooks/useSubmitInspection.js` saves an inspection through the outbox (`buildEvent` in `src/utils/inspection.js`, `SUBMIT_INSPECTION` in `src/queries/inspection.js`) and returns the messages of the import report when DHIS2 rejects it. After a submit the schools are read again, so the planner shows the new inspection.
+- `src/offline/` is the offline work, kept in IndexedDB through `idb`: `db.js` (the database), `outbox.js` (inspections waiting to be sent), `eventIds.js` (UIDs for new inspections), `snapshot.js` (saved copies of what was read), `sync.js` (sending) and `OfflineProvider.jsx` (sends when DHIS2 can be reached and writes the message next to the Online/Offline badge). `src/hooks/useSnapshotQuery.js` is a read that falls back to the saved copy; `src/components/OutboxPanel.jsx` is the "Waiting to send" list. Details are in [inspection-api-overview.md](inspection-api-overview.md#7-offline-work).
 - `src/components/SchoolVisit.jsx` has the small pieces the planner pages share (reason tag, location, row actions, warnings). `src/components/InspectionLayout.jsx` has the shared layout components.
-
-Run the unit tests with `npm test`.
 
 ### Assumptions
 
-- **The inspector's cluster** is the organisation units assigned to the user (for `in5320`: Banjul and Kanifing, 537 schools). The "Kanifing Cluster" of the guide does not exist in our instance.
+- **One inspector, five schools.** The app works in Banjul district on purpose (`SCOPE_ID`), not in the areas assigned to the user, and shows only the schools the program is assigned to. The "Kanifing Cluster" of the guide does not exist in our instance, and Kanifing is out of scope.
 - **Six months** is 183 days, counted from the date of the inspection.
 - **A follow-up is only due when there is something to follow up.** A school that was inspected recently and had no missing facility, no low rating and no open recommendation is Up to date.
 - **A new school** opened less than 3 years ago. DHIS2 stores 1 Jan 1970 when the opening date is unknown; that is read as unknown.
--- **Parameters we do not use**, because the database has no data for them: examination results, requests from schools, and how accessible a school is at different times of the year. The note of a planned visit is the place for such reasons ("Head teacher asked for a visit"). The school census is not used for the order either: only 12 of the 537 schools have learner and teacher numbers.
- **Location** is the district and region of the school, plus its map position (coordinates) on the Plan visit page when DHIS2 has one. 17 of the 35 schools in Banjul have one, and no school has an address.
+- **Parameters we do not use**, because the database has no data for them: examination results, requests from schools, and how accessible a school is at different times of the year. The note of a planned visit is the place for such reasons ("Head teacher asked for a visit"). The school census is not used for the order either: only 12 of the 537 schools in Banjul and Kanifing have learner and teacher numbers.
+- **Location** is the district and region of the school, plus its map position (coordinates) on the Plan visit page when DHIS2 has one. 17 of the 35 schools in Banjul have one, and no school has an address.
 - **The plan is personal.** Each inspector has their own plan, and the time of a visit is optional.
 
 ## Missing or not working
 
-- **Albion LBS is registered as closed** since 31 Aug 2026 but has an inspection dated 15 Sep 2026. The planner lists it last, as Closed. (Since 10–13 Nov the inspection program is assigned to all 537 schools in Banjul and Kanifing; before that only 3 schools accepted inspections.)
--- **Recommendations are not connected.** The previous and new recommendations in the inspection flow are examples, so a submitted inspection has no recommendations and a follow-up cannot mark one as done. Also still to do in that flow: check the answers before submit, start the inspection date at today instead of an example date, and call `complete(planId, eventId)` from `usePlans()` after a submit to link a planned visit to its inspection. Until then the link is made by the rule above.
- **Offline work is not implemented.** The planner needs a connection to load the schools and to save the plan. A change that could not be saved is reported and not lost from the form.
+- **Albion LBS is registered as closed** since 31 Aug 2026 but has an inspection dated 15 Sep 2026. The planner lists it last, as Closed. (On 13 Nov the inspection program was assigned to all schools in Banjul and Kanifing; before that only 3 schools accepted inspections. Only the five schools of the inspector should stay assigned.)
+- **Recommendations are not connected.** The previous and new recommendations in the inspection flow are examples, so a submitted inspection has no recommendations and a follow-up cannot mark one as done. Also still to do in that flow: call `complete(planId, eventId)` from `usePlans()` after a submit to link a planned visit to its inspection. Until then the link is made by the rule above.
+- **Offline work is partly done.** Not built yet: answers that survive a refresh (they are lost until submitted), loading every school's history in advance (a school's history is available offline only after its page was opened online), clearing the saved data at sign-out, and offline use of the visit plan (it needs a connection to load and save). The first visit must be online, and the offline behaviour should be tested on a built and deployed version, not only with `npm start`.
 - **No map in the app.** A school's position is only shown as coordinates on the Plan visit page.
 - **On a screen narrower than about 1000 px** the tables scroll sideways.
-- `src/components/SchoolTable.jsx` is no longer used.
-e API contract.

@@ -4,9 +4,11 @@ Use this reference when implementing school selection, form loading, history, su
 
 | Request | What we use it for |
 | --- | --- |
-| `GET /api/me` | Find the areas assigned to the logged-in user. |
-| `GET /api/organisationUnits/{id}` | Get school details or a district’s schools. |
-| `GET /api/programs/UxK2o06ScIe` | Get the inspection form, questions and answer choices. |
+| `GET /api/organisationUnits/{SCOPE_ID}` | The area the app works in (Banjul district, `SCOPE_ID` in `src/constants.js`). |
+| `GET /api/organisationUnits?filter=path:like:{id}&filter=level:eq:4` | The schools below that area. |
+| `GET /api/programs/UxK2o06ScIe?fields=organisationUnits[id]` | The schools the program is assigned to; only those are shown. |
+| `GET /api/system/id?limit=n` | New event UIDs, kept on the device for inspections finished offline. |
+| `GET /api/programs/UxK2o06ScIe` | Get the inspection form: sections, questions and answer choices. |
 | `GET /api/programStages/eJiBjm9Rl7E` | Get questions separately, if needed. |
 | `GET /api/optionSets/{id}` | Get answer choices separately, if needed. |
 | `GET /api/tracker/events?program=UxK2o06ScIe&orgUnit={schoolId}` | Get a school's previous inspections. |
@@ -36,11 +38,11 @@ Every inspection uses the same program and stage. Each visit creates a new event
 
 ## 1. Find the school
 
-[Get the user’s assigned areas](https://research.im.dhis2.org/in5320g12/api/me?fields=organisationUnits%5Bid,displayName,children%5Bid,displayName%5D%5D)
+The app works in one area on purpose: the district Banjul (`RlPlK44dtoo`, `SCOPE_ID` in `src/constants.js`), for one inspector with five schools. It does not use what `GET /api/me` returns. The account still has to be able to see Banjul. (The account is assigned to Banjul and Kanifing; Kanifing is out of scope.)
 
-An assigned area can be a district, region or the whole country. Its children are not necessarily schools.
+An area can be a district, region or the whole country, so schools are found by level (`level:eq:4` under the area's path), not through `children`.
 
-The current account is assigned to Banjul and Kanifing districts. Read assignments from `me` rather than hard-coding those districts. Confirm the selected school is assigned to the inspection program through `organisationUnits/{id}?fields=id,displayName,programs[id]` before offering data entry.
+The schools shown are the level 4 schools below Banjul that the program is assigned to. The five are chosen in DHIS2 (Maintenance → Program → Organisation units), not in code. The app reads the program's organisation units together with the schools (`programs/UxK2o06ScIe?fields=organisationUnits[id]`).
 
 [Get schools under Banjul district](https://research.im.dhis2.org/in5320g12/api/organisationUnits/RlPlK44dtoo?fields=id,displayName,children%5Bid,displayName%5D)
 
@@ -64,7 +66,7 @@ On **13 November 2026** the program is assigned to all 537 schools in Banjul and
 
 DHIS2 rejects an inspection for a school that is not assigned. On 10 November a validate-only import (`POST /api/tracker?async=false&importMode=VALIDATE`, which stores nothing) for Campama LBS (`IT3x07NwCxd`) answered `409` with `E1029: Event OrganisationUnit and Program do not match`.
 
-The app reads the assigned schools together with the form (`school.canInspect` from `useSchools()`), and warns when a school is not assigned.
+The assigned schools are read with the schools (`programUnits` in `src/queries/schools.js`); `school.canInspect` from `useSchools()` is false when that list could not be read, and the app then warns. The group intends to leave only its five schools assigned.
 
 Two things in the data to know about when testing:
 
@@ -112,14 +114,21 @@ Questions are under `programStages[0].programStageDataElements`. One question lo
 ```
 
 - `valueType`: the answer type, such as number or yes/no.
-- `compulsory`: whether an answer is required. The original 17 questions were optional in the verified metadata. The app records the chosen Inspection Type along with the answers.
+- `compulsory`: whether an answer is required. The original 17 questions were optional in the metadata verified on 4 November. Since then the yes/no and the "number of" questions have been made compulsory in DHIS2. The app reads the flag and does not let the inspector past a section until the questions that apply are answered. The chosen Inspection Type is recorded along with the answers.
 - `optionSet`: allowed choices. Display the label and save the code: **Good → `"3"`**. All rating questions share this scale.
 
 ### Question order and validation
 
-The stage has one API section, **Inspection form**. Request `programStages[programStageSections[id,displayName,sortOrder,dataElements[id]]]` along with the question metadata to get its ordered question IDs. Match these IDs to `programStageDataElements`; do not assume their returned array is in presentation order. Individual field `sortOrder` values have gaps and a duplicate. The API does not define the prototype's separate sections. Section membership/order for the newly added Inspection Type field has not been re-verified. The app should bind its existing setup selection to that field without displaying it twice.
+The stage has the sections **Administration**, **Infrastructure** and **Resources** (created 16 Nov 2026). The app requests `programStages[programStageSections[id,displayName,sortOrder,dataElements[id]]]` together with the question metadata (`src/queries/form.js`) and builds the form from it (`buildForm` in `src/utils/form.js`). Match the section's question IDs to `programStageDataElements`; do not assume the returned array is in presentation order. A question outside every section is shown under "Other questions". The Inspection Type question is found by its option codes, not by its UID, and is left out of the sections, because the inspector chooses it on the start page.
 
 Use each field's metadata for validation: availability fields are `BOOLEAN`, ratings use their option codes, the two classroom fields are `NUMBER`, and toilet count is `INTEGER_ZERO_OR_POSITIVE`. Do not silently turn an unanswered field into zero or false, or impose integer-only validation on a `NUMBER` field just because its label describes a count.
+
+Rules the app adds on top (`src/utils/form.js`):
+
+- A rating (condition) question that follows a yes/no or a number question is asked only when that answer says the thing exists: Yes, or a number above 0. After No it is left blank and not sent. It is shown as "Not applicable", and it never blocks the inspector.
+- A shown question needs a valid answer before the inspector can go to the next section, to recommendations or to the review. `0` is a valid number, a negative number is not.
+- Classrooms clean and secure cannot be more than the number of classrooms (`NOT_MORE_THAN` in `src/constants.js`).
+- The date of an inspection cannot be in the future.
 
 No program rules are currently configured (`programRules?filter=program.id:eq:UxK2o06ScIe`). Allow blank optional answers, but still handle server validation of types, dates, assignments, and permissions through the import report.
 
@@ -239,7 +248,7 @@ Send this example body to `POST /api/tracker?async=false`:
 
 Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspection date and entered answers. Send values as strings, including numbers and booleans.
 
-Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. `buildEvent()` in `src/utils/inspection.js` builds the event and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends it. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
+Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. Every event also has its own `event` UID (shown in section 7), which the example body above leaves out for brevity. `buildEvent()` in `src/utils/inspection.js` builds the event and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends it. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 
@@ -315,31 +324,54 @@ Both statements about the server were checked with validate-only imports, which 
 
 Before every save the app reads the document again and applies the change to what it just read. A plan that is open in two tabs or on two devices therefore keeps the visits from both. Check the result of the save; when it fails, keep what the inspector entered and say that it was not saved.
 
+## 7. Offline work
+
+Inspections can be finished without a connection. The data is kept on the device in IndexedDB (`src/offline/`, via `idb`); the app files themselves are cached by the platform (`pwa: { enabled: true }`).
+
+| Store | Holds |
+| --- | --- |
+| `outbox` | A finished inspection with its exact `POST /api/tracker` event, status (`waiting`, `sending`, `failed`), attempts and the last error. |
+| `eventIds` | Event UIDs from `GET /api/system/id`, used for new inspections. |
+| `snapshot` | The last successful answer of the form, the schools and a school's history. |
+
+How a submit works (`useSubmitInspection`, `src/offline/sync.js`):
+
+1. The event gets a UID from the stock and is saved in the outbox before anything is sent.
+2. It is sent with `importStrategy=CREATE_AND_UPDATE`. A retry carries the same UID, so a response that got lost on the way cannot create a second inspection.
+3. A response with `status: OK` removes it from the outbox.
+4. A refused import (HTTP 409 with a report, for example `E1029`) is shown to the inspector, and the item is removed again so the form can be corrected and sent anew. A refusal found by the background sync stays in the outbox as `failed`, with the reason, until the inspector tries again or deletes it.
+5. No connection, an expired login or a server error leave the item `waiting`. The background sync sends it when `useDhis2ConnectionStatus` says DHIS2 can be reached, oldest first.
+
+The inspector sees DHIS2's Online/Offline badge with a short message ("2 waiting to send"), a "Waiting to send" list on the planner, and "Last sent". When the planner shows the saved copy, a notice says when it was saved.
+
+Not built yet: drafts that survive a reload, loading every school's history in advance (a school's history is only available offline after its page was opened online), clearing the saved data at sign-out.
+
 ## Form fields
 
-Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below.
+Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2; this table is for reference, and the IDs in it are not in the code.
 
-| Question | Data element ID | Input |
-| --- | --- | --- |
-| Inspection Type | `hf7hPfFGfch` | Text option: `ROUTINE_INSPECTION` or `FOLLOWUP_INSPECTION` |
-| Computer lab availability | `Nvp4hIbXrzF` | Yes/no |
-| Computer lab condition | `gzhjCMe7OyS` | Rating 1–4 |
-| Electricity supply condition | `MH2eDd7qWxR` | Rating 1–4 |
-| Handwashing facility available | `n9KwS4rY2HC` | Yes/no |
-| Handwashing facility condition | `ie3bFiVatHT` | Rating 1–4 |
-| Library availability | `Y6DQqwTdhiZ` | Yes/no |
-| Library condition | `IAomDvMcUDr` | Rating 1–4 |
-| Number of classrooms | `ya5SyA5hej4` | Number |
-| Classrooms clean and secure | `XIgpDhDC4Ol` | Number |
-| Playground availability | `XThfmg6f2oC` | Yes/no |
-| Playground condition | `JzZfwXtdL6G` | Rating 1–4 |
-| Toilets for learners and teachers | `I13NTyLrHBm` | Integer ≥ 0 |
-| Inspection type | `hf7hPfFGfch` | `ROUTINE_INSPECTION` or `FOLLOWUP_INSPECTION` |
-| Anti-bullying policies and interventions availability | `nKaKsAC77ZF` | Yes/no |
-| Electricity availability | `StSl5ec9ROz` | Yes/no |
-| Clean water availability | `I5QJq5pVF4N` | Yes/no |
-| Clean water availability condition | `SGbTS4E9ou3` | Rating 1–4 |
-| Toilets for learners and teachers condition | `IVFiIObhvFO` | Rating 1–4 |
+| Section | Question | Data element ID | Input |
+| --- | --- | --- | --- |
+| (start page) | Inspection Type | `hf7hPfFGfch` | Text option: `ROUTINE_INSPECTION` or `FOLLOWUP_INSPECTION` |
+| Administration | Anti-bullying policies and interventions availability | `nKaKsAC77ZF` | Yes/no |
+| Infrastructure | Number of classrooms | `ya5SyA5hej4` | Number |
+| Infrastructure | Classrooms clean and secure | `XIgpDhDC4Ol` | Number, at most the number of classrooms |
+| Infrastructure | Electricity availability | `StSl5ec9ROz` | Yes/no |
+| Infrastructure | Electricity supply condition | `MH2eDd7qWxR` | Rating 1–4 |
+| Infrastructure | Toilets for learners and teachers | `I13NTyLrHBm` | Integer ≥ 0 |
+| Infrastructure | Toilets for learners and teachers condition | `IVFiIObhvFO` | Rating 1–4 |
+| Infrastructure | Clean water availability | `I5QJq5pVF4N` | Yes/no |
+| Infrastructure | Clean water availability condition | `SGbTS4E9ou3` | Rating 1–4 |
+| Infrastructure | Handwashing facility available | `n9KwS4rY2HC` | Yes/no |
+| Infrastructure | Handwashing facility condition | `ie3bFiVatHT` | Rating 1–4 |
+| Resources | Library availability | `Y6DQqwTdhiZ` | Yes/no |
+| Resources | Library condition | `IAomDvMcUDr` | Rating 1–4 |
+| Resources | Computer lab availability | `Nvp4hIbXrzF` | Yes/no |
+| Resources | Computer lab condition | `gzhjCMe7OyS` | Rating 1–4 |
+| Resources | Playground availability | `XThfmg6f2oC` | Yes/no |
+| Resources | Playground condition | `JzZfwXtdL6G` | Rating 1–4 |
+
+The sections are the ones in DHIS2 and their names can change there without any change in the app.
 
 ## In the app
 

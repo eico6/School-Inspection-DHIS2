@@ -22,9 +22,6 @@ export function Navigation() {
           <img src={menuIcon} alt="" />
           <span>Menu</span>
         </button>
-        <span className={classes.developerNote}>
-          Layout preview · Example data · Nothing is saved to DHIS2
-        </span>
       </div>
       <dialog
         className={classes.drawer}
@@ -61,14 +58,10 @@ export function Navigation() {
                 to={"/schools/" + currentSchoolId + "/inspect/form"}
                 onClick={close}
               >
-                Current inspection{" "}
-                <span className={classes.developerNote}>Preview</span>
+                Current inspection
               </NavLink>
             )}
           </nav>
-          <p className={classes.drawerNote + " " + classes.developerNote}>
-            This is a layout preview. Refreshing clears your example entries.
-          </p>
         </div>
       </dialog>
     </>

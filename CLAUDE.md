@@ -29,24 +29,29 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - Kanifing `Bp3y61WbHwn` (502 schools) is out of scope.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
-  - The inspection program is assigned to all 35 schools in Banjul (and the 502 in Kanifing) (checked 13 Nov 2026; on 10 Nov it was only 3, and other schools got E1029). Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
+  - Program assignment: on 13 Nov 2026 the program was assigned to all 35 schools in Banjul and the 502 in Kanifing (on 10 Nov only 3; other schools got E1029). The group intends to leave only its five schools assigned; check the list in DHIS2 before relying on a number. Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
+  - Form sections: the program stage has the sections Administration, Infrastructure and Resources (created 16 Nov 2026). The app reads their names, order and questions from DHIS2; a question outside any section is shown under "Other questions".
   - "Inspection Type" question `hf7hPfFGfch` (option set `fiSfU2rTNyu`, codes `ROUTINE_INSPECTION`, `FOLLOWUP_INSPECTION`), checked 16 Nov 2026. It replaced `H3KCOzXt2GQ` (added 10 Nov, now deleted); older inspections have no answer to it.
   - Example baseline data item: `ue3QIMOAC7G`
 
 ## API rules
 - Read events: `GET /api/tracker/events` (program, orgUnit, orgUnitMode=DESCENDANTS, order=occurredAt:desc, fields)
-- Write events: `POST /api/tracker?async=false` with `{ events: [...] }`, `importStrategy=CREATE_AND_UPDATE` (default is CREATE). Never `/api/events` (removed in 2.42).
+- Write events: `POST /api/tracker?async=false` with `{ events: [...] }`, `importStrategy=CREATE_AND_UPDATE` (default is CREATE). Never `/api/events` (removed in 2.42). Every new event carries its own `event` UID (from `/api/system/id`), so sending the same inspection again updates it instead of creating a second one.
 - Use `occurredAt` with an ISO date (2026-10-29), not `eventDate` or a period like 202510.
 - Always read the import report; the importer also enforces some program rules.
 - Baseline (aggregate): `/api/dataValueSets` for raw values, `/api/analytics` for totals (analytics can lag).
 - Request only the fields you need; collections are paged (default 50).
-- dataStore only for app config, with namespace and schema decided first.
+- dataStore only for app config, with namespace and schema decided first. The visit plan is in `userDataStore` (`school-inspection/visit-plans`).
 - Check `/api/system/info` for the server version and read the matching docs.
 
 ## Requirements
 - Compulsory: routine and follow-up inspections (follow-up = school inspected within 6 months; builds on the previous inspection's observations), data entry with validation and clear feedback, and a review step that compares new data with historical data before submit.
 - Additional (assumed, confirm with the group): #1 School visit planner, #4 Offline work.
-- Offline: `pwa: { enabled: true }` in d2.config.js; show `useDhis2ConnectionStatus`; save inspections to a local outbox first and sync when connected; get event UIDs while online from `/api/system/id`.
+- Offline (built; test on a deployed build, not only `npm start`):
+  - `pwa: { enabled: true }` in d2.config.js caches the app itself after one online visit.
+  - Everything else is in IndexedDB (database `school-inspection`, via `idb`, in `src/offline/`): the outbox (finished inspections, saved before any send), a stock of event UIDs, and a snapshot of the last successful reads (form, schools, history).
+  - Submit saves to the outbox first. A refused import is shown to the inspector and removed from the outbox; no connection keeps it queued and `OfflineProvider` sends it when DHIS2 can be reached. The header badge shows the number waiting, `OutboxPanel` lists them.
+  - Not built yet: drafts that survive a reload (answers are in memory until submit), loading every school's history in advance, clearing saved data at sign-out, `navigator.storage.persist()`.
 - Users are school inspectors with mixed digital skills: use inspection terms, not DHIS2 jargon; follow the DHIS2 design system.
 
 ## Structure
@@ -54,11 +59,12 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 - `src/pages/`: PlannerPage (`#/`), InspectionPlanPage (`#/plan`), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`, also ReportPage at `/report`)
 - `src/components/`: shared components (Navigation, InspectionLayout, SchoolVisit)
 - `src/queries/`: query and mutation objects
-- `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection)
-- `src/utils/`: rules as plain functions with unit tests (`npm test`): priority, plans, form (turns the program into the form), inspection, schools
+- `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection through the outbox), useSnapshotQuery (a read that falls back to the saved copy), useFormGate (no steps past the form until it is complete), useErrorAlert (red alert that hides itself)
+- `src/utils/`: rules as plain functions (no unit tests in this project): priority, plans, form (turns the program into the form), inspection, schools
 - `src/constants.js`: UIDs only (program, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
 - API contract, the visit plan format and what was verified in the instance: `inspection-api-overview.md`
-- Planned: `src/offline/` (outbox and sync), `docs/api-notes.md`, `docs/platform-log.md`
+- `src/offline/`: db (IndexedDB), outbox, eventIds, snapshot, sync (sends the outbox), OfflineProvider (background sync and the header message)
+- Planned: `docs/api-notes.md`, `docs/platform-log.md`
 
 ## Workflow
 - Work on branches and merge to `main` through pull requests; merge often.
