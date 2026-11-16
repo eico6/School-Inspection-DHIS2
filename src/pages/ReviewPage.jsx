@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button, IconEdit16, IconCheckmark24, NoticeBox } from "@dhis2/ui";
 import {
   Page,
@@ -14,16 +14,27 @@ import {
   StatusTag,
   MissingSchool,
 } from "../components/InspectionLayout";
-import { useSchoolPreview, displayDate } from "../preview/PreviewContext";
 import {
-  sections,
-  previousRecommendations,
-  newRecommendations,
-} from "../preview/data";
+  useSchoolPreview,
+  usePreview,
+  displayDate,
+} from "../preview/PreviewContext";
+import { useSchools } from "../hooks/SchoolsProvider";
+import { useSubmitInspection } from "../hooks/useSubmitInspection";
+import { useSchoolHistory } from "../hooks/useSchoolHistory";
+import { sections, formatAnswer } from "../utils/form";
+import { previousRecommendations, newRecommendations } from "../preview/data";
 import classes from "../App.module.css";
 
 function AnswerSections({ school, draft, report = false }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { entries } = useSchoolHistory(school.id);
+  // The report shows the chosen visit (?event=), the review compares with the latest.
+  const entry =
+    (report && entries.find((item) => item.id === params.get("event"))) ||
+    entries[0];
+  const previousValues = entry?.values ?? {};
   return sections.map((section, index) => (
     <Panel
       key={section.id}
@@ -36,7 +47,7 @@ function AnswerSections({ school, draft, report = false }) {
             icon={<IconEdit16 />}
             onClick={() =>
               navigate(
-                "/schools/" + school.id + "/inspect/form?section=" + section.id,
+                "/schools/" + school.id + "/inspect/form?section=" + section.id
               )
             }
           >
@@ -68,11 +79,12 @@ function AnswerSections({ school, draft, report = false }) {
           id: field.id,
           question: field.label,
           current: report
-            ? field.previous
-            : draft.answers[field.id] || (
-                <span className={classes.muted}>Not answered</span>
-              ),
-          previous: field.previous,
+            ? formatAnswer(field, previousValues[field.id])
+            : draft.answers[field.id] !== undefined &&
+                draft.answers[field.id] !== ""
+              ? formatAnswer(field, draft.answers[field.id])
+              : <span className={classes.muted}>Not answered</span>,
+          previous: formatAnswer(field, previousValues[field.id]),
         }))}
       />
     </Panel>
@@ -94,9 +106,21 @@ function RecommendationList({ items }) {
 
 export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
+  const { clearDraft } = usePreview();
+  const { refetch } = useSchools();
+  const { submit, submitting, errors } = useSubmitInspection();
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
+
+  async function handleSubmit() {
+    const report = await submit(school, draft);
+    if (!report) return; // keep the draft and show the errors
+    const submitted = { ...draft };
+    clearDraft(school.id);
+    refetch();
+    navigate(base + "/confirmation-preview", { state: { submitted } });
+  }
   return (
     <Page>
       <WorkflowHeading
@@ -152,6 +176,15 @@ export function ReviewPage() {
       >
         <RecommendationList items={newRecommendations} />
       </Panel>
+      {errors.length > 0 && (
+        <NoticeBox error title="Inspection not saved">
+          <ul>
+            {errors.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </NoticeBox>
+      )}
       <Actions
         back={
           <BackButton
@@ -161,10 +194,12 @@ export function ReviewPage() {
           </BackButton>
         }
       >
-        <span className={classes.developerNote}>
-          Submission is not connected yet
-        </span>
-        <Button primary disabled>
+        <Button
+          primary
+          loading={submitting}
+          disabled={submitting}
+          onClick={handleSubmit}
+        >
           Submit inspection
         </Button>
       </Actions>
@@ -238,8 +273,10 @@ export function ReportPage() {
 }
 
 export function ConfirmationPage() {
-  const { school, draft } = useSchoolPreview();
+  const { school, draft: currentDraft } = useSchoolPreview();
   const navigate = useNavigate();
+  // After a real submit the draft is cleared, so the page shows what was sent.
+  const draft = useLocation().state?.submitted ?? currentDraft;
   if (!school) return <MissingSchool />;
   return (
     <Page size="confirmation">

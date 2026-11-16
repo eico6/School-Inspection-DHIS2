@@ -19,21 +19,26 @@ export function PriorityTag({ level }) {
   );
 }
 
-// Level plus the strongest reason; the rest are in the tooltip and on the map panel.
 export function PriorityCell({ priority }) {
-  const [first, ...rest] = priority.reasons;
+  return <PriorityTag level={priority.level} />;
+}
+
+// "Why it needs a visit": the strongest reasons, the rest are in the tooltip
+// and in the map panel.
+export function ReasonsCell({ priority }) {
+  const shown = priority.reasons.slice(0, 2);
+  const rest = priority.reasons.length - shown.length;
   return (
-    <div className={classes.cellStack}>
-      <span>
-        <PriorityTag level={priority.level} />
-      </span>
-      <span
-        className={classes.muted}
-        title={priority.reasons.map((reason) => reason.text).join("\n")}
-      >
-        {first ? first.text : "Inspected recently"}
-        {rest.length > 0 && ` +${rest.length} more`}
-      </span>
+    <div
+      className={classes.cellStack}
+      title={priority.reasons.map((reason) => reason.text).join("\n")}
+    >
+      {shown.length ? (
+        shown.map((reason) => <span key={reason.text}>{reason.text}</span>)
+      ) : (
+        <span>Inspected recently</span>
+      )}
+      {rest > 0 && <span className={classes.muted}>+{rest} more</span>}
     </div>
   );
 }

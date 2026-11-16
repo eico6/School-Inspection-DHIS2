@@ -55,7 +55,7 @@ export function buildSchools(areas, data) {
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
-        type: event ? inspectionTypeOf(event.notes) : null,
+        type: event ? inspectionTypeOf(event) : null,
         suggested: suggestNextType(iso),
         inspectionCount: counts.get(unit.id) ?? 0,
         priority: schoolPriority(iso, event),

@@ -20,7 +20,11 @@ import {
 } from "../components/PriorityUi";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { byPriority } from "../utils/priority";
-import { buildAreaOutlinesQuery, buildBoundariesQuery } from "../queries/schools";
+import {
+  PARENT_OUTLINES_QUERY,
+  buildAreaOutlinesQuery,
+  buildBoundariesQuery,
+} from "../queries/schools";
 import { buildDistricts, buildOutlines } from "../utils/boundaries";
 import { usePlans } from "../hooks/PlansProvider";
 import { displayDate } from "../preview/PreviewContext";
@@ -28,6 +32,23 @@ import { describeWhen, nextPlanBySchool } from "../utils/plans";
 import searchIcon from "../assets/inspection/search.svg";
 import classes from "../App.module.css";
 import styles from "./MapPage.module.css";
+
+const MAX_LABELLED_DOTS = 25;
+const MAX_UNLOCATED = 8;
+const MAX_PARENT_OUTLINES = 20;
+const shortName = (name) => (name.length > 30 ? name.slice(0, 29) + "…" : name);
+
+// Soft fill colours so neighbouring areas and districts are easy to tell apart.
+const TINTS = [
+  "#e6f2ee",
+  "#fbeedd",
+  "#e8eefb",
+  "#f6e8f1",
+  "#eef5de",
+  "#fdf3d6",
+  "#e5f1f8",
+  "#f1e9f9",
+];
 
 const WIDTH = 760;
 const HEIGHT = 560;
@@ -175,7 +196,7 @@ function SchoolPanel({ school, entry }) {
         )}
       </div>
       <div>
-        <h3 className={styles.small}>Last inspection</h3>
+        <h3 className={styles.small}>Previous inspection</h3>
         <p>
           {school.date
             ? `${school.date} · ${school.type ? school.type + " · " : ""}${
@@ -183,6 +204,19 @@ function SchoolPanel({ school, entry }) {
               }`
             : "Never inspected"}
         </p>
+        {priority.findings?.length > 0 && (
+          <dl className={styles.findings}>
+            {priority.findings.map((item) => (
+              <React.Fragment key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        )}
+        {school.date && (
+          <Link to={"/schools/" + school.id + "/report"}>View full report</Link>
+        )}
       </div>
       <div>
         <h3 className={styles.small}>Planned visit</h3>
@@ -240,7 +274,75 @@ export function MapPage() {
     [matches],
   );
   const missing = matches.length - located.length;
-  const place = useMemo(() => makeProjection(located), [located]);
+  // Schools without coordinates cannot be drawn, but their priority still matters.
+  const unlocated = useMemo(
+    () =>
+      matches
+        .filter((school) => school.lat === null)
+        .sort(byPriority)
+        .slice(0, MAX_UNLOCATED),
+    [matches],
+  );
+  // Outlines are only a background: if they fail to load, the map still works
+  // with the dots alone. Areas (e.g. Banjul, Kanifing) load at once; the
+  // districts inside them only when the user asks, because they are many.
+  const [showDistricts, setShowDistricts] = useState(false);
+  const areaQuery = useMemo(() => buildAreaOutlinesQuery(areas), [areas]);
+  const { data: areaData } = useDataQuery(areaQuery, { lazy: !areas.length });
+  const rawAreas = useMemo(
+    () => (areaData ? buildOutlines(areaData.areaOutlines?.organisationUnits) : []),
+    [areaData],
+  );
+  // If the assigned units are schools (a single point, no shape), draw the
+  // district(s) they belong to instead, so the map still shows the territory.
+  const needParents = Boolean(areaData) && rawAreas.length === 0;
+  const parentIds = useMemo(
+    () =>
+      needParents
+        ? [...new Set(schools.map((school) => school.parentId).filter(Boolean))].slice(
+            0,
+            MAX_PARENT_OUTLINES,
+          )
+        : [],
+    [needParents, schools],
+  );
+  const { data: parentData, refetch: loadParents } = useDataQuery(
+    PARENT_OUTLINES_QUERY,
+    { lazy: true },
+  );
+  useEffect(() => {
+    if (parentIds.length) loadParents({ ids: parentIds.join(",") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentIds.join(",")]);
+  const rawParents = useMemo(
+    () =>
+      parentIds.length && parentData
+        ? buildOutlines(parentData.areaOutlines?.organisationUnits)
+        : [],
+    [parentData, parentIds],
+  );
+  const baseOutlines = rawAreas.length ? rawAreas : rawParents;
+  // The frame fits the dots, and also the district when it stands in for the area.
+  const fitPoints = useMemo(
+    () =>
+      located.length
+        ? [
+            ...located,
+            ...(rawAreas.length
+              ? []
+              : rawParents.flatMap((outline) =>
+                  outline.bounds
+                    ? [
+                        { lat: outline.bounds[1], lng: outline.bounds[0] },
+                        { lat: outline.bounds[3], lng: outline.bounds[2] },
+                      ]
+                    : [],
+                )),
+          ]
+        : [],
+    [located, rawAreas, rawParents],
+  );
+  const place = useMemo(() => makeProjection(fitPoints), [fitPoints]);
   const positions = useMemo(
     () =>
       new Map(
@@ -248,13 +350,6 @@ export function MapPage() {
       ),
     [located, place],
   );
-
-  // Outlines are only a background: if they fail to load, the map still works
-  // with the dots alone. Areas (e.g. Banjul, Kanifing) load at once; the
-  // districts inside them only when the user asks, because they are many.
-  const [showDistricts, setShowDistricts] = useState(false);
-  const areaQuery = useMemo(() => buildAreaOutlinesQuery(areas), [areas]);
-  const { data: areaData } = useDataQuery(areaQuery, { lazy: !areas.length });
   const districtQuery = useMemo(() => buildBoundariesQuery(areas), [areas]);
   const { data: districtData, refetch: loadDistricts } = useDataQuery(
     districtQuery,
@@ -267,22 +362,23 @@ export function MapPage() {
 
   const toOutlines = (list, kind) =>
     place
-      ? list.map((item) => ({
+      ? list.map((item, index) => ({
           id: kind + item.id,
           kind,
           name: item.name,
+          tint: TINTS[index % TINTS.length],
           path: districtPath(item, place),
-          label: item.center ? place(item.center[0], item.center[1]) : null,
+          label: item.corner
+            ? place(item.corner[0], item.corner[1])
+            : item.center
+              ? place(item.center[0], item.center[1])
+              : null,
         }))
       : [];
   const areaOutlines = useMemo(
-    () =>
-      toOutlines(
-        areaData ? buildOutlines(areaData.areaOutlines?.organisationUnits) : [],
-        "area",
-      ),
+    () => toOutlines(baseOutlines, "area"),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [areaData, place],
+    [baseOutlines, place],
   );
   const districtOutlines = useMemo(
     () =>
@@ -295,6 +391,8 @@ export function MapPage() {
   const outlines = [...areaOutlines, ...districtOutlines];
   const selected = schools.find((school) => school.id === selectedId);
   const keyboard = located.length <= MAX_FOCUSABLE_DOTS;
+  // Names next to the dots: always when there are few, otherwise once zoomed in.
+  const showLabels = located.length <= MAX_LABELLED_DOTS || view.zoom >= 3;
 
   const zoomBy = (factor) =>
     setView(({ zoom, x, y }) => {
@@ -479,20 +577,30 @@ export function MapPage() {
               <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
                 <g aria-hidden="true">
                   {areaOutlines.map((outline) => (
-                    <path key={outline.id} d={outline.path} className={styles.area} />
+                    <path
+                      key={outline.id}
+                      d={outline.path}
+                      className={styles.area}
+                      style={showDistricts ? undefined : { fill: outline.tint }}
+                    />
                   ))}
                   {districtOutlines.map((outline) => (
-                    <path key={outline.id} d={outline.path} className={styles.district} />
+                    <path
+                      key={outline.id}
+                      d={outline.path}
+                      className={styles.district}
+                      style={{ fill: outline.tint }}
+                    />
                   ))}
                   {outlines.map(
                     (outline) =>
                       outline.label && (
                         <text
                           key={outline.id}
-                          x={outline.label.x}
-                          y={outline.label.y}
-                          fontSize={(outline.kind === "area" ? 14 : 10) / view.zoom}
-                          textAnchor="middle"
+                          x={outline.label.x + 8 / view.zoom}
+                          y={outline.label.y + 16 / view.zoom}
+                          fontSize={(outline.kind === "area" ? 13 : 11) / view.zoom}
+                          textAnchor="start"
                           className={
                             outline.kind === "area" ? styles.areaName : styles.districtName
                           }
@@ -530,6 +638,17 @@ export function MapPage() {
                           }}
                         >
                           <title>{`${school.name} · ${level}`}</title>
+                          {showLabels && (
+                            <text
+                              x={spot.x + (look.r + 6) / view.zoom}
+                              y={spot.y + 4 / view.zoom}
+                              fontSize={12 / view.zoom}
+                              className={styles.dotLabel}
+                            >
+                              {shortName(school.name)}
+                              {isPlanned ? " · planned" : ""}
+                            </text>
+                          )}
                           {isPlanned && (
                             <circle
                               cx={spot.x}
@@ -561,13 +680,37 @@ export function MapPage() {
               this works without internet.
               {outlines.length > 0 &&
                 (showDistricts
-                  ? " Dark outlines are your areas, light ones are districts."
-                  : " Grey outlines are your areas.")} Drag to move, use + and − to zoom.
+                  ? " Coloured shapes are the districts, the dark outline is your area."
+                  : " The coloured shape is your area.")} Drag to move, use + and − to zoom.
               {!keyboard &&
                 " Too many schools to tab through: narrow the filters, or use the School list."}
               {missing > 0 &&
                 ` ${missing} schools have no location and are only in the School list.`}
             </p>
+            {unlocated.length > 0 && (
+              <div>
+                <h3 className={styles.small}>Not on the map (no location)</h3>
+                <ul className={styles.unlocated}>
+                  {unlocated.map((school) => (
+                    <li key={school.id}>
+                      <button
+                        type="button"
+                        className={styles.linkButton}
+                        onClick={() => setSelectedId(school.id)}
+                      >
+                        {school.name}
+                      </button>
+                      <PriorityTag level={school.priority.level} />
+                    </li>
+                  ))}
+                </ul>
+                {missing > unlocated.length && (
+                  <p className={classes.muted}>
+                    and {missing - unlocated.length} more, see the School list.
+                  </p>
+                )}
+              </div>
+            )}
           </Panel>
           <Panel title="School">
             <SingleSelectField

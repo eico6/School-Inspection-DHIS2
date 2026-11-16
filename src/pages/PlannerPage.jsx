@@ -23,6 +23,7 @@ import {
   PlannerTabs,
   PriorityCell,
   PrioritySummary,
+  ReasonsCell,
   matchesFilters,
 } from "../components/PriorityUi";
 import { useSchools } from "../hooks/SchoolsProvider";
@@ -85,7 +86,8 @@ export function PlannerPage() {
 
   const columns = [
     { key: "school", label: "School" },
-    { key: "priority", label: "Priority", width: "250px" },
+    { key: "priority", label: "Priority", width: "110px" },
+    { key: "why", label: "Why it needs a visit", width: "280px" },
     { key: "last", label: "Last inspection", width: "170px" },
     { key: "planned", label: "Planned visit", width: "160px" },
     { key: "action", label: "Action", width: "260px", align: "right" },
@@ -225,6 +227,7 @@ export function PlannerPage() {
                 </div>
               ),
               priority: <PriorityCell priority={school.priority} />,
+              why: <ReasonsCell priority={school.priority} />,
               last: school.date ? (
                 <div className={classes.cellStack}>
                   {school.date}

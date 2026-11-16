@@ -8,6 +8,7 @@ import { eventsOf } from "../utils/schools";
 export function useSchoolHistory(schoolId) {
   const { loading, error, data, refetch } = useDataQuery(HISTORY_QUERY, {
     variables: { schoolId },
+    lazy: !schoolId, // no school (yet): do not query
   });
   const entries = useMemo(
     () =>

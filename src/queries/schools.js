@@ -19,7 +19,7 @@ export function buildSchoolsQuery(areas) {
       resource: "organisationUnits",
       params: {
         filter: [`path:like:${area.id}`, `level:eq:${SCHOOL_LEVEL}`],
-        fields: "id,displayName,code,parent[displayName],geometry",
+        fields: "id,displayName,code,parent[id,displayName],geometry",
         paging: false,
       },
     };
@@ -69,3 +69,17 @@ export function buildAreaOutlinesQuery(areas) {
     },
   };
 }
+
+// Outlines of the districts that the assigned schools belong to. The ids are
+// given when the query runs (refetch({ ids })), because they are only known
+// after the schools have loaded.
+export const PARENT_OUTLINES_QUERY = {
+  areaOutlines: {
+    resource: "organisationUnits",
+    params: ({ ids }) => ({
+      filter: [`id:in:[${ids}]`],
+      fields: "id,displayName,geometry",
+      paging: false,
+    }),
+  },
+};

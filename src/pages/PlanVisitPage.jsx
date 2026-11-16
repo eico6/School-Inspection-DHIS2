@@ -22,9 +22,10 @@ import { useSchools } from "../hooks/SchoolsProvider";
 import { usePlans } from "../hooks/PlansProvider";
 import { displayDate } from "../preview/PreviewContext";
 import { addDays, planState, toDateString } from "../utils/plans";
+import { typeOptions } from "../utils/form";
 import classes from "../App.module.css";
 
-const TYPES = ["Follow-up", "Routine"];
+const TYPES = typeOptions.map((option) => option.label);
 
 export function PlanVisitPage() {
   const navigate = useNavigate();

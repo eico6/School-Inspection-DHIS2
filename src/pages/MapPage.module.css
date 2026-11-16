@@ -54,15 +54,19 @@
   cursor: pointer;
 }
 .area {
-  fill: #ffffff;
-  stroke: #7a8794;
-  stroke-width: 1.5px;
+  fill: #e6f2ee;
+  stroke: #7d8f7a;
+  stroke-width: 2px;
+  stroke-dasharray: 8 5;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .district {
-  fill: none;
-  stroke: #cdd6df;
-  stroke-width: 1px;
+  fill: #e8eefb;
+  stroke: #8a9a8a;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .areaName,
@@ -74,11 +78,38 @@
   stroke-linejoin: round;
 }
 .areaName {
-  fill: #4a5768;
-  font-weight: 600;
+  fill: #4a5a4a;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .districtName {
-  fill: #8a96a3;
+  fill: #566272;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.dotLabel {
+  fill: #212934;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.findings {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 8px 0;
+}
+.findings dt {
+  margin: 0;
+  color: #4a5768;
+}
+.findings dd {
+  margin: 0;
+  text-align: right;
 }
 .dot:focus {
   outline: none;
@@ -128,4 +159,27 @@
 
 .meaning {
   margin-top: 8px !important;
+}
+
+.unlocated {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.unlocated li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.linkButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #0d47a1;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
 }

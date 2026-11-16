@@ -64,6 +64,33 @@ function issuesFor(check, values) {
   return issues;
 }
 
+const RATING_NAMES = { 1: "Inadequate", 2: "Needs improvement", 3: "Good", 4: "Outstanding" };
+
+// One line per topic for the "Previous inspection" panel. Topics the inspector
+// did not answer are left out (unanswered is not "No").
+function findingFor(check, values) {
+  if (check.available && values[check.available] === "false") {
+    return { label: check.label, value: "Not available" };
+  }
+  if (check.total && answered(values[check.total]) && answered(values[check.secure])) {
+    return {
+      label: check.label,
+      value: `${values[check.secure]} of ${values[check.total]} clean and secure`,
+    };
+  }
+  if (check.condition && answered(values[check.condition])) {
+    const name = RATING_NAMES[Number(values[check.condition])];
+    if (name) return { label: check.label, value: name };
+  }
+  if (check.available && values[check.available] === "true") {
+    return { label: check.label, value: "Available" };
+  }
+  if (check.count && answered(values[check.count])) {
+    return { label: check.label, value: `${values[check.count]} recorded` };
+  }
+  return null;
+}
+
 // lastIso: date of the latest inspection (or null). event: that inspection with dataValues.
 export function schoolPriority(lastIso, event) {
   const reasons = [];
@@ -86,7 +113,8 @@ export function schoolPriority(lastIso, event) {
   reasons.sort((a, b) => RANK[b.tier] - RANK[a.tier]);
   const level = reasons.find((r) => r.tier !== LOW)?.tier ?? LOW;
   const score = reasons.reduce((sum, r) => sum + RANK[r.tier], 0);
-  return { level, reasons, score };
+  const findings = CHECKS.map((check) => findingFor(check, values)).filter(Boolean);
+  return { level, reasons, score, findings };
 }
 
 // High -> Low, then more/heavier reasons, then the longest since the last visit.

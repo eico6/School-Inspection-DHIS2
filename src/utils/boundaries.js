@@ -36,6 +36,8 @@ export function buildOutlines(units = []) {
       .filter((polygon) => polygon.length);
     if (!polygons.length) continue;
     let center = null;
+    let corner = null;
+    let allMinX = Infinity, allMaxX = -Infinity, allMinY = Infinity, allMaxY = -Infinity;
     let bestSize = -1;
     for (const polygon of polygons) {
       // plain loop: Math.max(...bigArray) overflows the stack on a country outline
@@ -46,13 +48,25 @@ export function buildOutlines(units = []) {
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
       }
+      if (minX < allMinX) allMinX = minX;
+      if (maxX > allMaxX) allMaxX = maxX;
+      if (minY < allMinY) allMinY = minY;
+      if (maxY > allMaxY) allMaxY = maxY;
       const size = (maxX - minX) * (maxY - minY);
       if (size > bestSize) {
         bestSize = size;
         center = [(minX + maxX) / 2, (minY + maxY) / 2];
+        corner = [minX, maxY]; // top-left, where the name is written
       }
     }
-    outlines.push({ id: unit.id, name: unit.displayName, polygons, center });
+    outlines.push({
+      id: unit.id,
+      name: unit.displayName,
+      polygons,
+      center,
+      corner,
+      bounds: [allMinX, allMinY, allMaxX, allMaxY], // [west, south, east, north]
+    });
   }
   return outlines;
 }
