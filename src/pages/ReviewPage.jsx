@@ -39,7 +39,6 @@ import {
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
 import { useFormGate } from "../hooks/useFormGate";
-import { useErrorAlert } from "../hooks/useErrorAlert";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
@@ -139,7 +138,6 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
-  const showError = useErrorAlert();
   const [confirming, setConfirming] = useState(false); // "Are you sure?" open
   const navigate = useNavigate();
   const gate = useFormGate(school);
@@ -148,7 +146,13 @@ export function ReviewPage() {
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
-    return <Navigate to={gate.formPath(gate.firstIncomplete)} replace />;
+    return (
+      <Navigate
+        to={gate.formPath(gate.firstIncomplete)}
+        state={{ showErrors: true }}
+        replace
+      />
+    );
   }
   const base = "/schools/" + school.id;
 
@@ -157,8 +161,12 @@ export function ReviewPage() {
   // The first click only asks. Nothing is sent until the inspector confirms.
   function askToSubmit() {
     if (missing.length > 0) {
-      showError("Not all mandatory questions are answered");
-      return; // nothing is sent until every mandatory question is answered
+      // Nothing is sent until every mandatory question is answered. The form
+      // section shows what is missing in a notice box.
+      navigate(gate.formPath(missing[0].section), {
+        state: { showErrors: true },
+      });
+      return;
     }
     setConfirming(true);
   }

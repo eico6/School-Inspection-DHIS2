@@ -174,7 +174,13 @@ export function RecommendationsPage() {
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
-    return <Navigate to={gate.formPath(gate.firstIncomplete)} replace />;
+    return (
+      <Navigate
+        to={gate.formPath(gate.firstIncomplete)}
+        state={{ showErrors: true }}
+        replace
+      />
+    );
   }
   const base = "/schools/" + school.id;
   return (

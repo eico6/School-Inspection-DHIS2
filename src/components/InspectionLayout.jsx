@@ -19,7 +19,6 @@ import {
 import { displayDate } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useFormGate } from "../hooks/useFormGate";
-import { useErrorAlert } from "../hooks/useErrorAlert";
 import classes from "../App.module.css";
 
 export function Page({ children, size = "wide" }) {
@@ -133,7 +132,6 @@ export function Steps({ school, type, active }) {
   // Steps after the form cannot be reached until the form is complete.
   const gate = useFormGate(school);
   const navigate = useNavigate();
-  const showBlocked = useErrorAlert();
   const locked = (step) =>
     (step.id === "recommendations" || step.id === "review") && !gate.complete;
   return (
@@ -155,15 +153,12 @@ export function Steps({ school, type, active }) {
                 if (!school && index > 0) event.preventDefault();
                 if (school && locked(step)) {
                   event.preventDefault();
-                  showBlocked(
-                    gate.firstIncomplete
-                      ? "Answer all questions in " +
-                          gate.firstIncomplete.label +
-                          " first"
-                      : "The inspection form is not loaded yet",
-                  );
+                  // The form section shows what is missing in a notice box.
+                  // Not loaded yet: the step stays locked until it is.
                   if (gate.firstIncomplete) {
-                    navigate(gate.formPath(gate.firstIncomplete));
+                    navigate(gate.formPath(gate.firstIncomplete), {
+                      state: { showErrors: true },
+                    });
                   }
                 }
               }}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   CircularLoader,
@@ -19,7 +19,6 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
-import { useErrorAlert } from "../hooks/useErrorAlert";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import {
@@ -122,8 +121,11 @@ export function InspectionPage() {
   const previousValues = entries[0]?.values ?? {};
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [showErrors, setShowErrors] = useState(false); // inspector tried to go on
-  const showBlocked = useErrorAlert();
+  const location = useLocation();
+  const [triedToGoOn, setShowErrors] = useState(false);
+  // Problems are shown once the inspector tried to go on, or when another page
+  // (the steps bar, the review page) sent them here to finish this section.
+  const showErrors = triedToGoOn || Boolean(location.state?.showErrors);
   if (!school) return <MissingSchool />;
   if (loading) {
     return (
@@ -175,9 +177,11 @@ export function InspectionPage() {
         ? selectSection(target)
         : navigate(base + "/inspect/recommendations");
     }
+    // The section's notice box says what is missing (no alert bar: DHIS2
+    // keeps critical alerts for broken functionality).
     setShowErrors(true);
-    showBlocked("Answer all questions in " + sections[blocked].label + " first");
-    if (blocked !== index) selectSection(blocked);
+    if (blocked !== index) return selectSection(blocked);
+    document.getElementById("form-section")?.scrollIntoView({ block: "start" });
   };
   const missingIds = new Set(
     showErrors ? missingInSection(section, draft.answers).map((f) => f.id) : [],
@@ -218,6 +222,21 @@ export function InspectionPage() {
           ))}
         </nav>
         <div className={classes.sectionContent} id="form-section">
+          {missingIds.size > 0 && (
+            // Critical (error) notice: the inspector cannot go on until this
+            // is fixed. It stays until every question here is in order.
+            <NoticeBox
+              error
+              title={
+                missingIds.size === 1
+                  ? "1 question needs your attention"
+                  : missingIds.size + " questions need your attention"
+              }
+            >
+              Answer or correct the questions marked in red before you
+              continue.
+            </NoticeBox>
+          )}
           <Panel
             title={index + 1 + ". " + section.label}
             action={
