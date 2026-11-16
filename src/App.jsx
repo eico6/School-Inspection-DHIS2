@@ -3,6 +3,7 @@ import { CssVariables } from "@dhis2/ui";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Navigation } from "./components/Navigation";
 import { PreviewProvider } from "./preview/PreviewContext";
+import { OfflineProvider } from "./offline/OfflineProvider";
 import { InspectionFormProvider } from "./hooks/InspectionFormProvider";
 import { SchoolsProvider } from "./hooks/SchoolsProvider";
 import { PlansProvider } from "./hooks/PlansProvider";
@@ -32,64 +33,66 @@ function RouteFocus() {
 export default function MyApp() {
   return (
     <HashRouter>
-      <InspectionFormProvider>
-        <SchoolsProvider>
-          <PlansProvider>
-            <PreviewProvider>
-              <CssVariables colors spacers theme />
-              <div className={classes.app}>
-                <a
-                  className={classes.skipLink}
-                  href="#main-content"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    document.getElementById("main-content")?.focus();
-                  }}
-                >
-                  Skip to content
-                </a>
-                <Navigation />
-                <RouteFocus />
-                <Routes>
-                  <Route path="/" element={<PlannerPage />} />
-                  <Route path="/plan" element={<InspectionPlanPage />} />
-                  <Route path="/inspect" element={<StartInspectionPage />} />
-                  <Route path="/schools/:schoolId" element={<SchoolPage />} />
-                  <Route
-                    path="/schools/:schoolId/inspect"
-                    element={<StartInspectionPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/inspect/previous"
-                    element={<PreviousRecommendationsPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/inspect/form"
-                    element={<InspectionPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/inspect/recommendations"
-                    element={<RecommendationsPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/review"
-                    element={<ReviewPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/report"
-                    element={<ReportPage />}
-                  />
-                  <Route
-                    path="/schools/:schoolId/confirmation-preview"
-                    element={<ConfirmationPage />}
-                  />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </div>
-            </PreviewProvider>
-          </PlansProvider>
-        </SchoolsProvider>
-      </InspectionFormProvider>
+      <OfflineProvider>
+        <InspectionFormProvider>
+          <SchoolsProvider>
+            <PlansProvider>
+              <PreviewProvider>
+                <CssVariables colors spacers theme />
+                <div className={classes.app}>
+                  <a
+                    className={classes.skipLink}
+                    href="#main-content"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      document.getElementById("main-content")?.focus();
+                    }}
+                  >
+                    Skip to content
+                  </a>
+                  <Navigation />
+                  <RouteFocus />
+                  <Routes>
+                    <Route path="/" element={<PlannerPage />} />
+                    <Route path="/plan" element={<InspectionPlanPage />} />
+                    <Route path="/inspect" element={<StartInspectionPage />} />
+                    <Route path="/schools/:schoolId" element={<SchoolPage />} />
+                    <Route
+                      path="/schools/:schoolId/inspect"
+                      element={<StartInspectionPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/inspect/previous"
+                      element={<PreviousRecommendationsPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/inspect/form"
+                      element={<InspectionPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/inspect/recommendations"
+                      element={<RecommendationsPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/review"
+                      element={<ReviewPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/report"
+                      element={<ReportPage />}
+                    />
+                    <Route
+                      path="/schools/:schoolId/confirmation-preview"
+                      element={<ConfirmationPage />}
+                    />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </div>
+              </PreviewProvider>
+            </PlansProvider>
+          </SchoolsProvider>
+        </InspectionFormProvider>
+      </OfflineProvider>
     </HashRouter>
   );
 }

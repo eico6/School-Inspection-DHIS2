@@ -15,8 +15,18 @@ export const AREA_QUERY = {
 // (newest first). Keys are schools0/events0, schools1/events1, ...
 // The area can be a district, region or the whole country, so schools are
 // found by level, not by "children".
+//
+// programUnits: the schools the inspection program is assigned to. Only those
+// are shown, so the schools to inspect are chosen in DHIS2 (Maintenance →
+// Program → Organisation units), not in the app.
 export function buildSchoolsQuery(areas) {
-  const query = {};
+  const query = {
+    programUnits: {
+      resource: "programs",
+      id: PROGRAM_ID,
+      params: { fields: "organisationUnits[id]" },
+    },
+  };
   areas.forEach((area, index) => {
     query[`schools${index}`] = {
       resource: "organisationUnits",

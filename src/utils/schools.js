@@ -17,6 +17,10 @@ export function buildSchools(areas, data, typeElementId) {
   const counts = new Map();
   const areaOf = new Map();
   const seen = new Set();
+  // Schools the program is assigned to; undefined = no list, show all.
+  const assigned = data.programUnits?.organisationUnits
+    ? new Set(data.programUnits.organisationUnits.map((unit) => unit.id))
+    : null;
 
     for (let index = 0; index < areas.length; index++) {
       for (const unit of data[`schools${index}`]?.organisationUnits ?? []) {
@@ -35,6 +39,7 @@ export function buildSchools(areas, data, typeElementId) {
   }
 
   return [...units.values()]
+    .filter((unit) => !assigned || assigned.has(unit.id))
     .map((unit) => {
       const event = latest.get(unit.id);
       const iso = event?.occurredAt ?? null;

@@ -19,6 +19,7 @@ import {
   PreviewTable,
   TypeTag,
 } from "../components/InspectionLayout";
+import { OutboxPanel, LastSent } from "../components/OutboxPanel";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { byVisitPriority } from "../utils/schools";
 import searchIcon from "../assets/inspection/search.svg";
@@ -28,7 +29,7 @@ const PAGE_SIZE = 10;
 
 export function PlannerPage() {
   const navigate = useNavigate();
-  const { schools, areas, loading, error, refetch } = useSchools();
+  const { schools, areas, loading, error, savedAt, refetch } = useSchools();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("any");
   const [area,setArea] = useState("all");
@@ -81,6 +82,20 @@ export function PlannerPage() {
           New inspection
         </Button>
       </Heading>
+      {savedAt && (
+        <NoticeBox warning title="No connection to DHIS2">
+          These schools are the copy saved on this device on{" "}
+          {new Date(savedAt).toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          . New inspections are saved here and sent when you are back online.
+        </NoticeBox>
+      )}
+      <OutboxPanel />
+      <LastSent />
               <Panel>
           <div
             className={
