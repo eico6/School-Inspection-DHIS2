@@ -19,7 +19,7 @@ export function buildSchoolsQuery(areas) {
       resource: "organisationUnits",
       params: {
         filter: [`path:like:${area.id}`, `level:eq:${SCHOOL_LEVEL}`],
-        fields: "id,displayName,code,parent[displayName]",
+        fields: "id,displayName,code,parent[displayName],geometry",
         paging: false,
       },
     };
@@ -30,10 +30,42 @@ export function buildSchoolsQuery(areas) {
         orgUnit: area.id,
         orgUnitMode: "DESCENDANTS",
         order: "occurredAt:desc",
-        fields: "event,orgUnit,occurredAt,notes[value]",
+        fields: "event,orgUnit,occurredAt,notes[value],dataValues[dataElement,value]",
         paging: false,
       },
     };
   });
   return query;
+}
+
+// District outlines (level 3) under the assigned areas, only for the map
+// background. Keys are bounds0, bounds1, ...
+export const DISTRICT_LEVEL = 3;
+export function buildBoundariesQuery(areas) {
+  const query = {};
+  areas.forEach((area, index) => {
+    query[`bounds${index}`] = {
+      resource: "organisationUnits",
+      params: {
+        filter: [`path:like:${area.id}`, `level:eq:${DISTRICT_LEVEL}`],
+        fields: "id,displayName,geometry",
+        paging: false,
+      },
+    };
+  });
+  return query;
+}
+
+// Outline of the assigned areas themselves (e.g. Banjul and Kanifing).
+export function buildAreaOutlinesQuery(areas) {
+  return {
+    areaOutlines: {
+      resource: "organisationUnits",
+      params: {
+        filter: [`id:in:[${areas.map((area) => area.id).join(",")}]`],
+        fields: "id,displayName,geometry",
+        paging: false,
+      },
+    },
+  };
 }

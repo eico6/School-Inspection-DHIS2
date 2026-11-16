@@ -50,6 +50,9 @@ export function Navigation() {
             <NavLink to="/" end onClick={close}>
               Assigned schools
             </NavLink>
+            <NavLink to="/map" onClick={close}>
+              Map
+            </NavLink>
             <NavLink to="/plan" onClick={close}>
               Inspection plan
             </NavLink>

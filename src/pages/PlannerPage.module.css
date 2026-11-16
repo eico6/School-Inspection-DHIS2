@@ -1,14 +1,18 @@
 .filters {
-  display: grid;
-  grid-template-columns: 240px minmax(200px, 360px);
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 8px;
+  align-items: flex-end;
 }
-
-.count {
-  margin: 8px 0;
-  color: #4a5768;
+.filters > :first-child {
+  flex: 1 1 260px;
+  min-width: 220px;
 }
-.withArea.withArea {
-  grid-template-columns: minmax(0, 1fr) 220px 260px;
+.filters > :not(:first-child) {
+  flex: 0 0 190px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

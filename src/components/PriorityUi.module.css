@@ -1,0 +1,6 @@
+.summary {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  color: #4a5768;
+}

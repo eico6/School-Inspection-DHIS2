@@ -58,3 +58,13 @@ export function groupPlans(plans, today = toDateString()) {
   groups.completed.sort((a, b) => byDateTime(b, a));
   return groups;
 }
+export function nextPlanBySchool(plans, today = toDateString()) {
+  const groups = groupPlans(plans, today);
+  const result = new Map();
+  for (const state of ["missed", "upcoming"]) {
+    for (const plan of groups[state].slice().reverse()) {
+      result.set(plan.schoolId, { plan, state });
+    }
+  }
+  return result;
+}

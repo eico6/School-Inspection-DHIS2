@@ -17,34 +17,66 @@ import {
   Heading,
   Panel,
   PreviewTable,
-  TypeTag,
 } from "../components/InspectionLayout";
+import {
+  DistrictFilter,
+  PlannerTabs,
+  PriorityCell,
+  PrioritySummary,
+  matchesFilters,
+} from "../components/PriorityUi";
 import { useSchools } from "../hooks/SchoolsProvider";
-import { byVisitPriority } from "../utils/schools";
+import { usePlans } from "../hooks/PlansProvider";
+import { displayDate } from "../preview/PreviewContext";
+import { nextPlanBySchool, describeWhen } from "../utils/plans";
+import { byPriority } from "../utils/priority";
 import searchIcon from "../assets/inspection/search.svg";
 import classes from "../App.module.css";
 import styles from "./PlannerPage.module.css";
+
 const PAGE_SIZE = 10;
+
+function PlannedCell({ entry }) {
+  if (!entry) return <span className={classes.muted}>Not planned</span>;
+  const { plan, state } = entry;
+  return (
+    <div className={classes.cellStack}>
+      <span>
+        {displayDate(plan.date)}
+        {plan.time ? " · " + plan.time : ""}
+      </span>
+      {state === "missed" ? (
+        <span>
+          <Tag negative>Missed</Tag>
+        </span>
+      ) : (
+        <span className={classes.muted}>{describeWhen(plan.date)}</span>
+      )}
+    </div>
+  );
+}
 
 export function PlannerPage() {
   const navigate = useNavigate();
   const { schools, areas, loading, error, refetch } = useSchools();
+  const { plans } = usePlans();
+  const planned = nextPlanBySchool(plans);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("any");
-  const [area,setArea] = useState("all");
+  const [priority, setPriority] = useState("any");
+  const [areaId, setAreaId] = useState("all");
+  const [district, setDistrict] = useState("all");
   const [page, setPage] = useState(1);
 
   const query = search.trim().toLowerCase();
   const matches = schools
     .filter(
       (school) =>
-        (school.name.toLowerCase().includes(query) ||
-          school.code.toLowerCase().includes(query)) &&
-        (area === "all" || school.areaId === area) &&
+        matchesFilters(school, { query, priority, areaId, district }) &&
         (filter === "any" ||
           (filter === "never" ? !school.date : school.suggested === filter)),
     )
-    .sort(byVisitPriority);
+    .sort(byPriority);
 
   const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -53,10 +85,10 @@ export function PlannerPage() {
 
   const columns = [
     { key: "school", label: "School" },
-    { key: "last", label: "Last inspection", width: "190px" },
-    { key: "type", label: "Type last time", width: "150px" },
-    { key: "next", label: "Suggested next", width: "170px" },
-    { key: "action", label: "Action", width: "180px", align: "right" },
+    { key: "priority", label: "Priority", width: "250px" },
+    { key: "last", label: "Last inspection", width: "170px" },
+    { key: "planned", label: "Planned visit", width: "160px" },
+    { key: "action", label: "Action", width: "260px", align: "right" },
   ];
 
   let subtitle = "Loading schools…";
@@ -81,69 +113,88 @@ export function PlannerPage() {
           New inspection
         </Button>
       </Heading>
-              <Panel>
-          <div
-            className={
-              classes.filters + (areas.length > 1 ? " " + styles.withArea : "")
-            }
+      <PlannerTabs />
+      {!loading && !error && <PrioritySummary schools={schools} />}
+      <Panel>
+        <div className={styles.filters}>
+          <InputField
+            label="Search schools"
+            name="search-schools"
+            value={search}
+            onChange={({ value }) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            placeholder="School name or code"
+            prefixIcon={<img src={searchIcon} alt="" />}
+          />
+          <SingleSelectField
+            label="Last inspection"
+            selected={filter}
+            onChange={({ selected }) => {
+              setFilter(selected);
+              setPage(1);
+            }}
           >
-            <InputField
-              label="Search schools"
-              name="search-schools"
-              value={search}
-              onChange={({ value }) => {
-                setSearch(value);
-                setPage(1);
-              }}
-              placeholder="School name or code"
-              prefixIcon={<img src={searchIcon} alt="" />}
+            <SingleSelectOption value="any" label="Any" />
+            <SingleSelectOption value="Follow-up" label="Within 6 months" />
+            <SingleSelectOption
+              value="Routine"
+              label="More than 6 months or never"
             />
-            {areas.length > 1 && (
-              <SingleSelectField
-                label="Area"
-                selected={area}
-                onChange={({ selected }) => {
-                  setArea(selected);
-                  setPage(1);
-                }}
-              >
-                <SingleSelectOption
-                  value="all"
-                  label={"All areas (" + schools.length + ")"}
-                />
-                {areas.map((item) => (
-                  <SingleSelectOption
-                    key={item.id}
-                    value={item.id}
-                    label={
-                      item.displayName +
-                      " (" +
-                      schools.filter((school) => school.areaId === item.id)
-                        .length +
-                      ")"
-                    }
-                  />
-                ))}
-              </SingleSelectField>
-            )}
+            <SingleSelectOption value="never" label="Never inspected" />
+          </SingleSelectField>
+          <SingleSelectField
+            label="Priority"
+            selected={priority}
+            onChange={({ selected }) => {
+              setPriority(selected);
+              setPage(1);
+            }}
+          >
+            <SingleSelectOption value="any" label="Any" />
+            <SingleSelectOption value="High" label="High" />
+            <SingleSelectOption value="Medium" label="Medium" />
+            <SingleSelectOption value="Low" label="Low" />
+            <SingleSelectOption value="No data" label="No data (never inspected)" />
+          </SingleSelectField>
+          {areas.length > 1 && (
             <SingleSelectField
-              label="Last inspection"
-              selected={filter}
+              label="Area"
+              selected={areaId}
               onChange={({ selected }) => {
-                setFilter(selected);
+                setAreaId(selected);
+                setDistrict("all");
                 setPage(1);
               }}
             >
-              <SingleSelectOption value="any" label="Any" />
-              <SingleSelectOption value="Follow-up" label="Within 6 months" />
               <SingleSelectOption
-                value="Routine"
-                label="More than 6 months or never"
+                value="all"
+                label={`All areas (${schools.length})`}
               />
-              <SingleSelectOption value="never" label="Never inspected" />
+              {areas.map((area) => (
+                <SingleSelectOption
+                  key={area.id}
+                  value={area.id}
+                  label={`${area.displayName} (${
+                    schools.filter((school) => school.areaId === area.id).length
+                  })`}
+                />
+              ))}
             </SingleSelectField>
-          </div>
-        </Panel>
+          )}
+          <DistrictFilter
+            schools={schools.filter(
+              (school) => areaId === "all" || school.areaId === areaId,
+            )}
+            value={district}
+            onChange={(value) => {
+              setDistrict(value);
+              setPage(1);
+            }}
+          />
+        </div>
+      </Panel>
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load your schools">
@@ -173,23 +224,36 @@ export function PlannerPage() {
                   <span className={classes.muted}>{school.path}</span>
                 </div>
               ),
+              priority: <PriorityCell priority={school.priority} />,
               last: school.date ? (
                 <div className={classes.cellStack}>
                   {school.date}
-                  <span className={classes.muted}>{school.ago}</span>
+                  <span className={classes.muted}>
+                    {school.type ? school.type + " · " : ""}
+                    {school.ago}
+                  </span>
                 </div>
               ) : (
-                <Tag>Never</Tag>
+                <Tag>Never inspected</Tag>
               ),
-              type: school.type ?? "—",
-              next: <TypeTag type={school.suggested} />,
+              planned: <PlannedCell entry={planned.get(school.id)} />,
               action: (
-                <Button
-                  small
-                  onClick={() => navigate("/schools/" + school.id + "/inspect")}
-                >
-                  Start inspection
-                </Button>
+                <div className={styles.actions}>
+                  <Button
+                    small
+                    onClick={() => navigate("/plan/new?school=" + school.id)}
+                  >
+                    Plan visit
+                  </Button>
+                  <Button
+                    small
+                    onClick={() =>
+                      navigate("/schools/" + school.id + "/inspect")
+                    }
+                  >
+                    Start inspection
+                  </Button>
+                </div>
               ),
             }))}
           />

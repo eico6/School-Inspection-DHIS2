@@ -11,8 +11,6 @@ import {
   ModalContent,
   ModalTitle,
   NoticeBox,
-  Tab,
-  TabBar,
   TextAreaField,
 } from "@dhis2/ui";
 import {
@@ -27,7 +25,7 @@ import { displayDate } from "../preview/PreviewContext";
 import { describeWhen, groupPlans, toDateString } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./InspectionPlanPage.module.css";
-
+import { PlannerTabs } from "../components/PriorityUi";
 const TABS = [
   { id: "upcoming", label: "Upcoming" },
   { id: "missed", label: "Missed" },
@@ -163,8 +161,7 @@ export function InspectionPlanPage() {
             onClick={() => navigate("/schools/" + plan.schoolId + "/inspect")}
           >
             <span className={styles.startLabel}>
-              Start <br />
-              inspection
+              Begin
             </span>
           </Button>
         )}
@@ -196,6 +193,7 @@ export function InspectionPlanPage() {
           Plan visit
         </Button>
       </Heading>
+       <PlannerTabs />
       <aside className={classes.developerNotice} role="note">
         <h2>Plan preview</h2>
         <p>
@@ -222,17 +220,19 @@ export function InspectionPlanPage() {
       )}
       {!loading && !error && (
         <>
-          <TabBar>
+          <ButtonStrip>
             {TABS.map((item) => (
-              <Tab
+              <Button
                 key={item.id}
-                selected={tab === item.id}
+                small
+                primary={tab === item.id}
+                aria-pressed={tab === item.id}
                 onClick={() => setTab(item.id)}
               >
                 {item.label} ({groups[item.id].length})
-              </Tab>
+              </Button>
             ))}
-          </TabBar>
+          </ButtonStrip>
           {tab === "missed" && visible.length > 0 && (
             <NoticeBox warning title="These visits did not happen">
               Reschedule them or remove them with a reason. Schools with missed

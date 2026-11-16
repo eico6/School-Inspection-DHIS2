@@ -5,10 +5,18 @@ import {
   inspectionTypeOf,
   suggestNextType,
 } from "./inspection";
-
+import { schoolPriority } from "./priority";
 // The response key is "events" on DHIS2 2.41+ and "instances" on older servers.
 export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
-
+// DHIS2 geometry is GeoJSON: a Point is [longitude, latitude]. Anything else
+// (polygon, missing) means the school has no point to show on the map.
+function locationOf(geometry) {
+  const [lng, lat] =
+    geometry?.type === "Point" ? geometry.coordinates ?? [] : [];
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    ? { lat, lng }
+    : { lat: null, lng: null };
+}
 // Merge the schools and events of all assigned areas into the shape the
 // planner UI uses (same field names as the old preview data).
 export function buildSchools(areas, data) {
@@ -50,6 +58,8 @@ export function buildSchools(areas, data) {
         type: event ? inspectionTypeOf(event.notes) : null,
         suggested: suggestNextType(iso),
         inspectionCount: counts.get(unit.id) ?? 0,
+        priority: schoolPriority(iso, event),
+        ...locationOf(unit.geometry),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
