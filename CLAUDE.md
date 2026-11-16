@@ -25,7 +25,8 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - School Inspection event program: `UxK2o06ScIe`
   - Baseline data set "EMIS Toolkit - Primary Tool": `x0V4c4DxJHE`
   - Org unit levels: 1 National, 2 Region, 3 District, 4 Schools
-  - User `in5320` is assigned to the districts Banjul `RlPlK44dtoo` (35 schools) and Kanifing `Bp3y61WbHwn` (502 schools). The planner reads these from `/api/me`.
+  - Scope: the app works in one area on purpose, the district Banjul `RlPlK44dtoo` (`SCOPE_ID` in `src/constants.js`). The planner shows only the level 4 schools below it, not what `/api/me` returns. Schools to inspect are added under Banjul in DHIS2 (level 4, assigned to the program). User `in5320` must be able to see Banjul.
+  - Kanifing `Bp3y61WbHwn` (502 schools) is out of scope.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
   - Example baseline data item: `ue3QIMOAC7G`
@@ -52,7 +53,8 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 - `src/components/`: shared components (Navigation)
 - `src/queries/`: query and mutation objects
 - `src/hooks/`, `src/utils/`: shared hooks and helpers
-- Planned: `src/offline/` (outbox and sync), `src/constants.js` (UIDs only), `docs/api-notes.md`, `docs/platform-log.md`
+- `src/constants.js`: UIDs only (program, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
+- Planned: `src/offline/` (outbox and sync), `docs/api-notes.md`, `docs/platform-log.md`
 
 ## Workflow
 - Work on branches and merge to `main` through pull requests; merge often.
