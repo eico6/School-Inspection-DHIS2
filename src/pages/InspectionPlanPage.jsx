@@ -4,6 +4,8 @@ import {
   Button,
   CircularLoader,
   IconAdd16,
+  IconCalendar16,
+  IconDelete16,
   NoticeBox,
   Tab,
   TabBar,
@@ -14,7 +16,7 @@ import {
   PreviewTable,
   TypeTag,
 } from "../components/InspectionLayout";
-import { SchoolLocation, TimePassedTag } from "../components/SchoolVisit";
+import { RowActions, SchoolLocation, TimePassedTag } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
@@ -26,7 +28,6 @@ import {
   groupPlans,
 } from "../utils/plans";
 import classes from "../App.module.css";
-import styles from "./InspectionPlanPage.module.css";
 
 const TABS = [
   { id: "upcoming", label: "Upcoming" },
@@ -71,7 +72,7 @@ export function InspectionPlanPage() {
     },
     { key: "type", label: "Type", width: "120px" },
     { key: "note", label: "Note", width: "190px" },
-    { key: "action", label: "Action", width: "290px", align: "right" },
+    { key: "action", label: "Action", width: "390px", align: "right" },
   ];
 
   function startInspection(plan) {
@@ -124,27 +125,28 @@ export function InspectionPlanPage() {
       );
     }
     return (
-      <div className={styles.rowActions}>
+      <RowActions>
         {tab === "upcoming" && (
-          <Button
-            small
-            primary
-            className={styles.startButton}
-            onClick={() => startInspection(plan)}
-          >
-            <span className={styles.startLabel}>
-              Start <br />
-              inspection
-            </span>
+          <Button small primary onClick={() => startInspection(plan)}>
+            Start inspection
           </Button>
         )}
-        <Button small onClick={() => setDialog({ kind: "reschedule", plan })}>
+        <Button
+          small
+          icon={<IconCalendar16 />}
+          onClick={() => setDialog({ kind: "reschedule", plan })}
+        >
           Reschedule
         </Button>
-        <Button small onClick={() => setDialog({ kind: "remove", plan })}>
+        <Button
+          small
+          destructive
+          icon={<IconDelete16 />}
+          onClick={() => setDialog({ kind: "remove", plan })}
+        >
           Remove
         </Button>
-      </div>
+      </RowActions>
     );
   };
 

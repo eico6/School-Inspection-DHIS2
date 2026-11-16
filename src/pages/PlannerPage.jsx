@@ -5,8 +5,11 @@ import {
   ButtonStrip,
   CircularLoader,
   IconAdd16,
+  IconCalendar16,
   IconChevronLeft16,
   IconChevronRight16,
+  IconDelete16,
+  IconSearch16,
   InputField,
   NoticeBox,
   SingleSelectField,
@@ -20,28 +23,33 @@ import {
   TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
-import { TimePassedTag, VisitReason } from "../components/SchoolVisit";
+import {
+  RowActions,
+  TimePassedTag,
+  VisitReason,
+} from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
-import {
-  describeWhen,
-  displayDate,
-  displayWhen,
-  explainProblem,
-} from "../utils/plans";
-import { countReasons, sortSchools } from "../utils/priority";
-import searchIcon from "../assets/inspection/search.svg";
+import { displayDate, explainProblem } from "../utils/plans";
+import { REASONS, countReasons, sortSchools } from "../utils/priority";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
 const BY_PRIORITY = { key: "priority", direction: "asc" };
+
+// The reasons the list can be filtered by, in priority order (REASONS). Up to
+// date and closed schools need no visit, so they are only under All schools.
+const SHOW = REASONS.filter(
+  (reason) => reason.id !== "upToDate" && reason.id !== "closed",
+);
 
 // The search, sort and page the inspector last chose, kept while the app is
 // open, so that coming back from a school does not reset the list.
 const lastUsed = {
   search: "",
   area: "all",
+  show: "all",
   sort: BY_PRIORITY,
   page: 1,
 };
@@ -71,25 +79,6 @@ function VisitType({ school }) {
   );
 }
 
-function PlannedVisit({ school, planner }) {
-  if (planner.plansLoading || planner.plansError) {
-    return <span className={classes.muted}>—</span>;
-  }
-  const visit = school.nextVisit ?? school.missedVisit;
-  if (!visit) return <span className={classes.muted}>Not planned</span>;
-  return (
-    <div className={classes.cellStack}>
-      {displayWhen(visit)}
-      <span className={classes.muted}>
-        {school.nextVisit
-          ? describeWhen(visit.date, planner.today)
-          : "Missed " + describeWhen(visit.date, planner.today)}
-      </span>
-      {school.nextVisit && <TimePassedTag plan={visit} />}
-    </div>
-  );
-}
-
 export function PlannerPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -104,6 +93,7 @@ export function PlannerPage() {
   const preview = usePreview();
   const [search, setSearch] = useLastUsed("search");
   const [area, setArea] = useLastUsed("area");
+  const [show, setShow] = useLastUsed("show");
   const [sort, setSort] = useLastUsed("sort");
   const [page, setPage] = useLastUsed("page");
   const [dialog, setDialog] = useState(null); // { kind, plan }
@@ -122,8 +112,9 @@ export function PlannerPage() {
   const matches = sortSchools(
     inArea.filter(
       (school) =>
-        school.name.toLowerCase().includes(query) ||
-        school.code.toLowerCase().includes(query),
+        (show === "all" || school.need.reason === show) &&
+        (school.name.toLowerCase().includes(query) ||
+          school.code.toLowerCase().includes(query)),
     ),
     sort,
   );
@@ -149,18 +140,17 @@ export function PlannerPage() {
     {
       key: "priority",
       label: "Priority",
-      width: "220px",
+      width: "240px",
       ...sortable("priority"),
     },
     {
       key: "last",
       label: "Last inspection",
-      width: "160px",
+      width: "150px",
       ...sortable("last"),
     },
     { key: "type", label: "Type", width: "110px" },
-    { key: "visit", label: "Planned visit", width: "150px" },
-    { key: "action", label: "Action", width: "300px", align: "right" },
+    { key: "action", label: "Action", width: "390px", align: "right" },
   ];
 
   function startInspection(school) {
@@ -175,11 +165,11 @@ export function PlannerPage() {
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     return (
-      <ButtonStrip end>
+      <RowActions>
         {!school.missedVisit && (
           <Button
             small
-            primary={Boolean(school.nextVisit)}
+            primary
             onClick={() => startInspection(school)}
           >
             Start inspection
@@ -189,16 +179,22 @@ export function PlannerPage() {
           <>
             <Button
               small
+              icon={<IconCalendar16 />}
               onClick={() => setDialog({ kind: "reschedule", plan })}
             >
               Reschedule
             </Button>
-            <Button small onClick={() => setDialog({ kind: "remove", plan })}>
+            <Button
+              small
+              destructive
+              icon={<IconDelete16 />}
+              onClick={() => setDialog({ kind: "remove", plan })}
+            >
               Remove
             </Button>
           </>
         )}
-      </ButtonStrip>
+      </RowActions>
     );
   };
 
@@ -277,15 +273,32 @@ export function PlannerPage() {
             </NoticeBox>
           )}
           <Panel>
-            <div className={areas.length > 1 ? classes.filters : undefined}>
+            <div className={classes.filters}>
               <InputField
                 label="Search schools"
                 name="search-schools"
                 value={search}
                 onChange={({ value }) => restart(setSearch)(value)}
                 placeholder="School name or code"
-                prefixIcon={<img src={searchIcon} alt="" />}
+                prefixIcon={<IconSearch16 />}
               />
+              <SingleSelectField
+                label="Show"
+                selected={show}
+                onChange={({ selected }) => restart(setShow)(selected)}
+              >
+                <SingleSelectOption
+                  value="all"
+                  label={"All schools (" + counts.all + ")"}
+                />
+                {SHOW.map((reason) => (
+                  <SingleSelectOption
+                    key={reason.id}
+                    value={reason.id}
+                    label={reason.label + " (" + counts[reason.id] + ")"}
+                  />
+                ))}
+              </SingleSelectField>
               {areas.length > 1 && (
                 <SingleSelectField
                   label="Area"
@@ -315,15 +328,6 @@ export function PlannerPage() {
           </Panel>
           {matches.length ? (
             <>
-              {sort.key === "priority" && sort.direction === "asc" && (
-                <p className={classes.muted}>
-                  Sorted by visit priority: missed visits first, then planned
-                  visits, follow-ups due, schools never inspected and routine
-                  inspections due.
-                  {counts.closed > 0 &&
-                    ` Closed schools (${counts.closed}) are listed last.`}
-                </p>
-              )}
               <PreviewTable
                 label="Assigned schools"
                 columns={columns}
@@ -335,7 +339,13 @@ export function PlannerPage() {
                       <span className={classes.muted}>{school.location}</span>
                     </div>
                   ),
-                  priority: <VisitReason need={school.need} />,
+                  priority: (
+                    <VisitReason need={school.need}>
+                      {school.nextVisit && (
+                        <TimePassedTag plan={school.nextVisit} />
+                      )}
+                    </VisitReason>
+                  ),
                   last: school.date ? (
                     <div className={classes.cellStack}>
                       {school.date}
@@ -347,7 +357,6 @@ export function PlannerPage() {
                     <span className={classes.muted}>Never</span>
                   ),
                   type: <VisitType school={school} />,
-                  visit: <PlannedVisit school={school} planner={planner} />,
                   action: actionsFor(school),
                 }))}
               />
@@ -381,7 +390,7 @@ export function PlannerPage() {
             </>
           ) : (
             <NoticeBox title="No matching schools">
-              Try another school name or code.
+              Try another school name or code, or show all schools.
             </NoticeBox>
           )}
         </>

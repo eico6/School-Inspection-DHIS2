@@ -6,6 +6,7 @@ import {
   addDays,
   describeWhen,
   displayDate,
+  displayWhen,
   resolvePlans,
   toDateString,
   visitsBySchool,
@@ -28,7 +29,7 @@ export const REASONS = [
   },
   {
     id: "followUp",
-    label: "Follow-up due",
+    label: "Follow-up",
     help: "Inspected in the last 6 months, with points to follow up",
     sorted: "The follow-up that has to happen soonest comes first.",
   },
@@ -40,7 +41,7 @@ export const REASONS = [
   },
   {
     id: "routine",
-    label: "Routine due",
+    label: "Routine",
     help: "Inspected more than 6 months ago",
     sorted: "The school that was inspected longest ago comes first.",
   },
@@ -117,7 +118,7 @@ export function visitNeed(
     return {
       reason: "planned",
       detail: nextVisit.type + " planned",
-      note: `${displayDate(nextVisit.date)} (${describeWhen(nextVisit.date, today)})`,
+      note: `${displayWhen(nextVisit)} (${describeWhen(nextVisit.date, today)})`,
       order: nextVisit.date + (nextVisit.time ?? ""), // soonest first
     };
   }

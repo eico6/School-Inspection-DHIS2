@@ -5,9 +5,12 @@
   gap: 4px 12px;
 }
 
-.mapLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+
+/* The buttons of a table row, always on one line, each label unbroken. The
+   Action column is wide enough for Start inspection, Reschedule and Remove. */
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacers-dp8);
   white-space: nowrap;
 }

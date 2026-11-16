@@ -1,7 +1,7 @@
 import React from "react";
-import { IconLaunch16, NoticeBox, Tag } from "@dhis2/ui";
+import { NoticeBox, Tag } from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/priority";
-import { formatCoordinates, mapUrl } from "../utils/location";
+import { formatCoordinates } from "../utils/location";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./SchoolVisit.module.css";
@@ -12,12 +12,17 @@ export function ReasonTag({ reason }) {
   return (
     <Tag
       negative={reason === "missed"}
-      neutral={reason === "followUp"}
+      neutral={reason === "followUp" || reason === "planned"}
       positive={reason === "upToDate"}
     >
       {reasonLabel(reason)}
     </Tag>
   );
+}
+
+// The buttons of a table row (Start inspection, Reschedule, Remove).
+export function RowActions({ children }) {
+  return <div className={styles.rowActions}>{children}</div>;
 }
 
 // Red "Time passed" for a visit planned for today whose time has gone by.
@@ -32,7 +37,8 @@ export function TimePassedTag({ plan }) {
 }
 
 // Why a school should (or need not) be visited. need = see visitNeed().
-export function VisitReason({ need }) {
+// children: shown below, such as the Time passed tag of a planned visit.
+export function VisitReason({ need, children }) {
   return (
     <div className={classes.cellStack}>
       <span>
@@ -40,38 +46,24 @@ export function VisitReason({ need }) {
       </span>
       {need.detail}
       {need.note && <span className={classes.muted}>{need.note}</span>}
+      {children}
     </div>
   );
 }
 
-// "Banjul, Region 1 · Show on map". Many schools have no map position.
+// "Banjul, Region 1", with the map position when showCoordinates is set.
+// Many schools have no map position.
 export function SchoolLocation({ school, showCoordinates = false }) {
   const { coordinates } = school;
   return (
     <span className={styles.location}>
       {school.location || "Area not recorded"}
-      {coordinates ? (
-        <>
-          {showCoordinates && (
-            <span className={classes.muted}>
-              {formatCoordinates(coordinates)}
-            </span>
-          )}
-          <a
-            className={styles.mapLink}
-            href={mapUrl(coordinates)}
-            target="_blank"
-            rel="noreferrer"
-            title="Opens OpenStreetMap in a new tab. Needs an internet connection."
-          >
-            Show on map
-            <IconLaunch16 />
-          </a>
-        </>
-      ) : (
-        showCoordinates && (
-          <span className={classes.muted}>No map position recorded</span>
-        )
+      {showCoordinates && (
+        <span className={classes.muted}>
+          {coordinates
+            ? formatCoordinates(coordinates)
+            : "No map position recorded"}
+        </span>
       )}
     </span>
   );
