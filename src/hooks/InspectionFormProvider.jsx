@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { useDataQuery } from "@dhis2/app-runtime";
 import { FORM_QUERY } from "../queries/form";
 import { buildForm } from "../utils/form";
+import { useSnapshotQuery } from "./useSnapshotQuery";
 
 // form is null until it has loaded, or when the program is not set up (then
 // `error` says why). The planner works without it; the form pages need it.
@@ -13,7 +13,7 @@ const InspectionFormContext = createContext({
 });
 
 export function InspectionFormProvider({ children }) {
-  const { loading, error, data, refetch } = useDataQuery(FORM_QUERY);
+  const { loading, error, data, refetch } = useSnapshotQuery("form", FORM_QUERY);
   const value = useMemo(() => {
     let form = null;
     let formError = error ?? null;

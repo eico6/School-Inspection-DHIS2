@@ -164,13 +164,15 @@ export function ReviewPage() {
   }
 
   async function handleSubmit() {
-    const report = await submit(school, draft);
+    const result = await submit(school, draft);
     setConfirming(false);
-    if (!report) return; // keep the draft and show the errors
+    if (!result) return; // keep the draft and show the errors
     // The draft is not cleared here: while this page is still on screen an
     // empty draft would send the inspector away. The confirmation page clears
     // it once it is showing.
-    navigate(base + "/confirmation-preview", { state: { submitted: draft } });
+    navigate(base + "/confirmation-preview", {
+      state: { submitted: draft, queued: result.status === "queued" },
+    });
     refetch();
   }
   return (
@@ -359,6 +361,7 @@ export function ConfirmationPage() {
   const { clearDraft } = usePreview();
   const navigate = useNavigate();
   const submittedDraft = useLocation().state?.submitted;
+  const queued = Boolean(useLocation().state?.queued); // saved here, not sent yet
   // A real submit: the inspection is sent, so the unfinished draft is done.
   useEffect(() => {
     if (submittedDraft && school) clearDraft(school.id);
@@ -368,21 +371,36 @@ export function ConfirmationPage() {
   if (!school) return <MissingSchool />;
   return (
     <Page size="confirmation">
-      <aside className={classes.developerNotice} role="note">
-        <h2>Confirmation screen preview</h2>
-        <p>
-          No inspection has been submitted. This shows the planned confirmation
-          layout.
-        </p>
-      </aside>
+      {!submittedDraft && (
+        <aside className={classes.developerNotice} role="note">
+          <h2>Confirmation screen preview</h2>
+          <p>
+            No inspection has been submitted. This shows the planned
+            confirmation layout.
+          </p>
+        </aside>
+      )}
       <Panel>
         <div className={classes.successHeading}>
           <span className={classes.successIcon}>
             <IconCheckmark24 />
           </span>
           <div>
-            <h1 tabIndex={-1}>Inspection submitted</h1>
-            <p className={classes.developerNote}>Example confirmation only</p>
+            <h1 tabIndex={-1}>
+              {queued ? "Inspection saved on this device" : "Inspection submitted"}
+            </h1>
+            {queued ? (
+              <p>
+                There is no connection to DHIS2. It will be sent automatically
+                when you are back online.
+              </p>
+            ) : (
+              !submittedDraft && (
+                <p className={classes.developerNote}>
+                  Example confirmation only
+                </p>
+              )
+            )}
           </div>
         </div>
         <dl className={classes.summaryList}>
