@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDataMutation } from "@dhis2/app-runtime";
+import { useAlert, useDataMutation } from "@dhis2/app-runtime";
 import { SUBMIT_INSPECTION } from "../queries/inspection";
 import { buildEvent } from "../utils/inspection";
 import { useInspectionForm } from "./InspectionFormProvider";
@@ -20,25 +20,37 @@ export function useSubmitInspection() {
   const [mutate, { loading }] = useDataMutation(SUBMIT_INSPECTION);
   const [errors, setErrors] = useState([]);
   const { form } = useInspectionForm();
+  // DHIS2 alert bars: green when saved, red when not. The text is passed to
+  // show() so it can name the school.
+  const { show: showSaved } = useAlert(({ message }) => message, {
+    success: true,
+    duration: 6000,
+  });
+  const { show: showFailed } = useAlert(({ message }) => message, {
+    critical: true,
+    duration: 10000,
+  });
+
+  function fail(messages) {
+    setErrors(messages);
+    showFailed({ message: "Inspection not saved. " + messages[0] });
+    return null;
+  }
 
   async function submit(school, draft) {
     setErrors([]);
     if (!form) {
-      setErrors(["The inspection form is not loaded yet. Try again."]);
-      return null;
+      return fail(["The inspection form is not loaded yet. Try again."]);
     }
     try {
       const report = await mutate({ event: buildEvent(form, school, draft) });
       if (report?.status !== "OK") {
-        console.log("Import report", report); // check the shape once, then remove
-        setErrors(messagesFrom(report));
-        return null;
+        return fail(messagesFrom(report));
       }
+      showSaved({ message: "Inspection saved to DHIS2 for " + school.name });
       return report;
     } catch (error) {
-      console.log("Import error", error.details ?? error);
-      setErrors(messagesFrom(error.details));
-      return null;
+      return fail(messagesFrom(error.details));
     }
   }
 
