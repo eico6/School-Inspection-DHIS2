@@ -2,7 +2,10 @@ import React from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   Button,
+  CircularLoader,
+  IconCheckmark16,
   InputField,
+  NoticeBox,
   Radio,
   SingleSelectField,
   SingleSelectOption,
@@ -17,7 +20,13 @@ import {
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
-import { sections, ratings, formatAnswer } from "../utils/form";
+import { useInspectionForm } from "../hooks/InspectionFormProvider";
+import {
+  applyAnswer,
+  doneCount,
+  formatAnswer,
+  visibleFields,
+} from "../utils/form";
 import classes from "../App.module.css";
 
 function PreviewField({ field, value, previous, onChange }) {
@@ -54,22 +63,29 @@ function PreviewField({ field, value, previous, onChange }) {
             )}
           </div>
         </fieldset>
-      ) : field.kind === "rating" ? (
+      ) : field.kind === "choice" ? (
         <SingleSelectField
           label={field.label}
           selected={value}
           onChange={({ selected }) => onChange(selected)}
-          placeholder="Select a rating"
+          placeholder="Select an answer"
           clearable
         >
-          {ratings.map((rating) => (
+          {field.options.map((option) => (
             <SingleSelectOption
-              key={rating.code}
-              value={rating.code}
-              label={rating.label}
+              key={option.code}
+              value={option.code}
+              label={option.label}
             />
           ))}
         </SingleSelectField>
+      ) : field.kind === "text" ? (
+        <InputField
+          label={field.label}
+          name={field.id}
+          value={value}
+          onChange={({ value: answer }) => onChange(answer)}
+        />
       ) : (
         <InputField
           label={field.label}
@@ -89,11 +105,34 @@ function PreviewField({ field, value, previous, onChange }) {
 
 export function InspectionPage() {
   const { school, draft, update } = useSchoolPreview();
+  const { form, loading, error, refetch } = useInspectionForm();
   const { entries } = useSchoolHistory(school?.id);
   const previousValues = entries[0]?.values ?? {};
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   if (!school) return <MissingSchool />;
+  if (loading) {
+    return (
+      <Page>
+        <CircularLoader />
+      </Page>
+    );
+  }
+  if (!form) {
+    return (
+      <Page>
+        <NoticeBox error title="Could not load the inspection form">
+          {error?.message}
+          <div>
+            <Button small onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        </NoticeBox>
+      </Page>
+    );
+  }
+  const { sections } = form;
   const index = Math.max(
     0,
     sections.findIndex((item) => item.id === params.get("section")),
@@ -125,10 +164,17 @@ export function InspectionPage() {
               <span>
                 {itemIndex + 1}. {item.label}
               </span>
-              <span className={classes.muted}>
-                {item.fields.filter((field) => draft.answers[field.id]).length}{" "}
-                of {item.fields.length}
-              </span>
+              {/* "Done" only once the section is complete and the inspector has moved on */}
+              {itemIndex !== index &&
+              doneCount(item, draft.answers) === item.fields.length ? (
+                <span className={classes.sectionDone}>
+                  <IconCheckmark16 /> Done
+                </span>
+              ) : (
+                <span className={classes.muted}>
+                  {doneCount(item, draft.answers)} of {item.fields.length}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -146,7 +192,7 @@ export function InspectionPage() {
               questions come in a later iteration.
             </p>
             <div className={classes.fields}>
-              {section.fields.map((field) => (
+              {visibleFields(section, draft.answers).map((field) => (
                 <PreviewField
                   key={field.id}
                   field={field}
@@ -157,7 +203,14 @@ export function InspectionPage() {
                   }
                   value={draft.answers[field.id] ?? ""}
                   onChange={(value) =>
-                    update({ answers: { ...draft.answers, [field.id]: value } })
+                    update({
+                      answers: applyAnswer(
+                        sections,
+                        draft.answers,
+                        field.id,
+                        value,
+                      ),
+                    })
                   }
                 />
               ))}

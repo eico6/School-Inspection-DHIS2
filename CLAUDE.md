@@ -25,10 +25,11 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - School Inspection event program: `UxK2o06ScIe`
   - Baseline data set "EMIS Toolkit - Primary Tool": `x0V4c4DxJHE`
   - Org unit levels: 1 National, 2 Region, 3 District, 4 Schools
-  - User `in5320` is assigned to the districts Banjul `RlPlK44dtoo` (35 schools) and Kanifing `Bp3y61WbHwn` (502 schools). The planner reads these from `/api/me`.
+  - Scope: the app works in one area on purpose, the district Banjul `RlPlK44dtoo` (`SCOPE_ID` in `src/constants.js`). The planner shows only the level 4 schools below it, not what `/api/me` returns. Schools to inspect are added under Banjul in DHIS2 (level 4, assigned to the program). User `in5320` must be able to see Banjul.
+  - Kanifing `Bp3y61WbHwn` (502 schools) is out of scope.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`
-  - The inspection program is assigned to all 537 schools in Banjul and Kanifing (checked 13 Nov 2026; on 10 Nov it was only 3, and other schools got E1029). Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
+  - The inspection program is assigned to all 35 schools in Banjul (and the 502 in Kanifing) (checked 13 Nov 2026; on 10 Nov it was only 3, and other schools got E1029). Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
   - "Inspection Type" question `hf7hPfFGfch` (option set `fiSfU2rTNyu`, codes `ROUTINE_INSPECTION`, `FOLLOWUP_INSPECTION`), checked 16 Nov 2026. It replaced `H3KCOzXt2GQ` (added 10 Nov, now deleted); older inspections have no answer to it.
   - Example baseline data item: `ue3QIMOAC7G`
 
@@ -53,10 +54,11 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 - `src/pages/`: PlannerPage (`#/`), InspectionPlanPage (`#/plan`), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`, also ReportPage at `/report`)
 - `src/components/`: shared components (Navigation, InspectionLayout, SchoolVisit)
 - `src/queries/`: query and mutation objects
-- `src/hooks/`: SchoolsProvider (schools, inspections, form), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection)
-- `src/utils/`: rules as plain functions with unit tests (`npm test`): priority, plans, form (the questions, in `sections`), inspection, schools
+- `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection)
+- `src/utils/`: rules as plain functions with unit tests (`npm test`): priority, plans, form (turns the program into the form), inspection, schools
+- `src/constants.js`: UIDs only (program, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
 - API contract, the visit plan format and what was verified in the instance: `inspection-api-overview.md`
-- Planned: `src/offline/` (outbox and sync), `src/constants.js` (UIDs only), `docs/api-notes.md`, `docs/platform-log.md`
+- Planned: `src/offline/` (outbox and sync), `docs/api-notes.md`, `docs/platform-log.md`
 
 ## Workflow
 - Work on branches and merge to `main` through pull requests; merge often.

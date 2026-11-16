@@ -20,8 +20,9 @@ const UNKNOWN_OPENING = "1970-01-01";
 const dayOf = (iso) => (iso ? iso.slice(0, 10) : null);
 
 // Merge the schools and inspections of all assigned areas into the shape the
-// pages use. `form` (see utils/form.js) is needed to read the answers of the
-// latest inspection; data.program lists the schools that can be inspected.
+// pages use. `form` (see utils/form.js) tells the inspection type and the
+// points to follow up; it can be null when it could not be loaded.
+// data.program lists the schools that can be inspected.
 export function buildSchools(areas, data, form) {
   const units = new Map();
   const areaOf = new Map();
@@ -72,7 +73,7 @@ export function buildSchools(areas, data, form) {
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
-        type: latest ? inspectionTypeOf(latest) : null,
+        type: latest ? inspectionTypeOf(latest, form?.typeElementId) : null,
         suggested: suggestNextType(iso),
         inspectionCount: events.length,
         // What the latest inspection left to check at a follow-up.

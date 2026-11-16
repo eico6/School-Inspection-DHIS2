@@ -8,7 +8,7 @@ import { toDateString } from "../utils/plans";
 // visit and its planned visit (highest priority first), and every planned
 // visit with what became of it (upcoming, missed, completed).
 export function usePlanner() {
-  const { schools, areas, form, loading, error, refetch } = useSchools();
+  const { schools, areas, loading, error, refetch } = useSchools();
   const plans = usePlans();
   const today = toDateString();
 
@@ -21,7 +21,6 @@ export function usePlanner() {
     schools: planner.schools,
     plans: planner.plans,
     areas,
-    form,
     today,
     // The schools come first: without them there is nothing to show.
     loading: loading || (plans.loading && !error),

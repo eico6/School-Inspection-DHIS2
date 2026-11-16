@@ -6,6 +6,9 @@ import {
 } from "./inspection";
 import { inspection } from "./testData";
 
+// The Inspection Type question, as buildForm finds it in the program.
+const TYPE = "hf7hPfFGfch";
+
 describe("the six-month follow-up window", () => {
   it("ends 183 days after the inspection", () => {
     expect(followUpDeadline("2026-09-15T09:00:00.000")).toBe("2027-03-17");
@@ -30,6 +33,7 @@ describe("inspectionTypeOf", () => {
     expect(
       inspectionTypeOf(
         inspection("e", "s", "2026-11-01", { hf7hPfFGfch: "FOLLOWUP_INSPECTION" }),
+        TYPE,
       ),
     ).toBe("Follow-up");
     expect(
@@ -37,16 +41,26 @@ describe("inspectionTypeOf", () => {
         inspection("e", "s", "2026-11-01", {
           hf7hPfFGfch: "ROUTINE_INSPECTION",
         }),
+        TYPE,
       ),
     ).toBe("Routine");
   });
 
+  it("is unknown while the form is not loaded", () => {
+    expect(
+      inspectionTypeOf(
+        inspection("e", "s", "2026-11-01", { hf7hPfFGfch: "ROUTINE_INSPECTION" }),
+      ),
+    ).toBeNull();
+  });
+
   it("is unknown when the type was never recorded", () => {
-    expect(inspectionTypeOf(inspection("e", "s", "2026-11-01"))).toBeNull();
-    expect(inspectionTypeOf({ event: "e" })).toBeNull();
+    expect(inspectionTypeOf(inspection("e", "s", "2026-11-01"), TYPE)).toBeNull();
+    expect(inspectionTypeOf({ event: "e" }, TYPE)).toBeNull();
     expect(
       inspectionTypeOf(
         inspection("e", "s", "2026-11-01", { hf7hPfFGfch: "SOMETHING_ELSE" }),
+        TYPE,
       ),
     ).toBeNull();
   });
@@ -69,7 +83,7 @@ describe("toHistoryEntry", () => {
       ],
     ),
     status: "ACTIVE",
-  });
+  }, TYPE);
 
   it("keeps the answers by question", () => {
     expect(entry.values).toMatchObject({

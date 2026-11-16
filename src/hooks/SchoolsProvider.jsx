@@ -1,44 +1,47 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
-import { ME_QUERY, buildSchoolsQuery } from "../queries/schools";
-import { buildForm } from "../utils/form";
+import { AREA_QUERY, buildSchoolsQuery } from "../queries/schools";
 import { buildSchools } from "../utils/schools";
+import { useInspectionForm } from "./InspectionFormProvider";
 
 const empty = {
   schools: [],
   areas: [],
-  form: null,
   loading: true,
   error: null,
   refetch: () => {},
 };
 const SchoolsContext = createContext(empty);
 
-// Step 2: the assigned areas are known, so the schools query can be built.
+// Step 2: the area is known, so the schools query can be built.
 function SchoolsLoader({ areas, children }) {
   const query = useMemo(() => buildSchoolsQuery(areas), [areas]);
   const { loading, error, data, refetch } = useDataQuery(query);
-  const value = useMemo(() => {
-    // The questions of the inspection form; needed to read inspection answers.
-    const form = data ? buildForm(data.program) : null;
-    return {
-      schools: data ? buildSchools(areas, data, form) : [],
+  // The form tells the inspection type and the points to follow up. While it
+  // loads the schools wait for it, so their priority does not jump; when it
+  // cannot be loaded the schools are shown without them.
+  const inspectionForm = useInspectionForm();
+  const form = inspectionForm.form;
+  const waiting = inspectionForm.loading && !form;
+  const value = useMemo(
+    () => ({
+      schools: data && !waiting ? buildSchools(areas, data, form) : [],
       areas,
-      form,
-      loading,
+      loading: loading || waiting,
       error,
       refetch,
-    };
-  }, [areas, data, loading, error, refetch]);
+    }),
+    [areas, data, form, waiting, loading, error, refetch],
+  );
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>
   );
 }
 
-// Step 1: read the assigned areas from /api/me, then hand over to SchoolsLoader.
+// Step 1: read the area the app works in (SCOPE_ID), then hand over to SchoolsLoader.
 export function SchoolsProvider({ children }) {
-  const { loading, error, data, refetch } = useDataQuery(ME_QUERY);
-  const areas = data?.me?.organisationUnits;
+  const { loading, error, data, refetch } = useDataQuery(AREA_QUERY);
+  const areas = useMemo(() => (data?.area ? [data.area] : null), [data]);
   if (areas) return <SchoolsLoader areas={areas}>{children}</SchoolsLoader>;
   return (
     <SchoolsContext.Provider value={{ ...empty, loading, error, refetch }}>

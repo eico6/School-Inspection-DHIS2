@@ -1,6 +1,12 @@
 import React from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Button, IconEdit16, IconCheckmark24, NoticeBox } from "@dhis2/ui";
+import {
+  Button,
+  CircularLoader,
+  IconEdit16,
+  IconCheckmark24,
+  NoticeBox,
+} from "@dhis2/ui";
 import {
   Page,
   Panel,
@@ -22,20 +28,30 @@ import {
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
-import { sections, formatAnswer } from "../utils/form";
+import { useInspectionForm } from "../hooks/InspectionFormProvider";
+import { formatAnswer, isNotApplicable } from "../utils/form";
 import { previousRecommendations, newRecommendations } from "../preview/data";
 import classes from "../App.module.css";
 
 function AnswerSections({ school, draft, report = false }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const { form, loading, error } = useInspectionForm();
   const { entries } = useSchoolHistory(school.id);
   // The report shows the chosen visit (?event=), the review compares with the latest.
   const entry =
     (report && entries.find((item) => item.id === params.get("event"))) ||
     entries[0];
   const previousValues = entry?.values ?? {};
-  return sections.map((section, index) => (
+  if (loading) return <CircularLoader />;
+  if (!form) {
+    return (
+      <NoticeBox error title="Could not load the inspection form">
+        {error?.message}
+      </NoticeBox>
+    );
+  }
+  return form.sections.map((section, index) => (
     <Panel
       key={section.id}
       flush
@@ -80,7 +96,9 @@ function AnswerSections({ school, draft, report = false }) {
           question: field.label,
           current: report
             ? formatAnswer(field, previousValues[field.id])
-            : draft.answers[field.id] !== undefined &&
+            : isNotApplicable(section, field, draft.answers)
+              ? <span className={classes.muted}>Not applicable</span>
+              : draft.answers[field.id] !== undefined &&
                 draft.answers[field.id] !== ""
               ? formatAnswer(field, draft.answers[field.id])
               : <span className={classes.muted}>Not answered</span>,
@@ -108,6 +126,7 @@ export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
   const { clearDraft } = usePreview();
   const { refetch } = useSchools();
+  const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
@@ -197,7 +216,7 @@ export function ReviewPage() {
         <Button
           primary
           loading={submitting}
-          disabled={submitting}
+          disabled={submitting || !form}
           onClick={handleSubmit}
         >
           Submit inspection

@@ -1,17 +1,13 @@
-// Shared helpers for inspection data. The UIDs and rules of the program live
-// here; the questions of the form are in form.js.
-import { TYPE_ELEMENT_ID, typeOptions } from "./form";
+// Shared helpers for inspection data. UIDs and rules live here only.
+import { PROGRAM_ID } from "../constants";
+import { typeOptions } from "./form";
 import { addDays, toDateString } from "./plans";
 
-// School Inspection event program (see CLAUDE.md).
-export const PROGRAM_ID = "UxK2o06ScIe";
+// School Inspection event program (see CLAUDE.md). The stage and the
+// Inspection Type data element are read from DHIS2, see utils/form.js.
+export { PROGRAM_ID };
 
-// The single stage of the program (the questionnaire).
-export const PROGRAM_STAGE_ID = "eJiBjm9Rl7E";
-
-// The Inspection Type data element is defined in form.js. Look-ups both ways:
-// label ("Routine") → code, and code → label.
-export { TYPE_ELEMENT_ID };
+// Look-ups both ways: label ("Routine") → code, and code → label.
 export const TYPE_CODES = Object.fromEntries(
   typeOptions.map((option) => [option.label, option.code]),
 );
@@ -68,10 +64,11 @@ export const formatValue = (value) => {
 
 // "Routine" | "Follow-up" | null, from the Inspection Type data value.
 // null = the event has no type, so the recorded type is unknown (the DHIS2
-// status is not an inspection type).
-export const inspectionTypeOf = (event) => {
+// status is not an inspection type), or the form is not loaded yet.
+// typeElementId comes from the loaded form (useInspectionForm).
+export const inspectionTypeOf = (event, typeElementId) => {
   const code = event.dataValues?.find(
-    (item) => item.dataElement === TYPE_ELEMENT_ID,
+    (item) => item.dataElement === typeElementId
   )?.value;
   return TYPE_LABELS[code] ?? null;
 };
@@ -157,7 +154,7 @@ export const valuesOf = (event) =>
   );
 
 // One row of a school's inspection history (the "school log").
-export function toHistoryEntry(event) {
+export function toHistoryEntry(event, typeElementId) {
   const notes = event.notes ?? [];
   const recommendations = parseRecommendations(notes);
   const comments = notes
@@ -168,7 +165,7 @@ export function toHistoryEntry(event) {
     iso: event.occurredAt,
     date: formatDate(event.occurredAt),
     ago: formatAgo(daysSince(event.occurredAt)),
-    type: inspectionTypeOf(event),
+    type: inspectionTypeOf(event, typeElementId),
     inspector: inspectorName(event),
     recommendations,
     // Answers of that visit: { [dataElementId]: value }
@@ -183,22 +180,25 @@ export function toHistoryEntry(event) {
 
 // Body for one new inspection. Routine and follow-up inspections use the same
 // shape; only the Inspection Type value differs.
+//   form:   the loaded form (useInspectionForm): { stageId, typeElementId }
 //   school: { id }
 //   draft:  { type: "Routine" | "Follow-up", date: "YYYY-MM-DD",
 //             answers: { [dataElementId]: value }, recommendations: [{ id, text }] }
 // Blank answers are left out, never sent as 0 or false.
-export function buildEvent(school, draft) {
+export function buildEvent(form, school, draft) {
+  const typeCode = TYPE_CODES[draft.type];
+  if (!typeCode) throw new Error("Choose the inspection type first.");
   const answers = Object.entries(draft.answers ?? {})
     .filter(([, value]) => value !== "" && value != null)
     .map(([dataElement, value]) => ({ dataElement, value: String(value) }));
   return {
     program: PROGRAM_ID,
-    programStage: PROGRAM_STAGE_ID,
+    programStage: form.stageId,
     orgUnit: school.id,
     occurredAt: draft.date,
     status: "COMPLETED",
     dataValues: [
-      { dataElement: TYPE_ELEMENT_ID, value: TYPE_CODES[draft.type] },
+      { dataElement: form.typeElementId, value: typeCode },
       ...answers,
     ],
     notes: (draft.recommendations ?? []).map((rec) => ({

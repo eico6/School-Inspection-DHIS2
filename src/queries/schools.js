@@ -1,10 +1,13 @@
-import { PROGRAM_ID, SCHOOL_LEVEL } from "../utils/inspection";
+import { PROGRAM_ID, SCOPE_ID } from "../constants";
+import { SCHOOL_LEVEL } from "../utils/inspection";
 
-// The areas (usually districts) assigned to the logged-in user.
-export const ME_QUERY = {
-  me: {
-    resource: "me",
-    params: { fields: "organisationUnits[id,displayName]" },
+// The area the app works in (SCOPE_ID). DHIS2 still decides whether the
+// logged-in user may see it, so a user without access gets an error here.
+export const AREA_QUERY = {
+  area: {
+    resource: "organisationUnits",
+    id: SCOPE_ID,
+    params: { fields: "id,displayName" },
   },
 };
 
@@ -19,14 +22,13 @@ const EVENT_FIELDS =
   "event,status,orgUnit,occurredAt,dataValues[dataElement,value],notes[value,storedAt]";
 
 // The schools the program is assigned to (inspections can only be saved for
-// these), and the questions of the inspection form with their answer choices.
-const PROGRAM_FIELDS =
-  "organisationUnits[id],programStages[id,programStageDataElements[dataElement[id,displayName,valueType,optionSet[id,options[code,displayName]]]]]";
+// these). The questions of the form come from queries/form.js.
+const PROGRAM_FIELDS = "organisationUnits[id]";
 
 // For every assigned area: its schools, and all inspection events below it
 // (newest first). Keys are schools0/events0, schools1/events1, ...
-// An assigned area can be a district, region or the whole country, so schools
-// are found by level, not by "children".
+// The area can be a district, region or the whole country, so schools are
+// found by level, not by "children".
 export function buildSchoolsQuery(areas) {
   const query = {
     program: {
