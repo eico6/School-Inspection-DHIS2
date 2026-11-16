@@ -25,7 +25,7 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - School Inspection event program: `UxK2o06ScIe`
   - Baseline data set "EMIS Toolkit - Primary Tool": `x0V4c4DxJHE`
   - Org unit levels: 1 National, 2 Region, 3 District, 4 Schools
-  - Scope: the app works in one area on purpose, the district Banjul `RlPlK44dtoo` (`SCOPE_ID` in `src/constants.js`). The planner shows only the level 4 schools below it, not what `/api/me` returns. Schools to inspect are added under Banjul in DHIS2 (level 4, assigned to the program). User `in5320` must be able to see Banjul.
+  - Scope: one inspector, five schools, on purpose. The app works in the district Banjul `RlPlK44dtoo` (`SCOPE_ID` in `src/constants.js`), not in what `/api/me` returns. The planner shows only the level 4 schools below Banjul that are assigned to the program (Maintenance → Program → Organisation units); the five schools are chosen there, not in code. A school that is not assigned to the program is not shown, and DHIS2 rejects its events (E1029). User `in5320` must be able to see Banjul.
   - Kanifing `Bp3y61WbHwn` (502 schools) is out of scope.
   - The guide's "Kanifing Cluster" `plNY03ITg7K` does not exist in our instance (404).
   - Example schools: Atta Awun Islamic LBS `RVonF1pqAyH`, Campama LBS `IT3x07NwCxd`

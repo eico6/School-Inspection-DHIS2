@@ -2,6 +2,7 @@
 // response into the shape the pages use, and formats answers for display.
 // Answers are stored and sent as DHIS2 values: booleans as "true" / "false",
 // choices as their option code, numbers as text.
+import { NOT_MORE_THAN } from "../constants";
 
 // The two inspection types. The codes are the contract with the Inspection Type
 // option set in DHIS2 (UIDs may change, option codes must not). `label` is the
@@ -101,13 +102,73 @@ export function isNotApplicable(section, field, answers) {
   );
 }
 
+const isBlank = (answer) => answer === undefined || answer === "";
+
+// Why an answer is not acceptable ("" = fine). A blank is a problem for any
+// question that must be answered; numbers must be 0 or more (whole numbers
+// where the question counts things like toilets), and not more than their
+// limit when they have one (classrooms clean and secure ≤ classrooms).
+export function answerProblem(field, value, answers = {}) {
+  if (isBlank(value)) return "Answer this question";
+  if (field.kind === "number") {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0) {
+      return "Enter a number, 0 or more";
+    }
+    if (field.integer && !Number.isInteger(number)) {
+      return "Enter a whole number";
+    }
+    const limit = field.notMoreThan && answers[field.notMoreThan.id];
+    if (!isBlank(limit) && number > Number(limit)) {
+      return (
+        "Can't be more than the " +
+        field.notMoreThan.label.toLowerCase() +
+        " (" +
+        limit +
+        ")"
+      );
+    }
+  }
+  return "";
+}
+
+// Must this question be answered now? Questions marked compulsory in DHIS2 are
+// required, and so is a condition dropdown that is shown (its parent says the
+// thing exists). A condition that does not apply is never required.
+export function isRequired(section, field, answers) {
+  if (isHidden(section, field, answers)) return false;
+  return field.required || Boolean(field.dependsOn);
+}
+
+// The questions of one section that block moving on: required and unanswered,
+// or answered with a value that is not valid. A condition that does not apply
+// never blocks.
+export function missingInSection(section, answers) {
+  return section.fields.filter((field) => {
+    if (isHidden(section, field, answers)) return false;
+    const answer = answers[field.id];
+    if (isBlank(answer)) return isRequired(section, field, answers);
+    return answerProblem(field, answer, answers) !== "";
+  });
+}
+
+// Per section: [{ section, fields }]. Empty when the form is complete.
+export function missingAnswers(sections, answers) {
+  return sections
+    .map((section) => ({
+      section,
+      fields: missingInSection(section, answers),
+    }))
+    .filter((item) => item.fields.length > 0);
+}
+
 // How many questions of a section are dealt with: answered, or a condition
 // that does not apply. The total stays the number of questions in the section.
 export function doneCount(section, answers) {
   return section.fields.filter((field) => {
     const answer = answers[field.id];
     return (
-      (answer !== undefined && answer !== "") ||
+      (!isBlank(answer) && !answerProblem(field, answer, answers)) ||
       isNotApplicable(section, field, answers)
     );
   }).length;
@@ -160,6 +221,15 @@ export function buildForm(program) {
     .filter((item) => item !== typeItem)
     .map(toField);
   const fieldById = new Map(fields.map((field) => [field.id, field]));
+  // Link each limited question to its limit (see NOT_MORE_THAN). Skipped when
+  // either question is not in the program.
+  for (const [id, limitId] of Object.entries(NOT_MORE_THAN)) {
+    const field = fieldById.get(id);
+    const limit = fieldById.get(limitId);
+    if (field && limit) {
+      field.notMoreThan = { id: limit.id, label: limit.label };
+    }
+  }
   const placed = new Set();
 
   const sections = [...(stage.programStageSections ?? [])]

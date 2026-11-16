@@ -180,18 +180,20 @@ export function toHistoryEntry(event, typeElementId) {
 
 // Body for one new inspection. Routine and follow-up inspections use the same
 // shape; only the Inspection Type value differs.
+//   eventId: the UID of this inspection (offline/eventIds.js)
 //   form:   the loaded form (useInspectionForm): { stageId, typeElementId }
 //   school: { id }
 //   draft:  { type: "Routine" | "Follow-up", date: "YYYY-MM-DD",
 //             answers: { [dataElementId]: value }, recommendations: [{ id, text }] }
 // Blank answers are left out, never sent as 0 or false.
-export function buildEvent(form, school, draft) {
+export function buildEvent(form, school, draft, eventId) {
   const typeCode = TYPE_CODES[draft.type];
   if (!typeCode) throw new Error("Choose the inspection type first.");
   const answers = Object.entries(draft.answers ?? {})
     .filter(([, value]) => value !== "" && value != null)
     .map(([dataElement, value]) => ({ dataElement, value: String(value) }));
   return {
+    event: eventId,
     program: PROGRAM_ID,
     programStage: form.stageId,
     orgUnit: school.id,

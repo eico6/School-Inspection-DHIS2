@@ -19,6 +19,7 @@ import {
   Panel,
   PreviewTable,
 } from "../components/InspectionLayout";
+import { OutboxPanel, LastSent } from "../components/OutboxPanel";
 import { VisitReason } from "../components/SchoolVisit";
 import { usePlanner } from "../hooks/usePlanner";
 import { describeWhen, displayWhen, explainProblem } from "../utils/plans";
@@ -105,7 +106,7 @@ function PlannedVisit({ school, planner }) {
 export function PlannerPage() {
   const navigate = useNavigate();
   const planner = usePlanner();
-  const { schools, areas, loading, error, refetch } = planner;
+  const { schools, areas, loading, error, savedAt, refetch } = planner;
   const [search, setSearch] = useLastUsed("search");
   const [reason, setReason] = useLastUsed("reason");
   const [area, setArea] = useLastUsed("area");
@@ -178,6 +179,20 @@ export function PlannerPage() {
           </Button>
         </ButtonStrip>
       </Heading>
+      {savedAt && (
+        <NoticeBox warning title="No connection to DHIS2">
+          These schools are the copy saved on this device on{" "}
+          {new Date(savedAt).toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          . New inspections are saved here and sent when you are back online.
+        </NoticeBox>
+      )}
+      <OutboxPanel />
+      <LastSent />
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load your schools">

@@ -1,5 +1,5 @@
-import React from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import React, { useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   CircularLoader,
@@ -23,13 +23,15 @@ import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import {
   applyAnswer,
+  answerProblem,
   doneCount,
   formatAnswer,
+  missingInSection,
   visibleFields,
 } from "../utils/form";
 import classes from "../App.module.css";
 
-function PreviewField({ field, value, previous, onChange }) {
+function PreviewField({ field, value, previous, error, onChange }) {
   return (
     <div className={classes.formField}>
       {previous && (
@@ -62,6 +64,11 @@ function PreviewField({ field, value, previous, onChange }) {
               </button>
             )}
           </div>
+          {error && (
+            <span className={classes.fieldError} role="alert">
+              {error}
+            </span>
+          )}
         </fieldset>
       ) : field.kind === "choice" ? (
         <SingleSelectField
@@ -69,6 +76,8 @@ function PreviewField({ field, value, previous, onChange }) {
           selected={value}
           onChange={({ selected }) => onChange(selected)}
           placeholder="Select an answer"
+          error={Boolean(error)}
+          validationText={error}
           clearable
         >
           {field.options.map((option) => (
@@ -93,6 +102,8 @@ function PreviewField({ field, value, previous, onChange }) {
           type="number"
           value={value}
           onChange={({ value: answer }) => onChange(answer)}
+          error={Boolean(error)}
+          validationText={error}
           placeholder="Enter a number"
           inputWidth="280px"
           min="0"
@@ -110,6 +121,11 @@ export function InspectionPage() {
   const previousValues = entries[0]?.values ?? {};
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [triedToGoOn, setShowErrors] = useState(false);
+  // Problems are shown once the inspector tried to go on, or when another page
+  // (the steps bar, the review page) sent them here to finish this section.
+  const showErrors = triedToGoOn || Boolean(location.state?.showErrors);
   if (!school) return <MissingSchool />;
   if (loading) {
     return (
@@ -143,6 +159,33 @@ export function InspectionPage() {
     setParams({ section: sections[next].id });
     document.getElementById("form-section")?.scrollIntoView({ block: "start" });
   };
+  // Moving forward needs every section before the target to be complete. The
+  // inspector is sent to the first one that is not, with its problems shown.
+  // Going back is always allowed.
+  const goTo = (target) => {
+    const blocked =
+      target > index
+        ? sections.findIndex(
+            (item, itemIndex) =>
+              itemIndex < target &&
+              missingInSection(item, draft.answers).length > 0,
+          )
+        : -1;
+    if (blocked === -1) {
+      setShowErrors(false);
+      return target < sections.length
+        ? selectSection(target)
+        : navigate(base + "/inspect/recommendations");
+    }
+    // The section's notice box says what is missing (no alert bar: DHIS2
+    // keeps critical alerts for broken functionality).
+    setShowErrors(true);
+    if (blocked !== index) return selectSection(blocked);
+    document.getElementById("form-section")?.scrollIntoView({ block: "start" });
+  };
+  const missingIds = new Set(
+    showErrors ? missingInSection(section, draft.answers).map((f) => f.id) : [],
+  );
   return (
     <Page>
       <WorkflowHeading
@@ -159,7 +202,7 @@ export function InspectionPage() {
               key={item.id}
               className={index === itemIndex ? classes.activeSection : ""}
               aria-current={index === itemIndex ? "step" : undefined}
-              onClick={() => selectSection(itemIndex)}
+              onClick={() => goTo(itemIndex)}
             >
               <span>
                 {itemIndex + 1}. {item.label}
@@ -179,6 +222,21 @@ export function InspectionPage() {
           ))}
         </nav>
         <div className={classes.sectionContent} id="form-section">
+          {missingIds.size > 0 && (
+            // Critical (error) notice: the inspector cannot go on until this
+            // is fixed. It stays until every question here is in order.
+            <NoticeBox
+              error
+              title={
+                missingIds.size === 1
+                  ? "1 question needs your attention"
+                  : missingIds.size + " questions need your attention"
+              }
+            >
+              Answer or correct the questions marked in red before you
+              continue.
+            </NoticeBox>
+          )}
           <Panel
             title={index + 1 + ". " + section.label}
             action={
@@ -187,10 +245,6 @@ export function InspectionPage() {
               </span>
             }
           >
-            <p className={classes.developerNote}>
-              Example fields · All answers are optional. Validation and live
-              questions come in a later iteration.
-            </p>
             <div className={classes.fields}>
               {visibleFields(section, draft.answers).map((field) => (
                 <PreviewField
@@ -202,6 +256,15 @@ export function InspectionPage() {
                       : null
                   }
                   value={draft.answers[field.id] ?? ""}
+                  error={
+                    missingIds.has(field.id)
+                      ? answerProblem(
+                          field,
+                          draft.answers[field.id],
+                          draft.answers,
+                        )
+                      : ""
+                  }
                   onChange={(value) =>
                     update({
                       answers: applyAnswer(
@@ -221,7 +284,7 @@ export function InspectionPage() {
               <BackButton
                 onClick={() =>
                   index > 0
-                    ? selectSection(index - 1)
+                    ? goTo(index - 1)
                     : navigate(
                         base +
                           "/inspect" +
@@ -235,11 +298,7 @@ export function InspectionPage() {
           >
             <Button
               primary
-              onClick={() =>
-                index < sections.length - 1
-                  ? selectSection(index + 1)
-                  : navigate(base + "/inspect/recommendations")
-              }
+              onClick={() => goTo(index + 1)}
             >
               {index < sections.length - 1
                 ? "Continue to " + sections[index + 1].label

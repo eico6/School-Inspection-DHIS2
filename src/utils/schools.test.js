@@ -22,8 +22,13 @@ jest.useFakeTimers();
 jest.setSystemTime(new Date(2026, 10, 10, 12));
 afterAll(() => jest.useRealTimers());
 
+// Every school below is assigned to the program except schoolX.
+const ASSIGNED = {
+  organisationUnits: [{ id: "schoolA" }, { id: "schoolB" }, { id: "schoolJ" }],
+};
+
 const data = {
-  program: PROGRAM,
+  programUnits: ASSIGNED,
   schools0: {
     organisationUnits: [
       unit("schoolB", "Bethel LBS", "Banjul"),
@@ -52,6 +57,7 @@ const data = {
   },
   schools1: {
     organisationUnits: [
+      unit("schoolX", "Not Assigned LBS", "Kanifing"),
       unit("schoolJ", "Jambalaya", "Kanifing", {
         openingDate: "2024-10-09T00:00:00.000",
       }),
@@ -135,16 +141,25 @@ describe("buildSchools", () => {
     expect(byId("schoolB").closed).toBeNull();
   });
 
-  it("knows which schools the inspection program is assigned to", () => {
-    expect(byId("schoolA").canInspect).toBe(true);
-    expect(byId("schoolJ").canInspect).toBe(false);
+  it("shows only the schools the inspection program is assigned to", () => {
+    expect(byId("schoolX")).toBeUndefined();
+    expect(byId("schoolJ").canInspect).toBe(true);
+  });
+
+  it("shows every school, none ready to inspect, when the list is missing", () => {
+    const [school] = buildSchools(
+      [AREAS[0]],
+      { schools0: { organisationUnits: [unit("s", "School", "Banjul")] } },
+      form,
+    );
+    expect(school.canInspect).toBe(false);
   });
 
   it("counts the open recommendations of the latest inspection", () => {
     const [school] = buildSchools(
       [AREAS[0]],
       {
-        program: PROGRAM,
+        programUnits: { organisationUnits: [{ id: "s" }] },
         schools0: { organisationUnits: [unit("s", "School", "Banjul")] },
         events0: {
           events: [

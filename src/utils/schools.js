@@ -22,12 +22,18 @@ const dayOf = (iso) => (iso ? iso.slice(0, 10) : null);
 // Merge the schools and inspections of all assigned areas into the shape the
 // pages use. `form` (see utils/form.js) tells the inspection type and the
 // points to follow up; it can be null when it could not be loaded.
-// data.program lists the schools that can be inspected.
+// data.programUnits lists the schools that can be inspected; only those are
+// shown.
 export function buildSchools(areas, data, form) {
   const units = new Map();
   const areaOf = new Map();
   const inspections = new Map(); // school id -> its events
   const seen = new Set();
+  // Schools the program is assigned to (inspections can only be saved for
+  // these); null = no list, show all, but none counts as ready to inspect.
+  const assigned = data.programUnits?.organisationUnits
+    ? new Set(data.programUnits.organisationUnits.map((unit) => unit.id))
+    : null;
 
   for (let index = 0; index < areas.length; index++) {
     for (const unit of data[`schools${index}`]?.organisationUnits ?? []) {
@@ -42,12 +48,8 @@ export function buildSchools(areas, data, form) {
     }
   }
 
-  // Inspections can only be saved for schools that are assigned to the program.
-  const inspectable = new Set(
-    (data.program?.organisationUnits ?? []).map((unit) => unit.id),
-  );
-
   return [...units.values()]
+    .filter((unit) => !assigned || assigned.has(unit.id))
     .map((unit) => {
       const events = (inspections.get(unit.id) ?? []).sort((a, b) =>
         a.occurredAt.localeCompare(b.occurredAt),
@@ -69,7 +71,7 @@ export function buildSchools(areas, data, form) {
         coordinates: coordinatesOf(unit.geometry),
         opened: opened === UNKNOWN_OPENING ? null : opened,
         closed: dayOf(unit.closedDate),
-        canInspect: inspectable.has(unit.id),
+        canInspect: Boolean(assigned),
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,

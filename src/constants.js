@@ -9,3 +9,10 @@ export const SCOPE_ID = "RlPlK44dtoo";
 
 // School Inspection event program.
 export const PROGRAM_ID = "UxK2o06ScIe";
+
+// Number questions whose answer can't be more than another answer:
+// { question: limit }. Classrooms clean and secure can't be more than the
+// number of classrooms.
+export const NOT_MORE_THAN = {
+  XIgpDhDC4Ol: "ya5SyA5hej4",
+};

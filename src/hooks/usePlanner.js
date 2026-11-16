@@ -8,7 +8,7 @@ import { toDateString } from "../utils/plans";
 // visit and its planned visit (highest priority first), and every planned
 // visit with what became of it (upcoming, missed, completed).
 export function usePlanner() {
-  const { schools, areas, loading, error, refetch } = useSchools();
+  const { schools, areas, loading, error, savedAt, refetch } = useSchools();
   const plans = usePlans();
   const today = toDateString();
 
@@ -25,6 +25,8 @@ export function usePlanner() {
     // The schools come first: without them there is nothing to show.
     loading: loading || (plans.loading && !error),
     error,
+    // Set when the schools are the copy saved on this device (offline).
+    savedAt,
     refetch,
     // A plan that is still loading or could not be loaded does not hide the
     // schools.
