@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDataMutation } from "@dhis2/app-runtime";
 import { SUBMIT_INSPECTION } from "../queries/inspection";
 import { buildEvent } from "../utils/inspection";
+import { useInspectionForm } from "./InspectionFormProvider";
 
 const FALLBACK = "The inspection could not be saved. Try again.";
 
@@ -18,11 +19,16 @@ function messagesFrom(report) {
 export function useSubmitInspection() {
   const [mutate, { loading }] = useDataMutation(SUBMIT_INSPECTION);
   const [errors, setErrors] = useState([]);
+  const { form } = useInspectionForm();
 
   async function submit(school, draft) {
     setErrors([]);
+    if (!form) {
+      setErrors(["The inspection form is not loaded yet. Try again."]);
+      return null;
+    }
     try {
-      const report = await mutate({ event: buildEvent(school, draft) });
+      const report = await mutate({ event: buildEvent(form, school, draft) });
       if (report?.status !== "OK") {
         console.log("Import report", report); // check the shape once, then remove
         setErrors(messagesFrom(report));

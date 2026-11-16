@@ -1,4 +1,5 @@
-import { PROGRAM_ID, SCHOOL_LEVEL } from "../utils/inspection";
+import { PROGRAM_ID } from "../constants";
+import { SCHOOL_LEVEL } from "../utils/inspection";
 
 // The areas (usually districts) assigned to the logged-in user.
 export const ME_QUERY = {

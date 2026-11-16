@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
 import { ME_QUERY, buildSchoolsQuery } from "../queries/schools";
 import { buildSchools } from "../utils/schools";
+import { useInspectionForm } from "./InspectionFormProvider";
 
 const empty = {
   schools: [],
@@ -16,15 +17,16 @@ const SchoolsContext = createContext(empty);
 function SchoolsLoader({ areas, children }) {
   const query = useMemo(() => buildSchoolsQuery(areas), [areas]);
   const { loading, error, data, refetch } = useDataQuery(query);
+  const typeElementId = useInspectionForm().form?.typeElementId;
   const value = useMemo(
     () => ({
-      schools: data ? buildSchools(areas, data) : [],
+      schools: data ? buildSchools(areas, data, typeElementId) : [],
       areas,
       loading,
       error,
       refetch,
     }),
-    [areas, data, loading, error, refetch],
+    [areas, data, typeElementId, loading, error, refetch],
   );
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>

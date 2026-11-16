@@ -2,10 +2,12 @@ import React, { createContext, useContext, useState } from "react";
 import { useParams } from "react-router";
 import { useSchools } from "../hooks/SchoolsProvider";
 
+import { toDateString } from "../utils/plans";
+
 const PreviewContext = createContext(null);
 const emptyDraft = (school) => ({
   type: school.suggested,
-  date: "2026-10-22",
+  date: toDateString(), // today; the inspector can pick an earlier day
   answers: {},
   statuses: {},
 });

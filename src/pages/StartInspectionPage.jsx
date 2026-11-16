@@ -21,6 +21,7 @@ import {
 import { usePreview } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { typeOptions } from "../utils/form";
+import { toDateString } from "../utils/plans";
 import classes from "../App.module.css";
 
 export function StartInspectionPage() {
@@ -32,7 +33,13 @@ export function StartInspectionPage() {
   const school = schools.find((item) => item.id === (schoolId || selectedId));
   const draft = school && preview.drafts[school.id];
   const type = draft?.type ?? school?.suggested ?? "Follow-up";
-  const date = draft?.date ?? "2026-10-22";
+  const today = toDateString();
+  const date = draft?.date ?? today;
+  const dateError = !date
+    ? "Choose the inspection date"
+    : date > today
+      ? "The inspection date cannot be in the future"
+      : "";
   if (schoolId && !school) return <MissingSchool />;
   const update = (changes) => preview.updateDraft(school, changes);
   return (
@@ -82,13 +89,14 @@ export function StartInspectionPage() {
               label="Inspection date"
               name="inspection-date"
               type="date"
+              max={today}
+              required
               value={date}
+              error={Boolean(dateError)}
+              validationText={dateError}
               disabled={!school}
               onChange={({ value }) => update({ date: value })}
             />
-            <p className={classes.developerNote}>
-              Example date for this preview
-            </p>
           </div>
         </div>
       </Panel>
@@ -157,7 +165,7 @@ export function StartInspectionPage() {
         <Button onClick={() => navigate("/")}>Cancel</Button>
         <Button
           primary
-          disabled={!school}
+          disabled={!school || Boolean(dateError)}
           onClick={() => {
             update({ type, date });
             navigate(

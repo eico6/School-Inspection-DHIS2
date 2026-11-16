@@ -11,7 +11,7 @@ export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
 
 // Merge the schools and events of all assigned areas into the shape the
 // planner UI uses (same field names as the old preview data).
-export function buildSchools(areas, data) {
+export function buildSchools(areas, data, typeElementId) {
   const units = new Map();
   const latest = new Map();
   const counts = new Map();
@@ -47,7 +47,7 @@ export function buildSchools(areas, data) {
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
-        type: event ? inspectionTypeOf(event) : null,
+        type: event ? inspectionTypeOf(event, typeElementId) : null,
         suggested: suggestNextType(iso),
         inspectionCount: counts.get(unit.id) ?? 0,
       };

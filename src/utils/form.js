@@ -1,112 +1,205 @@
-// The inspection form: every question with its data element id (see the table
-// in inspection-api-overview.md). Answers are stored and sent as DHIS2 values:
-// booleans as "true" / "false", ratings as their option code, numbers as text.
+// The inspection form is read from DHIS2 (queries/form.js). This file turns the
+// response into the shape the pages use, and formats answers for display.
+// Answers are stored and sent as DHIS2 values: booleans as "true" / "false",
+// choices as their option code, numbers as text.
 
-// "Inspection Type" data element. It is chosen on the start page, so it is not
-// part of `sections`. The saved value is the option code; `label` is the short
-// name the app shows, `optionLabel` the name in DHIS2.
-export const TYPE_ELEMENT_ID = "hf7hPfFGfch";
-export const TYPE_OPTION_SET_ID = "nuXzgK5uk2o"; // shared by both choices
-// The two options of the option set, in the order the app shows them.
+// The two inspection types. The codes are the contract with the Inspection Type
+// option set in DHIS2 (UIDs may change, option codes must not). `label` is the
+// short name the app shows. Follow-up first, as the start page lists them.
 export const typeOptions = [
-  { code: "FOLLOWUP_INSPECTION", label: "Follow-up", optionLabel: "Follow up" },
-  {
-    code: "ROUTINE_INSPECTION",
-    label: "Routine",
-    optionLabel: "Routine inspection",
-  },
+  { code: "FOLLOWUP_INSPECTION", label: "Follow-up" },
+  { code: "ROUTINE_INSPECTION", label: "Routine" },
 ];
 
-// Answer choices shared by all rating questions.
-export const ratings = [
-  { code: "1", label: "Inadequate" },
-  { code: "2", label: "Needs Improvement" },
-  { code: "3", label: "Good" },
-  { code: "4", label: "Outstanding" },
+const BOOLEAN_TYPES = ["BOOLEAN", "TRUE_ONLY"];
+const NUMBER_TYPES = [
+  "NUMBER",
+  "INTEGER",
+  "INTEGER_POSITIVE",
+  "INTEGER_ZERO_OR_POSITIVE",
+  "INTEGER_NEGATIVE",
+  "PERCENTAGE",
+  "UNIT_INTERVAL",
 ];
 
-// kind: "boolean" | "rating" | "number". integer: whole numbers only (toilets).
-export const sections = [
-  {
-    id: "administration",
-    label: "Administration",
-    fields: [
-      {
-        id: "nKaKsAC77ZF",
-        label: "Anti-bullying policies and interventions availability",
-        kind: "boolean",
-      },
-    ],
-  },
-  {
-    id: "infrastructure",
-    label: "Infrastructure",
-    fields: [
-      { id: "ya5SyA5hej4", label: "Number of classrooms", kind: "number" },
-      {
-        id: "XIgpDhDC4Ol",
-        label: "Classrooms clean and secure",
-        kind: "number",
-      },
-      { id: "StSl5ec9ROz", label: "Electricity availability", kind: "boolean" },
-      {
-        id: "MH2eDd7qWxR",
-        label: "Electricity supply condition",
-        kind: "rating",
-      },
-      {
-        id: "I13NTyLrHBm",
-        label: "Toilets for learners and teachers",
-        kind: "number",
-        integer: true,
-      },
-      {
-        id: "IVFiIObhvFO",
-        label: "Toilets for learners and teachers condition",
-        kind: "rating",
-      },
-      { id: "I5QJq5pVF4N", label: "Clean water availability", kind: "boolean" },
-      {
-        id: "SGbTS4E9ou3",
-        label: "Clean water availability condition",
-        kind: "rating",
-      },
-      {
-        id: "n9KwS4rY2HC",
-        label: "Handwashing facility available",
-        kind: "boolean",
-      },
-      {
-        id: "ie3bFiVatHT",
-        label: "Handwashing facility condition",
-        kind: "rating",
-      },
-    ],
-  },
-  {
-    id: "resources",
-    label: "Resources",
-    fields: [
-      { id: "Y6DQqwTdhiZ", label: "Library availability", kind: "boolean" },
-      { id: "IAomDvMcUDr", label: "Library condition", kind: "rating" },
-      {
-        id: "Nvp4hIbXrzF",
-        label: "Computer lab availability",
-        kind: "boolean",
-      },
-      { id: "gzhjCMe7OyS", label: "Computer lab condition", kind: "rating" },
-      { id: "XThfmg6f2oC", label: "Playground availability", kind: "boolean" },
-      { id: "JzZfwXtdL6G", label: "Playground condition", kind: "rating" },
-    ],
-  },
-];
+// Data elements in the shared instance start with "SI - " (School Inspection).
+// Inspectors do not need it, so it is cut off the question text.
+const LABEL_PREFIX = /^SI\s*-\s*/;
+
+// The form name is what DHIS2 itself shows in forms; it falls back to the name.
+const labelOf = (dataElement) =>
+  (dataElement.displayFormName || dataElement.displayName).replace(
+    LABEL_PREFIX,
+    "",
+  );
+
+const bySortOrder = (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+
+// kind: "boolean" | "choice" | "number" | "text".
+// integer: whole numbers only. options: [{ code, label }] for a choice.
+function toField({ compulsory, dataElement }) {
+  const options = dataElement.optionSet?.options
+    ? [...dataElement.optionSet.options]
+        .sort(bySortOrder)
+        .map((option) => ({ code: option.code, label: option.displayName }))
+    : null;
+  const base = {
+    id: dataElement.id,
+    label: labelOf(dataElement),
+    required: Boolean(compulsory),
+  };
+  if (options) return { ...base, kind: "choice", options };
+  if (BOOLEAN_TYPES.includes(dataElement.valueType)) {
+    return { ...base, kind: "boolean" };
+  }
+  if (NUMBER_TYPES.includes(dataElement.valueType)) {
+    return {
+      ...base,
+      kind: "number",
+      integer: dataElement.valueType.startsWith("INTEGER"),
+    };
+  }
+  return { ...base, kind: "text" };
+}
+
+// A choice question (a condition rating) that directly follows a Yes/No or a
+// number question in its section belongs to it: it is asked only when that
+// question says the thing exists (Yes, or a number above 0). `dependsOn` is the
+// id of that question. When it does not exist, the condition stays empty and is
+// not sent to DHIS2.
+function linkConditions(fields) {
+  return fields.map((field, index) => {
+    const before = fields[index - 1];
+    const follows =
+      before && (before.kind === "boolean" || before.kind === "number");
+    return field.kind === "choice" && follows
+      ? { ...field, dependsOn: before.id }
+      : field;
+  });
+}
+
+// Is a condition question asked, given the answer to the question it follows?
+const exists = (parent, value) =>
+  parent.kind === "boolean" ? value === "true" : Number(value) > 0;
+
+// True when a condition question is not asked: its parent says the thing does
+// not exist (no library, no toilets) or is not answered yet.
+export function isHidden(section, field, answers) {
+  if (!field.dependsOn) return false;
+  const parent = section.fields.find((item) => item.id === field.dependsOn);
+  return parent ? !exists(parent, answers[parent.id]) : false;
+}
+
+// A condition that was skipped on purpose: its parent is answered and says the
+// thing does not exist. (An unanswered parent is "not answered", not this.)
+export function isNotApplicable(section, field, answers) {
+  const parentValue = answers[field.dependsOn];
+  return (
+    isHidden(section, field, answers) &&
+    parentValue !== undefined &&
+    parentValue !== ""
+  );
+}
+
+// How many questions of a section are dealt with: answered, or a condition
+// that does not apply. The total stays the number of questions in the section.
+export function doneCount(section, answers) {
+  return section.fields.filter((field) => {
+    const answer = answers[field.id];
+    return (
+      (answer !== undefined && answer !== "") ||
+      isNotApplicable(section, field, answers)
+    );
+  }).length;
+}
+
+// The questions of a section the inspector has to see now.
+export const visibleFields = (section, answers) =>
+  section.fields.filter((field) => !isHidden(section, field, answers));
+
+// New answers after one question changed. When its condition question stops
+// applying, that answer is cleared so no stale rating is sent.
+export function applyAnswer(sections, answers, fieldId, value) {
+  const next = { ...answers, [fieldId]: value };
+  for (const section of sections) {
+    const parent = section.fields.find((field) => field.id === fieldId);
+    if (!parent) continue;
+    for (const field of section.fields) {
+      if (field.dependsOn === fieldId && !exists(parent, value)) {
+        delete next[field.id];
+      }
+    }
+  }
+  return next;
+}
+
+// program: the FORM_QUERY result. Returns
+//   { stageId, typeElementId, sections: [{ id, label, fields }] }
+// The Inspection Type question is found by its option codes, not by its UID,
+// and is left out of `sections` (it is chosen on the start page).
+// Throws an Error with a plain message when the program is not set up.
+export function buildForm(program) {
+  const stage = program?.programStages?.[0];
+  if (!stage) {
+    throw new Error("The inspection program has no questionnaire in DHIS2.");
+  }
+  const items = [...(stage.programStageDataElements ?? [])].sort(bySortOrder);
+
+  const typeItem = items.find((item) =>
+    item.dataElement.optionSet?.options?.some(
+      (option) => option.code === typeOptions[1].code,
+    ),
+  );
+  if (!typeItem) {
+    throw new Error(
+      "The Inspection Type question was not found in the inspection program.",
+    );
+  }
+
+  const fields = items
+    .filter((item) => item !== typeItem)
+    .map(toField);
+  const fieldById = new Map(fields.map((field) => [field.id, field]));
+  const placed = new Set();
+
+  const sections = [...(stage.programStageSections ?? [])]
+    .sort(bySortOrder)
+    .map((section) => {
+      const sectionFields = (section.dataElements ?? [])
+        .map((item) => fieldById.get(item.id))
+        .filter(Boolean);
+      sectionFields.forEach((field) => placed.add(field.id));
+      return {
+        id: section.id,
+        label: section.displayName,
+        fields: linkConditions(sectionFields),
+      };
+    })
+    .filter((section) => section.fields.length > 0);
+
+  // Questions that belong to no section still have to be asked.
+  const rest = fields.filter((field) => !placed.has(field.id));
+  if (rest.length > 0) {
+    sections.push({
+      id: "questions",
+      label: sections.length > 0 ? "Other questions" : "Questions",
+      fields: linkConditions(rest),
+    });
+  }
+
+  return {
+    stageId: stage.id,
+    typeElementId: typeItem.dataElement.id,
+    sections,
+  };
+}
 
 // A stored value as the inspector reads it: "true" → Yes, "3" → Good.
 export function formatAnswer(field, value) {
   if (value === undefined || value === null || value === "") return "—";
   if (field.kind === "boolean") return value === "true" ? "Yes" : "No";
-  if (field.kind === "rating") {
-    return ratings.find((rating) => rating.code === value)?.label ?? value;
+  if (field.kind === "choice") {
+    return field.options.find((option) => option.code === value)?.label ?? value;
   }
   return value;
 }
