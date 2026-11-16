@@ -1,7 +1,21 @@
 // Shared helpers for inspection data. UIDs and rules live here only.
+import { TYPE_ELEMENT_ID, typeOptions } from "./form";
 
 // School Inspection event program (see CLAUDE.md).
 export const PROGRAM_ID = "UxK2o06ScIe";
+
+// The single stage of the program (the questionnaire).
+export const PROGRAM_STAGE_ID = "eJiBjm9Rl7E";
+
+// The Inspection Type data element is defined in form.js. Look-ups both ways:
+// label ("Routine") → code, and code → label.
+export { TYPE_ELEMENT_ID };
+export const TYPE_CODES = Object.fromEntries(
+  typeOptions.map((option) => [option.label, option.code]),
+);
+const TYPE_LABELS = Object.fromEntries(
+  typeOptions.map((option) => [option.code, option.label]),
+);
 
 // Schools are org unit level 4 (1 National, 2 Region, 3 District, 4 School).
 export const SCHOOL_LEVEL = 4;
@@ -45,21 +59,19 @@ export const formatValue = (value) => {
   return value;
 };
 
-// --- Notes: app metadata is stored in event notes (see inspection-api-overview.md)
-
-const TYPE_NOTE = /^\[INSPECTION type=(ROUTINE|FOLLOW_UP)\]/;
-const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
-const TYPE_LABELS = { ROUTINE: "Routine", FOLLOW_UP: "Follow-up" };
-
-// "Routine" | "Follow-up" | null. null = older event without a type note, so the
-// recorded type is unknown (the DHIS2 status is not an inspection type).
-export const inspectionTypeOf = (notes = []) => {
-  for (const note of notes) {
-    const match = TYPE_NOTE.exec((note.value ?? "").trim());
-    if (match) return TYPE_LABELS[match[1]];
-  }
-  return null;
+// "Routine" | "Follow-up" | null, from the Inspection Type data value.
+// null = the event has no type, so the recorded type is unknown (the DHIS2
+// status is not an inspection type).
+export const inspectionTypeOf = (event) => {
+  const code = event.dataValues?.find(
+    (item) => item.dataElement === TYPE_ELEMENT_ID
+  )?.value;
+  return TYPE_LABELS[code] ?? null;
 };
+
+// --- Notes: recommendations are stored in event notes (see inspection-api-overview.md)
+
+const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
 
 // One entry per recommendation id; the newest note (storedAt) gives the status.
 export function parseRecommendations(notes = []) {
@@ -82,9 +94,8 @@ export function parseRecommendations(notes = []) {
   return [...byId.values()];
 }
 
-// Ordinary comments: anything that is not one of our two prefixes.
-const isPlainNote = (value) =>
-  !TYPE_NOTE.test(value) && !REC_NOTE.test(value) && value.length > 0;
+// Ordinary comments: anything that is not a recommendation note.
+const isPlainNote = (value) => !REC_NOTE.test(value) && value.length > 0;
 
 // Status wording used in the school log (Figma: "3 open", "2 done").
 const STATUS_WORDS = {
@@ -107,7 +118,9 @@ export function summariseRecommendations(recommendations) {
     total: recommendations.length,
     parts: statuses.map(
       (status) =>
-        `${counts[status]} ${STATUS_WORDS[status] ?? status.toLowerCase().replace(/_/g, " ")}`,
+        `${counts[status]} ${
+          STATUS_WORDS[status] ?? status.toLowerCase().replace(/_/g, " ")
+        }`
     ),
   };
 }
@@ -137,11 +150,43 @@ export function toHistoryEntry(event) {
     iso: event.occurredAt,
     date: formatDate(event.occurredAt),
     ago: formatAgo(daysSince(event.occurredAt)),
-    type: inspectionTypeOf(notes),
+    type: inspectionTypeOf(event),
     inspector: inspectorName(event),
     recommendations,
+    // Answers of that visit: { [dataElementId]: value }
+    values: Object.fromEntries(
+      (event.dataValues ?? []).map((item) => [item.dataElement, item.value]),
+    ),
     searchText: [...comments, ...recommendations.map((rec) => rec.text)]
       .join(" ")
       .toLowerCase(),
+  };
+}
+
+// --- Saving a new inspection (POST /api/tracker, see inspection-api-overview.md)
+
+// Body for one new inspection. Routine and follow-up inspections use the same
+// shape; only the Inspection Type value differs.
+//   school: { id }
+//   draft:  { type: "Routine" | "Follow-up", date: "YYYY-MM-DD",
+//             answers: { [dataElementId]: value }, recommendations: [{ id, text }] }
+// Blank answers are left out, never sent as 0 or false.
+export function buildEvent(school, draft) {
+  const answers = Object.entries(draft.answers ?? {})
+    .filter(([, value]) => value !== "" && value != null)
+    .map(([dataElement, value]) => ({ dataElement, value: String(value) }));
+  return {
+    program: PROGRAM_ID,
+    programStage: PROGRAM_STAGE_ID,
+    orgUnit: school.id,
+    occurredAt: draft.date,
+    status: "COMPLETED",
+    dataValues: [
+      { dataElement: TYPE_ELEMENT_ID, value: TYPE_CODES[draft.type] },
+      ...answers,
+    ],
+    notes: (draft.recommendations ?? []).map((rec) => ({
+      value: `[REC id=${rec.id} status=NOT_STARTED] ${rec.text}`,
+    })),
   };
 }

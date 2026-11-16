@@ -20,6 +20,7 @@ import {
 } from "../components/InspectionLayout";
 import { usePreview } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
+import { typeOptions } from "../utils/form";
 import classes from "../App.module.css";
 
 export function StartInspectionPage() {
@@ -120,7 +121,7 @@ export function StartInspectionPage() {
         </NoticeBox>
         <fieldset className={classes.typeChoices} disabled={!school}>
           <legend>Type</legend>
-          {["Follow-up", "Routine"].map((choice) => (
+          {typeOptions.map(({ label: choice }) => (
             <div
               key={choice}
               className={

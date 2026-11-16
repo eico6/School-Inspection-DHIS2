@@ -16,7 +16,7 @@ Use this reference when implementing school selection, form loading, history, su
 
 All requests use `https://research.im.dhis2.org/in5320g12` and require login. `fields` selects what the response includes.
 
-API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. The Inspection Type metadata was supplied by the user from the program query on **10 November 2026**; it was not independently re-fetched during this documentation update. Creation (including the new type answer) and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
+API reads and metadata were verified on **4 November 2026**, against **DHIS2 2.42.7.1**. The current Inspection Type ID and option codes follow the app configuration in `src/utils/form.js`. The current field metadata has not been independently verified against DHIS2. Creation (including the new type answer) and note-update requests below still need write testing; read access and reported permissions alone do not prove an import will succeed.
 
 ## How the data fits together
 
@@ -97,7 +97,7 @@ Questions are under `programStages[0].programStageDataElements`. One question lo
 ```
 
 - `valueType`: the answer type, such as number or yes/no.
-- `compulsory`: whether an answer is required. The original 17 questions were optional in the verified metadata. The newly supplied Inspection Type field also has `compulsory: false`; with that addition, the documented questionnaire has 18 data elements.
+- `compulsory`: whether an answer is required. The original 17 questions were optional in the verified metadata. The app records the chosen Inspection Type along with the answers.
 - `optionSet`: allowed choices. Display the label and save the code: **Good → `"3"`**. All rating questions share this scale.
 
 ### Question order and validation
@@ -162,32 +162,31 @@ Notes work like a logbook: saved notes cannot be edited or deleted individually.
 
 ### Inspection type stored as an answer
 
-The program now includes this dedicated data element, as shown in the user's program metadata response on 10 November 2026:
+The app uses the dedicated Inspection Type data element for the inspector's selection.
 
 | Property | Value |
 | --- | --- |
-| Data element | `H3KCOzXt2GQ` — Inspection Type |
+| Data element | `hf7hPfFGfch` — Inspection Type |
 | Value type | `TEXT` |
 | Option set | `nuXzgK5uk2o` — Inspection Type |
 | Routine option | `ROUTINE_INSPECTION` — Routine inspection |
-| Follow-up option | `FOLLOW_UP` — Follow up |
-| Compulsory | `false` |
+| Follow-up option | `FOLLOWUP_INSPECTION` — Follow up |
 
 Save the inspector's setup selection as one item in the event's `dataValues`:
 
 ```json
-{ "dataElement": "H3KCOzXt2GQ", "value": "ROUTINE_INSPECTION" }
+{ "dataElement": "hf7hPfFGfch", "value": "ROUTINE_INSPECTION" }
 ```
 
-Use `FOLLOW_UP` for a follow-up. Send the option code, not its display label or option-set ID. `ROUTINE` is not a valid code for this field. The six-month suggestion does not replace the inspector's choice, and event status such as `COMPLETED` is unrelated to inspection type.
+Use `FOLLOWUP_INSPECTION` for a follow-up. Send the option code, not its display label or option-set ID. `ROUTINE` is not a valid code for this field. The six-month suggestion does not replace the inspector's choice, and event status such as `COMPLETED` is unrelated to inspection type.
 
 History reads must request `dataValues[dataElement,value]` and locate this data element to display the recorded type. Do not infer a missing value from the inspection date. Earlier inspections may have no type answer; legacy note fallback/migration remains a product decision to agree before implementation.
 
-The earlier `[INSPECTION type=ROUTINE]` / `[INSPECTION type=FOLLOW_UP]` note convention is superseded for new submissions. Do not write these type notes. Existing app code still parses them and needs updating; this document describes the new contract, not completed integration.
+The data element must be assigned to the School Inspection stage for DHIS2 to accept it on import. Treat a missing type answer as an unknown recorded type. The earlier `[INSPECTION type=ROUTINE]` / `[INSPECTION type=FOLLOW_UP]` note convention is superseded for new submissions.
 
 ### Recommendations stored in notes
 
-Recommendations continue to use this prefix:
+Recommendations use this prefix:
 
 ```text
 [REC id=abc123 status=NOT_STARTED] Repair the library roof.
@@ -210,10 +209,10 @@ Send this example body to `POST /api/tracker?async=false`:
       "occurredAt": "2026-10-28",
       "status": "COMPLETED",
       "dataValues": [
+        { "dataElement": "hf7hPfFGfch", "value": "ROUTINE_INSPECTION" },
         { "dataElement": "ya5SyA5hej4", "value": "20" },
         { "dataElement": "Nvp4hIbXrzF", "value": "true" },
-        { "dataElement": "gzhjCMe7OyS", "value": "4" },
-        { "dataElement": "H3KCOzXt2GQ", "value": "ROUTINE_INSPECTION" }
+        { "dataElement": "gzhjCMe7OyS", "value": "4" }
       ],
       "notes": [
         { "value": "[REC id=abc123 status=NOT_STARTED] Repair the library roof." }
@@ -225,7 +224,7 @@ Send this example body to `POST /api/tracker?async=false`:
 
 Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspection date and entered answers. Send values as strings, including numbers and booleans.
 
-Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. Do not include a type note. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
+Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. `buildEvent()` in `src/utils/inspection.js` builds the event and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends it. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 
@@ -245,7 +244,7 @@ Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstandin
 
 | Question | Data element ID | Input |
 | --- | --- | --- |
-| Inspection Type | `H3KCOzXt2GQ` | Text option: `ROUTINE_INSPECTION` or `FOLLOW_UP` |
+| Inspection Type | `hf7hPfFGfch` | Text option: `ROUTINE_INSPECTION` or `FOLLOWUP_INSPECTION` |
 | Computer lab availability | `Nvp4hIbXrzF` | Yes/no |
 | Computer lab condition | `gzhjCMe7OyS` | Rating 1–4 |
 | Electricity supply condition | `MH2eDd7qWxR` | Rating 1–4 |
@@ -258,6 +257,7 @@ Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstandin
 | Playground availability | `XThfmg6f2oC` | Yes/no |
 | Playground condition | `JzZfwXtdL6G` | Rating 1–4 |
 | Toilets for learners and teachers | `I13NTyLrHBm` | Integer ≥ 0 |
+| Inspection type | `hf7hPfFGfch` | `ROUTINE_INSPECTION` or `FOLLOWUP_INSPECTION` |
 | Anti-bullying policies and interventions availability | `nKaKsAC77ZF` | Yes/no |
 | Electricity availability | `StSl5ec9ROz` | Yes/no |
 | Clean water availability | `I5QJq5pVF4N` | Yes/no |

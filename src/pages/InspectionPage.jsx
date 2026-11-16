@@ -16,26 +16,28 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
-import { sections, ratings } from "../preview/data";
+import { useSchoolHistory } from "../hooks/useSchoolHistory";
+import { sections, ratings, formatAnswer } from "../utils/form";
 import classes from "../App.module.css";
 
 function PreviewField({ field, value, previous, onChange }) {
   return (
     <div className={classes.formField}>
       {previous && (
-        <span className={classes.previousValue}>
-          Last time: {field.previous}
-        </span>
+        <span className={classes.previousValue}>Last time: {previous}</span>
       )}
       {field.kind === "boolean" ? (
         <fieldset className={classes.radioField}>
           <legend>{field.label}</legend>
           <div className={classes.radioRow}>
-            {["Yes", "No"].map((answer) => (
+            {[
+              ["true", "Yes"],
+              ["false", "No"],
+            ].map(([answer, label]) => (
               <Radio
                 key={answer}
                 name={field.id}
-                label={answer}
+                label={label}
                 value={answer}
                 checked={value === answer}
                 onChange={() => onChange(answer)}
@@ -61,7 +63,11 @@ function PreviewField({ field, value, previous, onChange }) {
           clearable
         >
           {ratings.map((rating) => (
-            <SingleSelectOption key={rating} value={rating} label={rating} />
+            <SingleSelectOption
+              key={rating.code}
+              value={rating.code}
+              label={rating.label}
+            />
           ))}
         </SingleSelectField>
       ) : (
@@ -73,7 +79,8 @@ function PreviewField({ field, value, previous, onChange }) {
           onChange={({ value: answer }) => onChange(answer)}
           placeholder="Enter a number"
           inputWidth="280px"
-          step="any"
+          min="0"
+          step={field.integer ? "1" : "any"}
         />
       )}
     </div>
@@ -82,6 +89,8 @@ function PreviewField({ field, value, previous, onChange }) {
 
 export function InspectionPage() {
   const { school, draft, update } = useSchoolPreview();
+  const { entries } = useSchoolHistory(school?.id);
+  const previousValues = entries[0]?.values ?? {};
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   if (!school) return <MissingSchool />;
@@ -141,7 +150,11 @@ export function InspectionPage() {
                 <PreviewField
                   key={field.id}
                   field={field}
-                  previous={!!school.date}
+                  previous={
+                    school.date
+                      ? formatAnswer(field, previousValues[field.id])
+                      : null
+                  }
                   value={draft.answers[field.id] ?? ""}
                   onChange={(value) =>
                     update({ answers: { ...draft.answers, [field.id]: value } })
