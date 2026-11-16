@@ -3,6 +3,7 @@ import { useAlert, useDataMutation } from "@dhis2/app-runtime";
 import { SUBMIT_INSPECTION } from "../queries/inspection";
 import { buildEvent } from "../utils/inspection";
 import { useInspectionForm } from "./InspectionFormProvider";
+import { useErrorAlert } from "./useErrorAlert";
 
 const FALLBACK = "The inspection could not be saved. Try again.";
 
@@ -26,14 +27,11 @@ export function useSubmitInspection() {
     success: true,
     duration: 6000,
   });
-  const { show: showFailed } = useAlert(({ message }) => message, {
-    critical: true,
-    duration: 10000,
-  });
+  const showFailed = useErrorAlert(10000);
 
   function fail(messages) {
     setErrors(messages);
-    showFailed({ message: "Inspection not saved. " + messages[0] });
+    showFailed("Inspection not saved. " + messages[0]);
     return null;
   }
 

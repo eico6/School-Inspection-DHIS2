@@ -1,9 +1,18 @@
-import React from "react";
-import { useAlert } from "@dhis2/app-runtime";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import React, { useEffect, useState } from "react";
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import {
   Button,
+  ButtonStrip,
   CircularLoader,
+  Modal,
+  ModalActions,
+  ModalContent,
+  ModalTitle,
   IconEdit16,
   IconCheckmark24,
   NoticeBox,
@@ -11,6 +20,7 @@ import {
 import {
   Page,
   Panel,
+  CollapsiblePanel,
   Heading,
   BackLink,
   WorkflowHeading,
@@ -28,6 +38,8 @@ import {
 } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
+import { useFormGate } from "../hooks/useFormGate";
+import { useErrorAlert } from "../hooks/useErrorAlert";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
@@ -53,9 +65,8 @@ function AnswerSections({ school, draft, report = false }) {
     );
   }
   return form.sections.map((section, index) => (
-    <Panel
+    <CollapsiblePanel
       key={section.id}
-      flush
       title={index + 1 + ". " + section.label}
       action={
         !report && (
@@ -106,7 +117,7 @@ function AnswerSections({ school, draft, report = false }) {
           previous: formatAnswer(field, previousValues[field.id]),
         }))}
       />
-    </Panel>
+    </CollapsiblePanel>
   ));
 }
 
@@ -125,31 +136,42 @@ function RecommendationList({ items }) {
 
 export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
-  const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
-  const { show: showIncomplete } = useAlert(
-    "Not all mandatory questions are answered",
-    { critical: true, duration: 8000 },
-  );
+  const showError = useErrorAlert();
+  const [confirming, setConfirming] = useState(false); // "Are you sure?" open
   const navigate = useNavigate();
+  const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
+  // No inspection in progress (submitted, or the page was reloaded).
+  if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
+  // Typing the address must not skip an incomplete form.
+  if (gate.ready && !gate.complete) {
+    return <Navigate to={gate.formPath(gate.firstIncomplete)} replace />;
+  }
   const base = "/schools/" + school.id;
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
 
-  async function handleSubmit() {
+  // The first click only asks. Nothing is sent until the inspector confirms.
+  function askToSubmit() {
     if (missing.length > 0) {
-      showIncomplete();
+      showError("Not all mandatory questions are answered");
       return; // nothing is sent until every mandatory question is answered
     }
+    setConfirming(true);
+  }
+
+  async function handleSubmit() {
     const report = await submit(school, draft);
+    setConfirming(false);
     if (!report) return; // keep the draft and show the errors
-    const submitted = { ...draft };
-    clearDraft(school.id);
+    // The draft is not cleared here: while this page is still on screen an
+    // empty draft would send the inspector away. The confirmation page clears
+    // it once it is showing.
+    navigate(base + "/confirmation-preview", { state: { submitted: draft } });
     refetch();
-    navigate(base + "/confirmation-preview", { state: { submitted } });
   }
   return (
     <Page>
@@ -228,11 +250,41 @@ export function ReviewPage() {
           primary
           loading={submitting}
           disabled={submitting || !form}
-          onClick={handleSubmit}
+          onClick={askToSubmit}
         >
           Submit inspection
         </Button>
       </Actions>
+      {confirming && (
+        <Modal small position="middle" onClose={() => setConfirming(false)}>
+          <ModalTitle>Submit this inspection?</ModalTitle>
+          <ModalContent>
+            <p>
+              {draft.type} inspection of {school.name} on{" "}
+              {displayDate(draft.date)} will be sent to DHIS2.
+            </p>
+            <p>Check the answers first. You cannot change them after this.</p>
+          </ModalContent>
+          <ModalActions>
+            <ButtonStrip end>
+              <Button
+                onClick={() => setConfirming(false)}
+                disabled={submitting}
+              >
+                No, go back
+              </Button>
+              <Button
+                primary
+                loading={submitting}
+                disabled={submitting}
+                onClick={handleSubmit}
+              >
+                Yes, submit
+              </Button>
+            </ButtonStrip>
+          </ModalActions>
+        </Modal>
+      )}
       <div className={classes.previewLink}>
         <Button onClick={() => navigate(base + "/confirmation-preview")}>
           <span className={classes.developerNote}>
@@ -304,9 +356,15 @@ export function ReportPage() {
 
 export function ConfirmationPage() {
   const { school, draft: currentDraft } = useSchoolPreview();
+  const { clearDraft } = usePreview();
   const navigate = useNavigate();
+  const submittedDraft = useLocation().state?.submitted;
+  // A real submit: the inspection is sent, so the unfinished draft is done.
+  useEffect(() => {
+    if (submittedDraft && school) clearDraft(school.id);
+  }, [submittedDraft, school?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // After a real submit the draft is cleared, so the page shows what was sent.
-  const draft = useLocation().state?.submitted ?? currentDraft;
+  const draft = submittedDraft ?? currentDraft;
   if (!school) return <MissingSchool />;
   return (
     <Page size="confirmation">
@@ -349,8 +407,8 @@ export function ConfirmationPage() {
           <Button primary onClick={() => navigate("/")}>
             Back to assigned schools
           </Button>
-          <Button onClick={() => navigate("/schools/" + school.id + "/review")}>
-            Back to review
+          <Button onClick={() => navigate("/schools/" + school.id)}>
+            Go to {school.name}
           </Button>
         </div>
       </Panel>

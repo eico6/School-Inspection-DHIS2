@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import {
   Button,
   NoticeBox,
@@ -20,6 +20,7 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
+import { useFormGate } from "../hooks/useFormGate";
 import { previousRecommendations, newRecommendations } from "../preview/data";
 import classes from "../App.module.css";
 
@@ -167,7 +168,14 @@ export function RecommendationsPage() {
   const { school, draft } = useSchoolPreview();
   const navigate = useNavigate();
   const [text, setText] = useState("");
+  const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
+  // No inspection in progress (submitted, or the page was reloaded).
+  if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
+  // Typing the address must not skip an incomplete form.
+  if (gate.ready && !gate.complete) {
+    return <Navigate to={gate.formPath(gate.firstIncomplete)} replace />;
+  }
   const base = "/schools/" + school.id;
   return (
     <Page size="medium">

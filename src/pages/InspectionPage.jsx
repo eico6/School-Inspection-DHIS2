@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useAlert } from "@dhis2/app-runtime";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   Button,
@@ -20,6 +19,7 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
+import { useErrorAlert } from "../hooks/useErrorAlert";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import {
@@ -123,10 +123,7 @@ export function InspectionPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [showErrors, setShowErrors] = useState(false); // inspector tried to go on
-  const { show: showBlocked } = useAlert(({ message }) => message, {
-    critical: true,
-    duration: 8000,
-  });
+  const showBlocked = useErrorAlert();
   if (!school) return <MissingSchool />;
   if (loading) {
     return (
@@ -179,9 +176,7 @@ export function InspectionPage() {
         : navigate(base + "/inspect/recommendations");
     }
     setShowErrors(true);
-    showBlocked({
-      message: "Answer all questions in " + sections[blocked].label + " first",
-    });
+    showBlocked("Answer all questions in " + sections[blocked].label + " first");
     if (blocked !== index) selectSection(blocked);
   };
   const missingIds = new Set(

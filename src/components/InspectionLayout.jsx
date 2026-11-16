@@ -1,5 +1,5 @@
-import React from "react";
-import { Link } from "react-router";
+import React, { useId, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import {
   Button,
   CircularLoader,
@@ -10,12 +10,16 @@ import {
   DataTableColumnHeader,
   DataTableCell,
   IconCheckmark16,
+  IconChevronDown16,
   IconChevronLeft16,
+  IconChevronUp16,
   NoticeBox,
   Tag,
 } from "@dhis2/ui";
 import { displayDate } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
+import { useFormGate } from "../hooks/useFormGate";
+import { useErrorAlert } from "../hooks/useErrorAlert";
 import classes from "../App.module.css";
 
 export function Page({ children, size = "wide" }) {
@@ -50,6 +54,39 @@ export function Panel({ title, children, action, flush = false }) {
         </div>
       )}
       {children}
+    </section>
+  );
+}
+// A flush panel whose body the user can open and close. @dhis2/ui has no
+// accordion, so this is a heading button with aria-expanded.
+export function CollapsiblePanel({
+  title,
+  action,
+  children,
+  defaultOpen = true,
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+  return (
+    <section className={classes.panel + " " + classes.flush}>
+      <div className={classes.panelHeading}>
+        <h2>
+          <button
+            type="button"
+            className={classes.collapseButton}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <IconChevronUp16 /> : <IconChevronDown16 />}
+            {title}
+          </button>
+        </h2>
+        {action}
+      </div>
+      <div id={bodyId} hidden={!open}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -93,6 +130,12 @@ export function Steps({ school, type, active }) {
     { id: "review", label: "Review & submit", path: base + "/review" },
   ];
   const current = steps.findIndex((step) => step.id === active);
+  // Steps after the form cannot be reached until the form is complete.
+  const gate = useFormGate(school);
+  const navigate = useNavigate();
+  const showBlocked = useErrorAlert();
+  const locked = (step) =>
+    (step.id === "recommendations" || step.id === "review") && !gate.complete;
   return (
     <nav aria-label="Inspection progress">
       <ol className={classes.steps}>
@@ -110,8 +153,21 @@ export function Steps({ school, type, active }) {
               aria-current={index === current ? "step" : undefined}
               onClick={(event) => {
                 if (!school && index > 0) event.preventDefault();
+                if (school && locked(step)) {
+                  event.preventDefault();
+                  showBlocked(
+                    gate.firstIncomplete
+                      ? "Answer all questions in " +
+                          gate.firstIncomplete.label +
+                          " first"
+                      : "The inspection form is not loaded yet",
+                  );
+                  if (gate.firstIncomplete) {
+                    navigate(gate.formPath(gate.firstIncomplete));
+                  }
+                }
               }}
-              aria-disabled={!school && index > 0}
+              aria-disabled={(!school && index > 0) || (school && locked(step))}
             >
               <span className={classes.marker}>
                 {index < current ? <IconCheckmark16 /> : index + 1}
