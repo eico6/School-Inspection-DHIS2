@@ -303,6 +303,10 @@
   font-weight: 500;
   color: var(--colors-teal900);
 }
+.fieldError {
+  color: var(--colors-red700, #b71c1c);
+  font-size: 14px;
+}
 .sectionDone {
   display: inline-flex;
   align-items: center;

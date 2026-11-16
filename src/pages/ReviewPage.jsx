@@ -1,4 +1,5 @@
 import React from "react";
+import { useAlert } from "@dhis2/app-runtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
@@ -29,7 +30,7 @@ import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
-import { formatAnswer, isNotApplicable } from "../utils/form";
+import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
 import { previousRecommendations, newRecommendations } from "../preview/data";
 import classes from "../App.module.css";
 
@@ -128,11 +129,21 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
+  const { show: showIncomplete } = useAlert(
+    "Not all mandatory questions are answered",
+    { critical: true, duration: 8000 },
+  );
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
 
+  const missing = form ? missingAnswers(form.sections, draft.answers) : [];
+
   async function handleSubmit() {
+    if (missing.length > 0) {
+      showIncomplete();
+      return; // nothing is sent until every mandatory question is answered
+    }
     const report = await submit(school, draft);
     if (!report) return; // keep the draft and show the errors
     const submitted = { ...draft };

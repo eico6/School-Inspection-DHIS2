@@ -101,13 +101,62 @@ export function isNotApplicable(section, field, answers) {
   );
 }
 
+const isBlank = (answer) => answer === undefined || answer === "";
+
+// Why an answer is not acceptable ("" = fine). A blank is a problem for any
+// question that must be answered; numbers must be 0 or more (whole numbers
+// where the question counts things like toilets).
+export function answerProblem(field, value) {
+  if (isBlank(value)) return "Answer this question";
+  if (field.kind === "number") {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0) {
+      return "Enter a number, 0 or more";
+    }
+    if (field.integer && !Number.isInteger(number)) {
+      return "Enter a whole number";
+    }
+  }
+  return "";
+}
+
+// Must this question be answered now? Questions marked compulsory in DHIS2 are
+// required, and so is a condition dropdown that is shown (its parent says the
+// thing exists). A condition that does not apply is never required.
+export function isRequired(section, field, answers) {
+  if (isHidden(section, field, answers)) return false;
+  return field.required || Boolean(field.dependsOn);
+}
+
+// The questions of one section that block moving on: required and unanswered,
+// or answered with a value that is not valid. A condition that does not apply
+// never blocks.
+export function missingInSection(section, answers) {
+  return section.fields.filter((field) => {
+    if (isHidden(section, field, answers)) return false;
+    const answer = answers[field.id];
+    if (isBlank(answer)) return isRequired(section, field, answers);
+    return answerProblem(field, answer) !== "";
+  });
+}
+
+// Per section: [{ section, fields }]. Empty when the form is complete.
+export function missingAnswers(sections, answers) {
+  return sections
+    .map((section) => ({
+      section,
+      fields: missingInSection(section, answers),
+    }))
+    .filter((item) => item.fields.length > 0);
+}
+
 // How many questions of a section are dealt with: answered, or a condition
 // that does not apply. The total stays the number of questions in the section.
 export function doneCount(section, answers) {
   return section.fields.filter((field) => {
     const answer = answers[field.id];
     return (
-      (answer !== undefined && answer !== "") ||
+      (!isBlank(answer) && !answerProblem(field, answer)) ||
       isNotApplicable(section, field, answers)
     );
   }).length;
