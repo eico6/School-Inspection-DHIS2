@@ -1,20 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useAlert } from "@dhis2/app-runtime";
 import {
   Button,
-  ButtonStrip,
   CircularLoader,
   IconAdd16,
-  InputField,
-  Modal,
-  ModalActions,
-  ModalContent,
-  ModalTitle,
   NoticeBox,
   Tab,
   TabBar,
-  TextAreaField,
 } from "@dhis2/ui";
 import {
   Page,
@@ -22,10 +14,9 @@ import {
   PreviewTable,
   TypeTag,
 } from "../components/InspectionLayout";
-import { SchoolLocation } from "../components/SchoolVisit";
+import { SchoolLocation, TimePassedTag } from "../components/SchoolVisit";
+import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
-import { usePlans } from "../hooks/PlansProvider";
-import { useSaving } from "../hooks/useSaving";
 import { usePreview } from "../preview/PreviewContext";
 import {
   describeWhen,
@@ -50,109 +41,6 @@ const EMPTY = {
   completed: "No completed visits yet.",
 };
 
-function NotSaved({ problem }) {
-  if (!problem) return null;
-  return (
-    <NoticeBox error title="The change was not saved">
-      {explainProblem(problem)}
-    </NoticeBox>
-  );
-}
-
-// onSave and onRemove return a promise: the dialog stays open, with the reason,
-// when DHIS2 could not save the change.
-function RescheduleModal({ plan, school, today, onSave, onClose }) {
-  const [date, setDate] = useState(plan.date < today ? today : plan.date);
-  const [time, setTime] = useState(plan.time ?? "");
-  const { saving, problem, run } = useSaving();
-  const invalid = !date || date < today;
-  return (
-    <Modal small onClose={saving ? undefined : onClose}>
-      <ModalTitle>Reschedule visit</ModalTitle>
-      <ModalContent>
-        <div className={classes.stack}>
-          <p className={classes.muted}>{school.name}</p>
-          <InputField
-            label="New date"
-            name="reschedule-date"
-            type="date"
-            min={today}
-            value={date}
-            error={invalid}
-            validationText={invalid ? "Choose today or a later date" : ""}
-            onChange={({ value }) => setDate(value)}
-          />
-          <InputField
-            label="Time (optional)"
-            name="reschedule-time"
-            type="time"
-            value={time}
-            onChange={({ value }) => setTime(value)}
-          />
-          <NotSaved problem={problem} />
-        </div>
-      </ModalContent>
-      <ModalActions>
-        <ButtonStrip end>
-          <Button disabled={saving} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            primary
-            loading={saving}
-            disabled={invalid}
-            onClick={() => !saving && run(() => onSave({ date, time }))}
-          >
-            Save new date
-          </Button>
-        </ButtonStrip>
-      </ModalActions>
-    </Modal>
-  );
-}
-
-function RemoveModal({ plan, school, onRemove, onClose }) {
-  const [reason, setReason] = useState("");
-  const { saving, problem, run } = useSaving();
-  return (
-    <Modal small onClose={saving ? undefined : onClose}>
-      <ModalTitle>Remove visit</ModalTitle>
-      <ModalContent>
-        <div className={classes.stack}>
-          <p>
-            Remove the planned visit to {school.name} on{" "}
-            {displayDate(plan.date)}?
-          </p>
-          <TextAreaField
-            label="Reason"
-            name="remove-reason"
-            required
-            value={reason}
-            helpText="Say why the visit will not happen."
-            onChange={({ value }) => setReason(value)}
-          />
-          <NotSaved problem={problem} />
-        </div>
-      </ModalContent>
-      <ModalActions>
-        <ButtonStrip end>
-          <Button disabled={saving} onClick={onClose}>
-            Keep visit
-          </Button>
-          <Button
-            destructive
-            loading={saving}
-            disabled={!reason.trim()}
-            onClick={() => !saving && run(() => onRemove(reason.trim()))}
-          >
-            Remove visit
-          </Button>
-        </ButtonStrip>
-      </ModalActions>
-    </Modal>
-  );
-}
-
 export function InspectionPlanPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -164,12 +52,7 @@ export function InspectionPlanPage() {
   }, [location, navigate]);
   const planner = usePlanner();
   const { schools, plans, today, loading, error, refetch } = planner;
-  const { reschedule, cancel } = usePlans();
   const preview = usePreview();
-  const { show: showSaved } = useAlert(({ message }) => message, {
-    success: true,
-    duration: 4000,
-  });
   const [tab, setTab] = useState("upcoming");
   const [dialog, setDialog] = useState(null); // { kind, plan }
 
@@ -219,6 +102,7 @@ export function InspectionPlanPage() {
             ? "Missed " + describeWhen(plan.date, today)
             : describeWhen(plan.date, today)}
         </span>
+        {tab === "upcoming" && <TimePassedTag plan={plan} />}
       </div>
     );
   };
@@ -358,36 +242,13 @@ export function InspectionPlanPage() {
           )}
         </>
       )}
-      {dialog?.kind === "reschedule" && dialogSchool && (
-        <RescheduleModal
-          plan={dialog.plan}
-          school={dialogSchool}
-          today={today}
-          onClose={() => setDialog(null)}
-          onSave={async (next) => {
-            await reschedule(dialog.plan.id, next);
-            setDialog(null);
-            setTab("upcoming");
-            showSaved({
-              message: `Visit to ${dialogSchool.name} moved to ${displayDate(next.date)}`,
-            });
-          }}
-        />
-      )}
-      {dialog?.kind === "remove" && dialogSchool && (
-        <RemoveModal
-          plan={dialog.plan}
-          school={dialogSchool}
-          onClose={() => setDialog(null)}
-          onRemove={async (reason) => {
-            await cancel(dialog.plan.id, reason);
-            setDialog(null);
-            showSaved({
-              message: `Visit to ${dialogSchool.name} removed from the plan`,
-            });
-          }}
-        />
-      )}
+      <VisitDialog
+        dialog={dialog}
+        school={dialogSchool}
+        today={today}
+        onClose={() => setDialog(null)}
+        onDone={(kind) => kind === "reschedule" && setTab("upcoming")}
+      />
     </Page>
   );
 }

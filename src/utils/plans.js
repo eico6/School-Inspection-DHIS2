@@ -43,6 +43,15 @@ export function planState(plan, today = toDateString()) {
   return plan.date < today ? "missed" : "upcoming";
 }
 
+// True for an upcoming visit planned for today whose time has passed. It is
+// not missed yet (the inspector may still be on the way, or inspecting), but
+// the pages mark it. It becomes missed tomorrow (see planState).
+export function isTimePassed(plan, now = new Date()) {
+  if (!plan?.time || plan.date !== toDateString(now)) return false;
+  const current = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return plan.time < current;
+}
+
 // Whole days from today to the plan date (negative = in the past).
 export function daysFromToday(date, today = toDateString()) {
   const a = new Date(today + "T12:00:00").getTime();

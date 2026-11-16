@@ -2,7 +2,7 @@ import React from "react";
 import { IconLaunch16, NoticeBox, Tag } from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/priority";
 import { formatCoordinates, mapUrl } from "../utils/location";
-import { displayDate } from "../utils/plans";
+import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./SchoolVisit.module.css";
 
@@ -17,6 +17,17 @@ export function ReasonTag({ reason }) {
     >
       {reasonLabel(reason)}
     </Tag>
+  );
+}
+
+// Red "Time passed" for a visit planned for today whose time has gone by.
+// Nothing for any other visit.
+export function TimePassedTag({ plan }) {
+  if (!isTimePassed(plan)) return null;
+  return (
+    <span>
+      <Tag negative>Time passed</Tag>
+    </span>
   );
 }
 

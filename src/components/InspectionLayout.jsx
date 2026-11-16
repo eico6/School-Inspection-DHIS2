@@ -196,6 +196,9 @@ export function Actions({ children, back }) {
     </div>
   );
 }
+// columns: [{ key, label, width, align, sortDirection, onSort }]. A column
+// with `onSort` gets the sort button of DataTableColumnHeader;
+// sortDirection is "asc", "desc" or "default" (not sorted by this column).
 export function PreviewTable({ columns, rows, label }) {
   return (
     <div
@@ -217,6 +220,15 @@ export function PreviewTable({ columns, rows, label }) {
                   key={column.key}
                   width={column.width}
                   align={column.align}
+                  {...(column.onSort
+                    ? {
+                        name: column.key,
+                        sortDirection: column.sortDirection ?? "default",
+                        sortIconTitle: "Sort by " + column.label.toLowerCase(),
+                        onSortIconClick: ({ direction }) =>
+                          column.onSort(direction),
+                      }
+                    : {})}
                 >
                   {column.label}
                 </DataTableColumnHeader>

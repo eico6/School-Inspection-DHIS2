@@ -7,18 +7,19 @@ See [SETUP.md](SETUP.md) for startup instructions and [inspection-api-overview.m
 
 ### School visit planner (works against DHIS2)
 
-**Assigned schools (`#/`)** is the landing page. It lists every school in the areas assigned to the logged-in inspector. Each school has one reason to visit, and the list is sorted by that reason:
+**Assigned schools (`#/`)** is the landing page. It lists the schools in Banjul that the School Inspection program is assigned to (only those can be inspected). Each school has one reason to visit, its priority, and by default the list is sorted by it:
 
 | Order | Reason | Which schools | Why it has this place |
 | --- | --- | --- | --- |
 | 1 | Missed visit | A planned visit whose date passed without an inspection | The inspector already promised this visit. Longest overdue first. |
-| 2 | Follow-up due | Inspected in the last 6 months, and that inspection left points to follow up | A follow-up has to take place within 6 months, so these visits have a deadline. Earliest deadline first. |
-| 3 | Never inspected | No inspection on record | Nothing is known about the school. Schools that opened in the last 3 years come first. |
-| 4 | Routine due | Last inspected more than 6 months ago | The follow-up window has closed. Longest wait first. |
-| 5 | Up to date | Inspected in the last 6 months, nothing to follow up | No visit is needed now. |
+| 2 | Visit planned | An upcoming visit is in the inspection plan | The inspector has already decided to go. Soonest visit first. |
+| 3 | Follow-up due | Inspected in the last 6 months, and that inspection left points to follow up | A follow-up has to take place within 6 months, so these visits have a deadline. Earliest deadline first. |
+| 4 | Never inspected | No inspection on record | Nothing is known about the school. Schools that opened in the last 3 years come first. |
+| 5 | Routine due | Last inspected more than 6 months ago | The follow-up window has closed. Longest wait first. |
+| 6 | Up to date | Inspected in the last 6 months, nothing to follow up | No visit is needed now. |
 | last | Closed | Registered as closed in DHIS2 | Should not be visited. |
 
-A point to follow up is a facility the school does not have, a condition rated Inadequate or Needs Improvement, or a recommendation that is not done. The page shows one count per reason; choosing a count filters the list. The inspector can also search by name, choose one area, and show only the schools where inspections can be saved. Each row shows the last inspection, the reason with its detail (for example "2 points to follow up, follow up by 31 Jan 2027"), and the planned visit.
+A point to follow up is a facility the school does not have, a condition rated Inadequate or Needs Improvement, or a recommendation that is not done. The inspector can search by name or code, and sort by school name, priority or last inspection (both ways) with the column headers. Each row shows the school, its priority with the detail (for example "2 points to follow up, follow up by 31 Jan 2027"), the last inspection, the type of inspection to carry out (the planned type, or the suggested one), and the planned or missed visit. A planned visit has the same actions as in the inspection plan: Start inspection (with the planned type), Reschedule and Remove; a missed visit can be rescheduled or removed. Plan visit, next to New inspection, opens the plan form and comes back to this list.
 
 **School (`#/schools/:schoolId`)** lists every inspection of the school, newest first; each one opens as a report with its answers (`#/schools/:schoolId/report?event=…`). From there the inspector can plan a visit or start an inspection.
 

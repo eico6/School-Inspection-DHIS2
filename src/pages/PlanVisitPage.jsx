@@ -147,6 +147,9 @@ function PlanVisitForm({ linkedSchoolId }) {
   // the plan. A link that was opened directly has no page before it.
   const cancel = () =>
     location.key === "default" ? navigate("/plan") : navigate(-1);
+  // Where the saved visit is shown: the school list when the form was opened
+  // from there, otherwise the inspection plan.
+  const returnTo = location.state?.returnTo ?? "/plan";
 
   async function save() {
     setSubmitted(true);
@@ -161,12 +164,16 @@ function PlanVisitForm({ linkedSchoolId }) {
         lastInspectionAt: school.lastIso,
       }),
     );
-    if (saved) navigate("/plan", { state: { added: school.name, date } });
+    if (saved) navigate(returnTo, { state: { added: school.name, date } });
   }
 
   return (
     <Page size="narrow">
-      <BackLink to="/plan">Inspection plan</BackLink>
+      {returnTo === "/" ? (
+        <BackLink />
+      ) : (
+        <BackLink to="/plan">Inspection plan</BackLink>
+      )}
       <Heading
         title="Plan visit"
         subtitle="Choose the school, the date and time, and the type of inspection"

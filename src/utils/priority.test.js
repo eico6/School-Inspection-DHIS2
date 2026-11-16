@@ -2,6 +2,7 @@ import {
   buildPlanner,
   byVisitPriority,
   countReasons,
+  sortSchools,
   isClosed,
   isNewSchool,
   visitNeed,
@@ -144,9 +145,17 @@ describe("the order of the school list", () => {
       (item) => item.name + ":" + item.need.reason,
     );
 
-  it("goes missed, follow-up, never, routine, up to date, closed", () => {
+  it("goes missed, planned, follow-up, never, routine, up to date, closed", () => {
     const plans = [
       { id: "p", schoolId: "Missed", date: "2026-11-06", status: "PLANNED" },
+      {
+        id: "q",
+        schoolId: "Planned",
+        date: "2026-11-20",
+        type: "Routine",
+        lastInspectionAt: "2026-09-15T09:00:00.000",
+        status: "PLANNED",
+      },
     ];
     expect(
       rows(
@@ -159,11 +168,13 @@ describe("the order of the school list", () => {
             points: [point],
           }),
           school("Missed"),
+          inspected("Planned", "2026-09-15T09:00:00.000"),
         ],
         plans,
       ),
     ).toEqual([
       "Missed:missed",
+      "Planned:planned",
       "FollowUp:followUp",
       "Never:never",
       "Routine:routine",
@@ -214,6 +225,47 @@ describe("buildPlanner", () => {
     expect(schools[0].nextVisit.id).toBe("sooner");
   });
 
+  it("puts the soonest planned visit first", () => {
+    const plan = (id, date) => ({
+      id,
+      schoolId: id,
+      date,
+      type: "Routine",
+      status: "PLANNED",
+    });
+    const { schools } = buildPlanner(
+      [school("Later"), school("Sooner")],
+      [plan("Later", "2026-12-01"), plan("Sooner", "2026-11-14")],
+      TODAY,
+    );
+    expect(schools.map((item) => item.name + ":" + item.need.reason)).toEqual(
+      ["Sooner:planned", "Later:planned"],
+    );
+  });
+});
+
+describe("a planned visit", () => {
+  it("is the reason to visit of an up-to-date school", () => {
+    const { schools } = buildPlanner(
+      [inspected("A", "2026-09-15T09:00:00.000")],
+      [
+        {
+          id: "p",
+          schoolId: "A",
+          date: "2026-11-14",
+          type: "Follow-up",
+          lastInspectionAt: "2026-09-15T09:00:00.000",
+          status: "PLANNED",
+        },
+      ],
+      TODAY,
+    );
+    expect(schools[0].need).toMatchObject({
+      reason: "planned",
+      detail: "Follow-up planned",
+    });
+  });
+
   it("stops calling a visit missed once the school is planned again", () => {
     const { schools, plans } = buildPlanner(
       [school("A")],
@@ -223,7 +275,8 @@ describe("buildPlanner", () => {
       ],
       TODAY,
     );
-    expect(schools[0].need.reason).toBe("never");
+    expect(schools[0].need.reason).toBe("planned");
+    expect(schools[0].missedVisit).toBeNull();
     // The old visit is still listed as missed in the inspection plan.
     expect(plans.find((item) => item.id === "old").state).toBe("missed");
   });
@@ -259,12 +312,35 @@ describe("buildPlanner", () => {
     expect(countReasons(schools)).toEqual({
       all: 3,
       missed: 0,
+      planned: 0,
       followUp: 0,
       never: 2,
       routine: 1,
       upToDate: 0,
       closed: 0,
     });
+  });
+
+  it("sorts by school name, last inspection or priority, both ways", () => {
+    const { schools } = buildPlanner(
+      [
+        inspected("Old", "2025-01-01T00:00:00.000"),
+        school("Never"),
+        inspected("Recent", "2026-10-01T00:00:00.000"),
+      ],
+      [],
+      TODAY,
+    );
+    const names = (key, direction) =>
+      sortSchools(schools, { key, direction }).map((item) => item.name);
+    expect(names("school", "asc")).toEqual(["Never", "Old", "Recent"]);
+    expect(names("school", "desc")).toEqual(["Recent", "Old", "Never"]);
+    expect(names("last", "asc")).toEqual(["Never", "Old", "Recent"]);
+    expect(names("last", "desc")).toEqual(["Recent", "Old", "Never"]);
+    expect(names("priority", "asc")).toEqual(schools.map((item) => item.name));
+    expect(names("priority", "desc")).toEqual(
+      schools.map((item) => item.name).reverse(),
+    );
   });
 
   it("sorts with byVisitPriority", () => {

@@ -1,4 +1,5 @@
 import {
+  isTimePassed,
   addDays,
   describeWhen,
   displayWhen,
@@ -49,6 +50,24 @@ describe("dates", () => {
       /^14 Nov 2026 · 09:00$/,
     );
     expect(displayWhen({ date: "2026-11-14", time: "" })).toBe("14 Nov 2026");
+  });
+});
+
+describe("isTimePassed", () => {
+  const now = new Date(2026, 10, 16, 18, 28);
+  const plan = (date, time) => ({ date, time });
+
+  it("is true today once the planned time has passed", () => {
+    expect(isTimePassed(plan("2026-11-16", "18:25"), now)).toBe(true);
+  });
+
+  it("is false before the time, without a time, and on other days", () => {
+    expect(isTimePassed(plan("2026-11-16", "18:30"), now)).toBe(false);
+    expect(isTimePassed(plan("2026-11-16", "18:28"), now)).toBe(false);
+    expect(isTimePassed(plan("2026-11-16", ""), now)).toBe(false);
+    expect(isTimePassed(plan("2026-11-17", "08:00"), now)).toBe(false);
+    // A visit on an earlier day is missed, not "time passed".
+    expect(isTimePassed(plan("2026-11-15", "08:00"), now)).toBe(false);
   });
 });
 
