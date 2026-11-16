@@ -239,7 +239,11 @@ export function InspectionPage() {
                   value={draft.answers[field.id] ?? ""}
                   error={
                     missingIds.has(field.id)
-                      ? answerProblem(field, draft.answers[field.id])
+                      ? answerProblem(
+                          field,
+                          draft.answers[field.id],
+                          draft.answers,
+                        )
                       : ""
                   }
                   onChange={(value) =>

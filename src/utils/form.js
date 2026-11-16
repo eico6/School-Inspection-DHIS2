@@ -2,6 +2,7 @@
 // response into the shape the pages use, and formats answers for display.
 // Answers are stored and sent as DHIS2 values: booleans as "true" / "false",
 // choices as their option code, numbers as text.
+import { NOT_MORE_THAN } from "../constants";
 
 // The two inspection types. The codes are the contract with the Inspection Type
 // option set in DHIS2 (UIDs may change, option codes must not). `label` is the
@@ -105,8 +106,9 @@ const isBlank = (answer) => answer === undefined || answer === "";
 
 // Why an answer is not acceptable ("" = fine). A blank is a problem for any
 // question that must be answered; numbers must be 0 or more (whole numbers
-// where the question counts things like toilets).
-export function answerProblem(field, value) {
+// where the question counts things like toilets), and not more than their
+// limit when they have one (classrooms clean and secure ≤ classrooms).
+export function answerProblem(field, value, answers = {}) {
   if (isBlank(value)) return "Answer this question";
   if (field.kind === "number") {
     const number = Number(value);
@@ -115,6 +117,16 @@ export function answerProblem(field, value) {
     }
     if (field.integer && !Number.isInteger(number)) {
       return "Enter a whole number";
+    }
+    const limit = field.notMoreThan && answers[field.notMoreThan.id];
+    if (!isBlank(limit) && number > Number(limit)) {
+      return (
+        "Can't be more than the " +
+        field.notMoreThan.label.toLowerCase() +
+        " (" +
+        limit +
+        ")"
+      );
     }
   }
   return "";
@@ -136,7 +148,7 @@ export function missingInSection(section, answers) {
     if (isHidden(section, field, answers)) return false;
     const answer = answers[field.id];
     if (isBlank(answer)) return isRequired(section, field, answers);
-    return answerProblem(field, answer) !== "";
+    return answerProblem(field, answer, answers) !== "";
   });
 }
 
@@ -156,7 +168,7 @@ export function doneCount(section, answers) {
   return section.fields.filter((field) => {
     const answer = answers[field.id];
     return (
-      (!isBlank(answer) && !answerProblem(field, answer)) ||
+      (!isBlank(answer) && !answerProblem(field, answer, answers)) ||
       isNotApplicable(section, field, answers)
     );
   }).length;
@@ -209,6 +221,15 @@ export function buildForm(program) {
     .filter((item) => item !== typeItem)
     .map(toField);
   const fieldById = new Map(fields.map((field) => [field.id, field]));
+  // Link each limited question to its limit (see NOT_MORE_THAN). Skipped when
+  // either question is not in the program.
+  for (const [id, limitId] of Object.entries(NOT_MORE_THAN)) {
+    const field = fieldById.get(id);
+    const limit = fieldById.get(limitId);
+    if (field && limit) {
+      field.notMoreThan = { id: limit.id, label: limit.label };
+    }
+  }
   const placed = new Set();
 
   const sections = [...(stage.programStageSections ?? [])]
