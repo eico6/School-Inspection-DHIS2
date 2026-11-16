@@ -303,6 +303,13 @@
   font-weight: 500;
   color: var(--colors-teal900);
 }
+.sectionDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--colors-green800, #1b5e20);
+  font-weight: 500;
+}
 .sectionContent {
   min-width: 0;
   display: flex;

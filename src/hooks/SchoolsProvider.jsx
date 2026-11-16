@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
-import { ME_QUERY, buildSchoolsQuery } from "../queries/schools";
+import { AREA_QUERY, buildSchoolsQuery } from "../queries/schools";
 import { buildSchools } from "../utils/schools";
 import { useInspectionForm } from "./InspectionFormProvider";
 
@@ -33,10 +33,10 @@ function SchoolsLoader({ areas, children }) {
   );
 }
 
-// Step 1: read the assigned areas from /api/me, then hand over to SchoolsLoader.
+// Step 1: read the area the app works in (SCOPE_ID), then hand over to SchoolsLoader.
 export function SchoolsProvider({ children }) {
-  const { loading, error, data, refetch } = useDataQuery(ME_QUERY);
-  const areas = data?.me?.organisationUnits;
+  const { loading, error, data, refetch } = useDataQuery(AREA_QUERY);
+  const areas = useMemo(() => (data?.area ? [data.area] : null), [data]);
   if (areas) return <SchoolsLoader areas={areas}>{children}</SchoolsLoader>;
   return (
     <SchoolsContext.Provider value={{ ...empty, loading, error, refetch }}>

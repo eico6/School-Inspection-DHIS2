@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   CircularLoader,
+  IconCheckmark16,
   InputField,
   NoticeBox,
   Radio,
@@ -163,9 +164,17 @@ export function InspectionPage() {
               <span>
                 {itemIndex + 1}. {item.label}
               </span>
-              <span className={classes.muted}>
-                {doneCount(item, draft.answers)} of {item.fields.length}
-              </span>
+              {/* "Done" only once the section is complete and the inspector has moved on */}
+              {itemIndex !== index &&
+              doneCount(item, draft.answers) === item.fields.length ? (
+                <span className={classes.sectionDone}>
+                  <IconCheckmark16 /> Done
+                </span>
+              ) : (
+                <span className={classes.muted}>
+                  {doneCount(item, draft.answers)} of {item.fields.length}
+                </span>
+              )}
             </button>
           ))}
         </nav>

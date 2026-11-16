@@ -1,18 +1,20 @@
-import { PROGRAM_ID } from "../constants";
+import { PROGRAM_ID, SCOPE_ID } from "../constants";
 import { SCHOOL_LEVEL } from "../utils/inspection";
 
-// The areas (usually districts) assigned to the logged-in user.
-export const ME_QUERY = {
-  me: {
-    resource: "me",
-    params: { fields: "organisationUnits[id,displayName]" },
+// The area the app works in (SCOPE_ID). DHIS2 still decides whether the
+// logged-in user may see it, so a user without access gets an error here.
+export const AREA_QUERY = {
+  area: {
+    resource: "organisationUnits",
+    id: SCOPE_ID,
+    params: { fields: "id,displayName" },
   },
 };
 
 // For every assigned area: its schools, and all inspection events below it
 // (newest first). Keys are schools0/events0, schools1/events1, ...
-// An assigned area can be a district, region or the whole country, so schools
-// are found by level, not by "children".
+// The area can be a district, region or the whole country, so schools are
+// found by level, not by "children".
 export function buildSchoolsQuery(areas) {
   const query = {};
   areas.forEach((area, index) => {
