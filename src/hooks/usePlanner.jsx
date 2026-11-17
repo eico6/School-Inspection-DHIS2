@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useSchools } from "./SchoolsProvider";
 import { usePlans } from "./PlansProvider";
-import { buildPlanner } from "../utils/priority";
+import { buildPlanner } from "../utils/visitPlanning";
 import { toDateString } from "../utils/plans";
 
 export function usePlanner() {

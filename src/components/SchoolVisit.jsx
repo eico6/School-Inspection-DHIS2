@@ -1,6 +1,6 @@
 import React from "react";
 import { NoticeBox, Tag } from "@dhis2/ui";
-import { isClosed, reasonLabel } from "../utils/priority";
+import { isClosed, reasonLabel } from "../utils/visitPlanning";
 import { formatCoordinates } from "../utils/location";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";

@@ -145,6 +145,23 @@
 .compactTable {
   min-width: 640px;
 }
+.priorityBadge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 3px;
+}
+.priorityBadge[data-priority="High"] {
+  background: #fce8e6;
+  color: #8c2520;
+}
+.priorityBadge[data-priority="Medium"] {
+  background: #fff1d6;
+  color: #744600;
+}
+.priorityBadge[data-priority="Low"] {
+  background: #e4f4e9;
+  color: #205b38;
+}
 .cellStack {
   display: flex;
   flex-direction: column;

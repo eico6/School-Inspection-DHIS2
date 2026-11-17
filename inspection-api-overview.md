@@ -351,7 +351,7 @@ Not built yet: drafts that survive a reload, loading every school's history in a
 
 ## Form fields
 
-Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2; this table is for reference, and the IDs in it are not in the code.
+Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2. Assigned schools priority uses the data element IDs for the answers it checks.
 
 | Section | Question | Data element ID | Input |
 | --- | --- | --- | --- |
