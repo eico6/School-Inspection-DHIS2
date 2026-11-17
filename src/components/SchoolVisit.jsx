@@ -18,8 +18,8 @@ export function ReasonTag({ reason }) {
   );
 }
 
-export function RowActions({ children }) {
-  return <div className={styles.rowActions}>{children}</div>;
+export function RowActions({ children, className = "" }) {
+  return <div className={`${styles.rowActions} ${className}`}>{children}</div>;
 }
 
 export function TimePassedTag({ plan }) {
