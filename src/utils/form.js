@@ -221,13 +221,14 @@ export function buildForm(program) {
     .filter((item) => item !== typeItem)
     .map(toField);
   const fieldById = new Map(fields.map((field) => [field.id, field]));
-  // Link each limited question to its limit (see NOT_MORE_THAN). Skipped when
-  // either question is not in the program.
+  // Link each limited question to its limit and ask it only when the limit
+  // is above zero. Both questions must be in the program.
   for (const [id, limitId] of Object.entries(NOT_MORE_THAN)) {
     const field = fieldById.get(id);
     const limit = fieldById.get(limitId);
     if (field && limit) {
       field.notMoreThan = { id: limit.id, label: limit.label };
+      field.dependsOn = limit.id;
     }
   }
   const placed = new Set();
