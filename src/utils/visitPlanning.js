@@ -1,6 +1,4 @@
-// Which schools to visit first, and why. Every school gets exactly one reason.
-// The reasons are listed in order of priority: the list of schools is sorted
-// in this order, and the planner shows one count per reason.
+import { bySchoolPriority } from "./schoolPriority";
 import { followUpDeadline } from "./inspection";
 import {
   addDays,
@@ -197,21 +195,19 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
   return { schools: rows.sort(byVisitPriority), plans };
 }
 
-// The school list sorted by one column. schools = in order of visit priority
-// (see buildPlanner). sort = { key: "priority" | "school" | "last",
-// direction: "asc" | "desc" }.
+// Sort the Assigned schools table by inspection priority, name, or date.
 // "last" ascending puts the longest wait first: never inspected, then the
 // oldest inspection. Schools that are equal stay A to Z.
 const byName = (a, b) => a.name.localeCompare(b.name);
 const COMPARE = {
-  priority: byVisitPriority,
+  priority: bySchoolPriority,
   school: byName,
   last: (a, b) =>
     (a.lastIso ?? "").localeCompare(b.lastIso ?? "") || byName(a, b),
 };
 
 export function sortSchools(schools, { key, direction }) {
-  const compare = COMPARE[key] ?? byVisitPriority;
+  const compare = COMPARE[key] ?? bySchoolPriority;
   const sign = direction === "desc" ? -1 : 1;
   return [...schools].sort((a, b) => sign * compare(a, b));
 }

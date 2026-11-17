@@ -197,7 +197,7 @@ export function Actions({ children, back }) {
 // columns: [{ key, label, width, align, sortDirection, onSort }]. A column
 // with `onSort` gets the sort button of DataTableColumnHeader;
 // sortDirection is "asc", "desc" or "default" (not sorted by this column).
-export function PreviewTable({ columns, rows, label }) {
+export function PreviewTable({ columns, rows, label, tableClassName }) {
   return (
     <div
       className={classes.tableWrap}
@@ -207,7 +207,8 @@ export function PreviewTable({ columns, rows, label }) {
     >
       <div
         className={
-          columns.length > 3 ? classes.wideTable : classes.compactTable
+          tableClassName ??
+          (columns.length > 3 ? classes.wideTable : classes.compactTable)
         }
       >
         <DataTable aria-label={label}>

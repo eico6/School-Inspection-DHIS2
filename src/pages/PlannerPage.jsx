@@ -23,16 +23,12 @@ import {
   TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
-import {
-  RowActions,
-  TimePassedTag,
-  VisitReason,
-} from "../components/SchoolVisit";
+import { RowActions } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import { displayDate, explainProblem } from "../utils/plans";
-import { REASONS, countReasons, sortSchools } from "../utils/priority";
+import { REASONS, countReasons, sortSchools } from "../utils/visitPlanning";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
@@ -61,16 +57,7 @@ function useLastUsed(name) {
 
 function VisitType({ school }) {
   const type = school.nextVisit?.type ?? school.suggested;
-  return (
-    <div className={classes.cellStack}>
-      <span>
-        <TypeTag type={type} />
-      </span>
-      <span className={classes.muted}>
-        {school.nextVisit ? "Planned" : "Suggested"}
-      </span>
-    </div>
-  );
+  return <TypeTag type={type} />;
 }
 
 export function PlannerPage() {
@@ -130,7 +117,7 @@ export function PlannerPage() {
     {
       key: "priority",
       label: "Priority",
-      width: "240px",
+      width: "100px",
       ...sortable("priority"),
     },
     {
@@ -139,8 +126,8 @@ export function PlannerPage() {
       width: "150px",
       ...sortable("last"),
     },
-    { key: "type", label: "Type", width: "110px" },
-    { key: "action", label: "Action", width: "390px", align: "right" },
+    { key: "type", label: "Suggested", width: "110px" },
+    { key: "action", label: "Action", align: "right" },
   ];
 
   function startInspection(school) {
@@ -153,7 +140,7 @@ export function PlannerPage() {
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     return (
-      <RowActions>
+      <RowActions className={classes.assignedSchoolActions}>
         {!school.missedVisit && (
           <Button
             small
@@ -318,6 +305,7 @@ export function PlannerPage() {
             <>
               <PreviewTable
                 label="Assigned schools"
+                tableClassName={classes.assignedSchoolsTable}
                 columns={columns}
                 rows={visible.map((school) => ({
                   id: school.id,
@@ -328,18 +316,16 @@ export function PlannerPage() {
                     </div>
                   ),
                   priority: (
-                    <VisitReason need={school.need}>
-                      {school.nextVisit && (
-                        <TimePassedTag plan={school.nextVisit} />
-                      )}
-                    </VisitReason>
+                    <span className={classes.priorityBadge} data-priority={school.priority}>
+                      {school.priority}
+                    </span>
                   ),
                   last: school.date ? (
                     <div className={classes.cellStack}>
                       {school.date}
-                      <span className={classes.muted}>
-                        {[school.ago, school.type].filter(Boolean).join(" · ")}
-                      </span>
+                      {school.type && (
+                        <span className={classes.muted}>{school.type}</span>
+                      )}
                     </div>
                   ) : (
                     <span className={classes.muted}>Never</span>

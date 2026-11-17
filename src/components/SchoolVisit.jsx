@@ -1,6 +1,6 @@
 import React from "react";
 import { NoticeBox, Tag } from "@dhis2/ui";
-import { isClosed, reasonLabel } from "../utils/priority";
+import { isClosed, reasonLabel } from "../utils/visitPlanning";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./SchoolVisit.module.css";
@@ -17,8 +17,8 @@ export function ReasonTag({ reason }) {
   );
 }
 
-export function RowActions({ children }) {
-  return <div className={styles.rowActions}>{children}</div>;
+export function RowActions({ children, className = "" }) {
+  return <div className={`${styles.rowActions} ${className}`}>{children}</div>;
 }
 
 export function TimePassedTag({ plan }) {

@@ -351,7 +351,7 @@ Not built yet: drafts that survive a reload, loading every school's history in a
 
 ## Form fields
 
-Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2; this table is for reference, and the IDs in it are not in the code.
+Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2. Assigned schools priority uses the data element IDs for the answers it checks.
 
 | Section | Question | Data element ID | Input |
 | --- | --- | --- | --- |
@@ -375,6 +375,14 @@ Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstandin
 | Resources | Playground condition | `JzZfwXtdL6G` | Rating 1–4 |
 
 The sections are the ones in DHIS2 and their names can change there without any change in the app.
+
+## School priority
+
+| Priority | When a school gets it |
+|---|---|
+| **High** | The school has never been inspected, its last inspection was **more than 365 days ago**, or that inspection recorded a problem with **handwashing, toilets, or clean water**. |
+| **Medium** | No High rule applies, and the last inspection was **184–365 days ago** or recorded a problem with **anti-bullying policy, electricity, classroom cleanliness and security, or the computer lab**. |
+| **Low** | Neither High nor Medium applies. |
 
 ## In the app
 

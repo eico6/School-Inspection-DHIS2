@@ -10,6 +10,7 @@ import {
 } from "./inspection";
 import { pointsToFollowUp } from "./form";
 import { coordinatesOf } from "./location";
+import { schoolPriority } from "./schoolPriority";
 
 export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
 
@@ -62,6 +63,7 @@ export function buildSchools(areas, data, form) {
         opened: opened === UNKNOWN_OPENING ? null : opened,
         closed: dayOf(unit.closedDate),
         canInspect: Boolean(assigned),
+        priority: schoolPriority(latest),
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
