@@ -123,9 +123,8 @@ export function InspectionPage() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const [triedToGoOn, setShowErrors] = useState(false);
-  // Problems are shown once the inspector tried to go on, or when another page
-  // (the steps bar, the review page) sent them here to finish this section.
   const showErrors = triedToGoOn || Boolean(location.state?.showErrors);
+
   if (!school) return <MissingSchool />;
   if (loading) {
     return (
@@ -159,9 +158,7 @@ export function InspectionPage() {
     setParams({ section: sections[next].id });
     document.getElementById("form-section")?.scrollIntoView({ block: "start" });
   };
-  // Moving forward needs every section before the target to be complete. The
-  // inspector is sent to the first one that is not, with its problems shown.
-  // Going back is always allowed.
+  
   const goTo = (target) => {
     const blocked =
       target > index
@@ -177,8 +174,7 @@ export function InspectionPage() {
         ? selectSection(target)
         : navigate(base + "/inspect/recommendations");
     }
-    // The section's notice box says what is missing (no alert bar: DHIS2
-    // keeps critical alerts for broken functionality).
+
     setShowErrors(true);
     if (blocked !== index) return selectSection(blocked);
     document.getElementById("form-section")?.scrollIntoView({ block: "start" });
@@ -223,8 +219,6 @@ export function InspectionPage() {
         </nav>
         <div className={classes.sectionContent} id="form-section">
           {missingIds.size > 0 && (
-            // Critical (error) notice: the inspector cannot go on until this
-            // is fixed. It stays until every question here is in order.
             <NoticeBox
               error
               title={

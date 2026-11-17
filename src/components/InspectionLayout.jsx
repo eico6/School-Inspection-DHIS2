@@ -153,8 +153,6 @@ export function Steps({ school, type, active }) {
                 if (!school && index > 0) event.preventDefault();
                 if (school && locked(step)) {
                   event.preventDefault();
-                  // The form section shows what is missing in a notice box.
-                  // Not loaded yet: the step stays locked until it is.
                   if (gate.firstIncomplete) {
                     navigate(gate.formPath(gate.firstIncomplete), {
                       state: { showErrors: true },

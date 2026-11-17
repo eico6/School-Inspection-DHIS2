@@ -16,8 +16,6 @@ import { useSaving } from "../hooks/useSaving";
 import { displayDate, explainProblem } from "../utils/plans";
 import classes from "../App.module.css";
 
-// The dialogs to change a planned visit, shared by the school list and the
-// inspection plan.
 
 function NotSaved({ problem }) {
   if (!problem) return null;
@@ -28,8 +26,7 @@ function NotSaved({ problem }) {
   );
 }
 
-// onSave and onRemove return a promise: the dialog stays open, with the reason,
-// when DHIS2 could not save the change.
+
 function RescheduleModal({ plan, school, today, onSave, onClose }) {
   const [date, setDate] = useState(plan.date < today ? today : plan.date);
   const [time, setTime] = useState(plan.time ?? "");
@@ -122,8 +119,6 @@ function RemoveModal({ plan, school, onRemove, onClose }) {
   );
 }
 
-// dialog = { kind: "reschedule" | "remove", plan } or null. Saves the change,
-// confirms it, and closes. onDone(kind) runs after a saved change.
 export function VisitDialog({ dialog, school, today, onClose, onDone }) {
   const { reschedule, cancel } = usePlans();
   const { show: showSaved } = useAlert(({ message }) => message, {

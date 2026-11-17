@@ -1,11 +1,8 @@
 import { getDb, EVENT_IDS } from "./db";
 
-// Every inspection needs its own UID before it is sent. They come from DHIS2
-// (/api/system/id) and are kept here, so an inspection finished without a
-// connection still gets one. The same UID on a retry means a retry can never
-// create a second inspection.
-const TARGET = 10; // keep about this many
-const LOW = 3; // top up when fewer are left
+// 
+const TARGET = 10;
+const LOW = 3;
 
 async function fetchIds(engine, limit) {
   const data = await engine.query({
@@ -14,7 +11,6 @@ async function fetchIds(engine, limit) {
   return data.ids.codes;
 }
 
-// Top up the stock. Needs a connection; call it when the app is online.
 export async function refillEventIds(engine) {
   const db = await getDb();
   const missing = TARGET - (await db.count(EVENT_IDS));
@@ -25,8 +21,6 @@ export async function refillEventIds(engine) {
   await tx.done;
 }
 
-// One UID for a new inspection: from the stock, or straight from DHIS2 when
-// the stock is empty. Throws a plain Error when there is none and no connection.
 export async function takeEventId(engine) {
   const db = await getDb();
   const tx = db.transaction(EVENT_IDS, "readwrite");
@@ -36,7 +30,7 @@ export async function takeEventId(engine) {
     await cursor.delete();
     await tx.done;
     if ((await db.count(EVENT_IDS)) < LOW) {
-      refillEventIds(engine).catch(() => {}); // later, when there is a connection
+      refillEventIds(engine).catch(() => {});
     }
     return id;
   }

@@ -38,14 +38,10 @@ import classes from "../App.module.css";
 const PAGE_SIZE = 10;
 const BY_PRIORITY = { key: "priority", direction: "asc" };
 
-// The reasons the list can be filtered by, in priority order (REASONS). Up to
-// date and closed schools need no visit, so they are only under All schools.
 const SHOW = REASONS.filter(
   (reason) => reason.id !== "upToDate" && reason.id !== "closed",
 );
 
-// The search, sort and page the inspector last chose, kept while the app is
-// open, so that coming back from a school does not reset the list.
 const lastUsed = {
   search: "",
   area: "all",
@@ -63,8 +59,6 @@ function useLastUsed(name) {
   return [value, change];
 }
 
-// The type of inspection to carry out: the planned one, or the suggested one
-// when no visit is planned.
 function VisitType({ school }) {
   const type = school.nextVisit?.type ?? school.suggested;
   return (
@@ -82,8 +76,6 @@ function VisitType({ school }) {
 export function PlannerPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Set by the Plan visit form when it was opened from this page. Kept for this
-  // visit to the page only, so "Visit planned" does not come back on reload.
   const [added] = useState(location.state);
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true });
@@ -96,9 +88,8 @@ export function PlannerPage() {
   const [show, setShow] = useLastUsed("show");
   const [sort, setSort] = useLastUsed("sort");
   const [page, setPage] = useLastUsed("page");
-  const [dialog, setDialog] = useState(null); // { kind, plan }
+  const [dialog, setDialog] = useState(null);
 
-  // Any change to the search or the order starts again at the first page.
   const restart = (change) => (value) => {
     change(value);
     setPage(1);
@@ -126,7 +117,6 @@ export function PlannerPage() {
   const dialogSchool =
     dialog && schools.find((school) => school.id === dialog.plan.schoolId);
 
-  // Sorting by a column; back to visit priority when the column is reset.
   const sortable = (key) => ({
     sortDirection: sort.key === key ? sort.direction : "default",
     onSort: (direction) =>
@@ -154,14 +144,12 @@ export function PlannerPage() {
   ];
 
   function startInspection(school) {
-    // A planned visit starts with the type that was planned.
     if (school.nextVisit) {
       preview.updateDraft(school, { type: school.nextVisit.type });
     }
     navigate("/schools/" + school.id + "/inspect");
   }
 
-  // The same actions as in the inspection plan for a planned or missed visit.
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     return (

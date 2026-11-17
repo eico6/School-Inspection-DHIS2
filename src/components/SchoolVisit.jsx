@@ -6,8 +6,6 @@ import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./SchoolVisit.module.css";
 
-// Small pieces shared by the pages of the visit planner.
-
 export function ReasonTag({ reason }) {
   return (
     <Tag
@@ -20,13 +18,10 @@ export function ReasonTag({ reason }) {
   );
 }
 
-// The buttons of a table row (Start inspection, Reschedule, Remove).
 export function RowActions({ children }) {
   return <div className={styles.rowActions}>{children}</div>;
 }
 
-// Red "Time passed" for a visit planned for today whose time has gone by.
-// Nothing for any other visit.
 export function TimePassedTag({ plan }) {
   if (!isTimePassed(plan)) return null;
   return (
@@ -36,8 +31,6 @@ export function TimePassedTag({ plan }) {
   );
 }
 
-// Why a school should (or need not) be visited. need = see visitNeed().
-// children: shown below, such as the Time passed tag of a planned visit.
 export function VisitReason({ need, children }) {
   return (
     <div className={classes.cellStack}>
@@ -51,8 +44,7 @@ export function VisitReason({ need, children }) {
   );
 }
 
-// "Banjul, Region 1", with the map position when showCoordinates is set.
-// Many schools have no map position.
+
 export function SchoolLocation({ school, showCoordinates = false }) {
   const { coordinates } = school;
   return (
@@ -69,7 +61,6 @@ export function SchoolLocation({ school, showCoordinates = false }) {
   );
 }
 
-// What an inspector should know before planning a visit to this school.
 export function SchoolWarnings({ school }) {
   return (
     <>

@@ -7,18 +7,12 @@ import { sendItem } from "../offline/sync";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useErrorAlert } from "./useErrorAlert";
 
-// submit(school, draft) first saves the finished inspection on this device (the
-// outbox), then sends it. It resolves to
-//   { status: "sent" }    DHIS2 accepted it
-//   { status: "queued" }  no connection: saved here, sent automatically later
-//   null                  DHIS2 refused it or it could not be saved; the
-//                         messages are in `errors` and the caller keeps the draft
+
 export function useSubmitInspection() {
   const engine = useDataEngine();
   const { form } = useInspectionForm();
   const [errors, setErrors] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  // DHIS2 alert bars. The text is passed to show() so it can name the school.
   const { show: showSaved } = useAlert(({ message }) => message, {
     success: true,
     duration: 6000,
@@ -43,7 +37,6 @@ export function useSubmitInspection() {
     try {
       const eventId = await takeEventId(engine);
       const event = buildEvent(form, school, draft, eventId);
-      // Saved on this device first: from here on the inspection cannot be lost.
       const queued = await addToOutbox({
         event,
         school,

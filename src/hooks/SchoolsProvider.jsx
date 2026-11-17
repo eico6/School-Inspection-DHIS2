@@ -44,7 +44,6 @@ function SchoolsLoader({ areas, children }) {
   );
 }
 
-// Step 1: read the area the app works in (SCOPE_ID), then hand over to SchoolsLoader.
 export function SchoolsProvider({ children }) {
   const { loading, error, data, refetch } = useSnapshotQuery("area", AREA_QUERY);
   const areas = useMemo(() => (data?.area ? [data.area] : null), [data]);

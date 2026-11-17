@@ -1,7 +1,5 @@
 import { PROGRAM_ID } from "../constants";
 
-// All inspections of one school, newest first, with the notes that carry the
-// inspection type and the recommendations.
 export const HISTORY_QUERY = {
   events: {
     resource: "tracker/events",

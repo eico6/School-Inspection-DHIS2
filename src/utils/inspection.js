@@ -1,13 +1,10 @@
-// Shared helpers for inspection data. UIDs and rules live here only.
 import { PROGRAM_ID } from "../constants";
 import { typeOptions } from "./form";
 import { addDays, toDateString } from "./plans";
 
-// School Inspection event program (see CLAUDE.md). The stage and the
-// Inspection Type data element are read from DHIS2, see utils/form.js.
+
 export { PROGRAM_ID };
 
-// Look-ups both ways: label ("Routine") → code, and code → label.
 export const TYPE_CODES = Object.fromEntries(
   typeOptions.map((option) => [option.label, option.code]),
 );
@@ -15,10 +12,8 @@ const TYPE_LABELS = Object.fromEntries(
   typeOptions.map((option) => [option.code, option.label]),
 );
 
-// Schools are org unit level 4 (1 National, 2 Region, 3 District, 4 School).
 export const SCHOOL_LEVEL = 4;
 
-// A school inspected within the last six months gets a follow-up suggested.
 export const FOLLOW_UP_WINDOW_DAYS = 183;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +28,6 @@ export const formatDate = (iso) =>
     year: "numeric",
   });
 
-// "6 weeks ago", "2 months ago", "1.5 years ago" (wording from the Figma).
 export const formatAgo = (days) => {
   if (days < 1) return "today";
   if (days < 7) return days === 1 ? "yesterday" : `${days} days ago`;
@@ -46,26 +40,18 @@ export const formatAgo = (days) => {
   return years === 1 ? "1 year ago" : `${years} years ago`;
 };
 
-// Last day ("YYYY-MM-DD") a follow-up of the inspection on `iso` can take place.
 export const followUpDeadline = (iso) =>
   addDays(FOLLOW_UP_WINDOW_DAYS, new Date(iso.slice(0, 10) + "T12:00:00"));
 
-// iso = date of the latest inspection, or undefined if never inspected.
-// on = the day of the next visit ("YYYY-MM-DD"), today unless a visit is planned.
 export const suggestNextType = (iso, on = toDateString()) =>
   iso && on <= followUpDeadline(iso) ? "Follow-up" : "Routine";
 
-// DHIS2 sends booleans as the strings "true" and "false".
 export const formatValue = (value) => {
   if (value === "true") return "Yes";
   if (value === "false") return "No";
   return value;
 };
 
-// "Routine" | "Follow-up" | null, from the Inspection Type data value.
-// null = the event has no type, so the recorded type is unknown (the DHIS2
-// status is not an inspection type), or the form is not loaded yet.
-// typeElementId comes from the loaded form (useInspectionForm).
 export const inspectionTypeOf = (event, typeElementId) => {
   const code = event.dataValues?.find(
     (item) => item.dataElement === typeElementId
@@ -73,15 +59,12 @@ export const inspectionTypeOf = (event, typeElementId) => {
   return TYPE_LABELS[code] ?? null;
 };
 
-// --- Notes: recommendations are stored in event notes (see inspection-api-overview.md)
 
 const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
 
-// A recommendation is open until a follow-up marks it as done.
 export const isOpenRecommendation = (recommendation) =>
   recommendation.status !== "DONE";
 
-// One entry per recommendation id; the newest note (storedAt) gives the status.
 export function parseRecommendations(notes = []) {
   const byId = new Map();
   for (const note of notes) {
@@ -146,14 +129,11 @@ export function inspectorName(event) {
   );
 }
 
-// The answers of one inspection: { [dataElementId]: value }. Values are
-// strings, as DHIS2 stores them ("true", "3", "20").
 export const valuesOf = (event) =>
   Object.fromEntries(
     (event.dataValues ?? []).map((item) => [item.dataElement, item.value]),
   );
 
-// One row of a school's inspection history (the "school log").
 export function toHistoryEntry(event, typeElementId) {
   const notes = event.notes ?? [];
   const recommendations = parseRecommendations(notes);
@@ -168,7 +148,6 @@ export function toHistoryEntry(event, typeElementId) {
     type: inspectionTypeOf(event, typeElementId),
     inspector: inspectorName(event),
     recommendations,
-    // Answers of that visit: { [dataElementId]: value }
     values: valuesOf(event),
     searchText: [...comments, ...recommendations.map((rec) => rec.text)]
       .join(" ")
@@ -176,16 +155,6 @@ export function toHistoryEntry(event, typeElementId) {
   };
 }
 
-// --- Saving a new inspection (POST /api/tracker, see inspection-api-overview.md)
-
-// Body for one new inspection. Routine and follow-up inspections use the same
-// shape; only the Inspection Type value differs.
-//   eventId: the UID of this inspection (offline/eventIds.js)
-//   form:   the loaded form (useInspectionForm): { stageId, typeElementId }
-//   school: { id }
-//   draft:  { type: "Routine" | "Follow-up", date: "YYYY-MM-DD",
-//             answers: { [dataElementId]: value }, recommendations: [{ id, text }] }
-// Blank answers are left out, never sent as 0 or false.
 export function buildEvent(form, school, draft, eventId) {
   const typeCode = TYPE_CODES[draft.type];
   if (!typeCode) throw new Error("Choose the inspection type first.");

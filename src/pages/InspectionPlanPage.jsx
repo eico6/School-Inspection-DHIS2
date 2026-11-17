@@ -76,7 +76,6 @@ export function InspectionPlanPage() {
   ];
 
   function startInspection(plan) {
-    // The inspection starts with the type that was planned.
     preview.updateDraft(schoolById.get(plan.schoolId), { type: plan.type });
     navigate("/schools/" + plan.schoolId + "/inspect");
   }

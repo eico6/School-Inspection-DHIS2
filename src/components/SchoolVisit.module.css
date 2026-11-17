@@ -6,8 +6,6 @@
 }
 
 
-/* The buttons of a table row, always on one line, each label unbroken. The
-   Action column is wide enough for Start inspection, Reschedule and Remove. */
 .rowActions {
   display: flex;
   justify-content: flex-end;

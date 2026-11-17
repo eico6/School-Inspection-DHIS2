@@ -5,14 +5,13 @@ import { eventsOf } from "../utils/schools";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
-// Inspection history of one school, newest first.
 export function useSchoolHistory(schoolId) {
   const { loading, error, data, refetch, savedAt } = useSnapshotQuery(
     "history:" + schoolId,
     HISTORY_QUERY,
     {
       variables: { schoolId },
-      lazy: !schoolId, // no school (yet): do not query
+      lazy: !schoolId,
     },
   );
   const typeElementId = useInspectionForm().form?.typeElementId;

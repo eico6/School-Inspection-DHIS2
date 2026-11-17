@@ -41,8 +41,6 @@ export function SchoolPage() {
   return <SchoolLog school={school} />;
 }
 
-// The school log: every inspection of one school, newest first. Separate
-// component so the history is only requested once the school is known.
 function SchoolLog({ school }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");

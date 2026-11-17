@@ -34,9 +34,6 @@ import classes from "../App.module.css";
 const TYPES = typeOptions.map((option) => option.label);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// What to tell the inspector about the type of a visit to `school` on `date`.
-// A follow-up has to take place within six months of the last inspection, so
-// the suggestion depends on the planned date, not on today.
 function typeAdvice(school, date, type) {
   if (!school) {
     return {
@@ -103,7 +100,6 @@ export function PlanVisitPage() {
     );
   }
   // ?school=<id> fills in the school, for "Plan visit" on a school. The key
-  // starts a fresh form when a link names another school.
   const schoolId = params.get("school") ?? "";
   return <PlanVisitForm key={schoolId} linkedSchoolId={schoolId} />;
 }
@@ -138,17 +134,12 @@ function PlanVisitForm({ linkedSchoolId }) {
   };
   const invalid = Boolean(errors.school || errors.date);
 
-  // A second visit to the same school is allowed, but worth a warning.
   const existing = plans.find(
     (plan) => plan.schoolId === schoolId && plan.state === "upcoming",
   );
 
-  // Back to the page the inspector came from: the school list, a school or
-  // the plan. A link that was opened directly has no page before it.
   const cancel = () =>
     location.key === "default" ? navigate("/plan") : navigate(-1);
-  // Where the saved visit is shown: the school list when the form was opened
-  // from there, otherwise the inspection plan.
   const returnTo = location.state?.returnTo ?? "/plan";
 
   async function save() {

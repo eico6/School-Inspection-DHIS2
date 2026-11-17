@@ -50,7 +50,6 @@ function AnswerSections({ school, draft, report = false }) {
   const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
   const { entries } = useSchoolHistory(school.id);
-  // The report shows the chosen visit (?event=), the review compares with the latest.
   const entry =
     (report && entries.find((item) => item.id === params.get("event"))) ||
     entries[0];
@@ -138,13 +137,11 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
-  const [confirming, setConfirming] = useState(false); // "Are you sure?" open
+  const [confirming, setConfirming] = useState(false);
   const navigate = useNavigate();
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
-  // No inspection in progress (submitted, or the page was reloaded).
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
-  // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
     return (
       <Navigate
@@ -158,11 +155,8 @@ export function ReviewPage() {
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
 
-  // The first click only asks. Nothing is sent until the inspector confirms.
   function askToSubmit() {
     if (missing.length > 0) {
-      // Nothing is sent until every mandatory question is answered. The form
-      // section shows what is missing in a notice box.
       navigate(gate.formPath(missing[0].section), {
         state: { showErrors: true },
       });
@@ -174,10 +168,7 @@ export function ReviewPage() {
   async function handleSubmit() {
     const result = await submit(school, draft);
     setConfirming(false);
-    if (!result) return; // keep the draft and show the errors
-    // The draft is not cleared here: while this page is still on screen an
-    // empty draft would send the inspector away. The confirmation page clears
-    // it once it is showing.
+    if (!result) return;
     navigate(base + "/confirmation-preview", {
       state: { submitted: draft, queued: result.status === "queued" },
     });
@@ -355,12 +346,10 @@ export function ConfirmationPage() {
   const { clearDraft } = usePreview();
   const navigate = useNavigate();
   const submittedDraft = useLocation().state?.submitted;
-  const queued = Boolean(useLocation().state?.queued); // saved here, not sent yet
-  // A real submit: the inspection is sent, so the unfinished draft is done.
+  const queued = Boolean(useLocation().state?.queued); 
   useEffect(() => {
     if (submittedDraft && school) clearDraft(school.id);
-  }, [submittedDraft, school?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // After a real submit the draft is cleared, so the page shows what was sent.
+  }, [submittedDraft, school?.id]);
   const draft = submittedDraft ?? currentDraft;
   if (!school) return <MissingSchool />;
   return (

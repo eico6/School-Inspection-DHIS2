@@ -3,8 +3,6 @@ import { FORM_QUERY } from "../queries/form";
 import { buildForm } from "../utils/form";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
-// form is null until it has loaded, or when the program is not set up (then
-// `error` says why). The planner works without it; the form pages need it.
 const InspectionFormContext = createContext({
   form: null,
   loading: true,

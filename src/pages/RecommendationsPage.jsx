@@ -170,9 +170,7 @@ export function RecommendationsPage() {
   const [text, setText] = useState("");
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
-  // No inspection in progress (submitted, or the page was reloaded).
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
-  // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
     return (
       <Navigate

@@ -1,6 +1,3 @@
-// Which schools to visit first, and why. Every school gets exactly one reason.
-// The reasons are listed in order of priority: the list of schools is sorted
-// in this order, and the planner shows one count per reason.
 import { followUpDeadline } from "./inspection";
 import {
   addDays,
@@ -12,8 +9,6 @@ import {
   visitsBySchool,
 } from "./plans";
 
-// `help` says which schools have this reason, `sorted` how they are ordered
-// among themselves (see `order` in visitNeed).
 export const REASONS = [
   {
     id: "missed",

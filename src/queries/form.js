@@ -1,7 +1,5 @@
 import { PROGRAM_ID } from "../constants";
 
-// The questionnaire, read from DHIS2: stage, sections, questions and the answer
-// options of each question. Turned into the form by utils/form.js.
 export const FORM_QUERY = {
   program: {
     resource: "programs",
