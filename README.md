@@ -66,7 +66,7 @@ React 18 on the DHIS2 App Platform, `@dhis2/ui`, CSS Modules, React Router with 
 - **A follow-up is only due when there is something to follow up.** A school that was inspected recently and had no missing facility, no low rating and no open recommendation is Up to date.
 - **A new school** opened less than 3 years ago. DHIS2 stores 1 Jan 1970 when the opening date is unknown; that is read as unknown.
 - **Parameters we do not use**, because the database has no data for them: examination results, requests from schools, and how accessible a school is at different times of the year. The note of a planned visit is the place for such reasons ("Head teacher asked for a visit"). The school census is not used for the order either: only 12 of the 537 schools in Banjul and Kanifing have learner and teacher numbers.
-- **Location** is the district and region of the school, plus its map position (coordinates) on the Plan visit page when DHIS2 has one. 17 of the 35 schools in Banjul have one, and no school has an address.
+- **Location** is the district and region of the school. DHIS2 also has a map position (coordinates) for some schools (17 of the 35 in Banjul); the app reads it but does not show it. No school has an address.
 - **The plan is personal.** Each inspector has their own plan, and the time of a visit is optional.
 
 ## Missing or not working
@@ -74,5 +74,5 @@ React 18 on the DHIS2 App Platform, `@dhis2/ui`, CSS Modules, React Router with 
 - **Albion LBS is registered as closed** since 31 Aug 2026 but has an inspection dated 15 Sep 2026. The planner lists it last, as Closed. (On 13 Nov the inspection program was assigned to all schools in Banjul and Kanifing; before that only 3 schools accepted inspections. Only the five schools of the inspector should stay assigned.)
 - **Recommendations are not connected.** The previous and new recommendations in the inspection flow are examples, so a submitted inspection has no recommendations and a follow-up cannot mark one as done. Also still to do in that flow: call `complete(planId, eventId)` from `usePlans()` after a submit to link a planned visit to its inspection. Until then the link is made by the rule above.
 - **Offline work is partly done.** Not built yet: answers that survive a refresh (they are lost until submitted), loading every school's history in advance (a school's history is available offline only after its page was opened online), clearing the saved data at sign-out, and offline use of the visit plan (it needs a connection to load and save). The first visit must be online, and the offline behaviour should be tested on a built and deployed version, not only with `npm start`.
-- **No map in the app.** A school's position is only shown as coordinates on the Plan visit page.
+- **No map in the app.** A school's map position is read from DHIS2 but not shown anywhere.
 - **On a screen narrower than about 1000 px** the tables scroll sideways.

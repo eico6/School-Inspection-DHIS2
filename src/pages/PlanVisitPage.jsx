@@ -20,7 +20,6 @@ import {
 } from "../components/InspectionLayout";
 import {
   ReasonTag,
-  SchoolLocation,
   SchoolWarnings,
 } from "../components/SchoolVisit";
 import { usePlanner } from "../hooks/usePlanner";
@@ -195,12 +194,6 @@ function PlanVisitForm({ linkedSchoolId }) {
         {school && (
           <>
             <dl className={classes.summaryList}>
-              <div>
-                <dt>Location</dt>
-                <dd>
-                  <SchoolLocation school={school} showCoordinates />
-                </dd>
-              </div>
               <div>
                 <dt>Last inspection</dt>
                 <dd>

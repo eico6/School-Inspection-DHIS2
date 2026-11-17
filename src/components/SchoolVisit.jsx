@@ -1,7 +1,6 @@
 import React from "react";
 import { NoticeBox, Tag } from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/priority";
-import { formatCoordinates } from "../utils/location";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 import styles from "./SchoolVisit.module.css";
@@ -45,18 +44,10 @@ export function VisitReason({ need, children }) {
 }
 
 
-export function SchoolLocation({ school, showCoordinates = false }) {
-  const { coordinates } = school;
+export function SchoolLocation({ school }) {
   return (
     <span className={styles.location}>
       {school.location || "Area not recorded"}
-      {showCoordinates && (
-        <span className={classes.muted}>
-          {coordinates
-            ? formatCoordinates(coordinates)
-            : "No map position recorded"}
-        </span>
-      )}
     </span>
   );
 }
