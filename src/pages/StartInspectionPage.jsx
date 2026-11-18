@@ -115,9 +115,7 @@ export function StartInspectionPage() {
           }
         >
           {!school ? (
-            <span className={classes.developerNote}>
-              Choose a school to preview its inspection flow.
-            </span>
+            null
           ) : type === "Routine" ? (
             "You can change the suggested inspection type."
           ) : school.date ? (

@@ -393,7 +393,7 @@ export function ReportPage() {
 }
 
 export function ConfirmationPage() {
-  const { school, draft: currentDraft } = useSchoolPreview();
+  const { school } = useSchoolPreview();
   const { clearDraft } = usePreview();
   const navigate = useNavigate();
   const submittedDraft = useLocation().state?.submitted;
@@ -401,19 +401,13 @@ export function ConfirmationPage() {
   useEffect(() => {
     if (submittedDraft && school) clearDraft(school.id);
   }, [submittedDraft, school?.id]);
-  const draft = submittedDraft ?? currentDraft;
   if (!school) return <MissingSchool />;
+  if (!submittedDraft) {
+    return <Navigate to={"/schools/" + school.id} replace />;
+  }
+
   return (
     <Page size="confirmation">
-      {!submittedDraft && (
-        <aside className={classes.developerNotice} role="note">
-          <h2>Confirmation screen preview</h2>
-          <p>
-            No inspection has been submitted. This shows the planned
-            confirmation layout.
-          </p>
-        </aside>
-      )}
       <Panel>
         <div className={classes.successHeading}>
           <span className={classes.successIcon}>
@@ -423,17 +417,11 @@ export function ConfirmationPage() {
             <h1 tabIndex={-1}>
               {queued ? "Inspection saved on this device" : "Inspection submitted"}
             </h1>
-            {queued ? (
+            {queued && (
               <p>
                 There is no connection to DHIS2. It will be sent automatically
                 when you are back online.
               </p>
-            ) : (
-              !submittedDraft && (
-                <p className={classes.developerNote}>
-                  Example confirmation only
-                </p>
-              )
             )}
           </div>
         </div>
@@ -444,17 +432,17 @@ export function ConfirmationPage() {
           </div>
           <div>
             <dt>Type</dt>
-            <dd>{draft.type}</dd>
+            <dd>{submittedDraft.type}</dd>
           </div>
           <div>
             <dt>Inspection date</dt>
-            <dd>{displayDate(draft.date)}</dd>
+            <dd>{displayDate(submittedDraft.date)}</dd>
           </div>
           <div>
             <dt>New recommendations</dt>
             <dd>
-              {(draft.recommendations ?? []).length
-                ? (draft.recommendations ?? []).length +
+              {(submittedDraft.recommendations ?? []).length
+                ? (submittedDraft.recommendations ?? []).length +
                   ", shown at the next follow-up"
                 : "None"}
             </dd>
