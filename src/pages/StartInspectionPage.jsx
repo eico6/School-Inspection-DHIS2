@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate, useParams } from "react-router";
 import {
   Button,
@@ -29,8 +29,7 @@ export function StartInspectionPage() {
   const navigate = useNavigate();
   const preview = usePreview();
   const { schools, loading } = useSchools();
-  const [selectedId, setSelectedId] = useState("");
-  const school = schools.find((item) => item.id === (schoolId || selectedId));
+  const school = schools.find((item) => item.id === schoolId);
   const draft = school && preview.drafts[school.id];
   const type = draft?.type ?? school?.suggested ?? "Follow-up";
   const today = toDateString();
@@ -68,8 +67,10 @@ export function StartInspectionPage() {
             ) : (
               <SingleSelectField
                 label="School"
-                selected={selectedId}
-                onChange={({ selected }) => setSelectedId(selected)}
+                selected=""
+                onChange={({ selected }) =>
+                  navigate("/schools/" + selected + "/inspect")
+                }
                 placeholder={loading ? "Loading schools…" : "Select a school"}
                 disabled={loading}
                 filterable
