@@ -49,7 +49,11 @@ function AnswerSections({ school, draft, report = false }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
-  const { entries } = useSchoolHistory(school.id);
+  const showComparison =
+    !report && draft?.type === "Follow-up" && Boolean(school.date);
+  const { entries } = useSchoolHistory(
+    report || showComparison ? school.id : undefined,
+  );
   const entry =
     (report && entries.find((item) => item.id === params.get("event"))) ||
     entries[0];
@@ -91,7 +95,7 @@ function AnswerSections({ school, draft, report = false }) {
             label: report ? school.date : "This visit",
             width: "230px",
           },
-          ...(!report && school.date
+          ...(showComparison
             ? [
                 {
                   key: "previous",
@@ -112,7 +116,9 @@ function AnswerSections({ school, draft, report = false }) {
                 draft.answers[field.id] !== ""
               ? formatAnswer(field, draft.answers[field.id])
               : <span className={classes.muted}>Not answered</span>,
-          previous: formatAnswer(field, previousValues[field.id]),
+          ...(showComparison && {
+            previous: formatAnswer(field, previousValues[field.id]),
+          }),
         }))}
       />
     </CollapsiblePanel>
@@ -152,7 +158,10 @@ export function ReviewPage() {
     );
   }
   const base = "/schools/" + school.id;
-  const previousOpen = (school.recommendations ?? []).filter(isOpenRecommendation);
+  const isFollowUp = draft.type === "Follow-up";
+  const previousOpen = isFollowUp
+    ? (school.recommendations ?? []).filter(isOpenRecommendation)
+    : [];
   const previousDone = previousOpen.filter(
     (item) => draft.statuses[item.id] === DONE,
   ).length;
@@ -188,25 +197,29 @@ export function ReviewPage() {
       />
       <Panel>
         <div className={classes.summary}>
-          <div>
-            <span className={classes.muted}>Previous recommendations</span>
-            <p>
-              {previousOpen.length
-                ? previousDone + " of " + previousOpen.length + " marked done"
-                : "None open"}
-            </p>
-          </div>
+          {isFollowUp && (
+            <div>
+              <span className={classes.muted}>Previous recommendations</span>
+              <p>
+                {previousOpen.length
+                  ? previousDone + " of " + previousOpen.length + " marked done"
+                  : "None open"}
+              </p>
+            </div>
+          )}
           <div>
             <span className={classes.muted}>New recommendations</span>
             <p>{(draft.recommendations ?? []).length || "None"}</p>
           </div>
-          <div>
-            <span className={classes.muted}>Compared with</span>
-            <p>
-              {school.date ? "Latest inspection" : "No previous inspection"}
-            </p>
-          </div>
-          {school.date && draft.type === "Follow-up" && (
+          {isFollowUp && (
+            <div>
+              <span className={classes.muted}>Compared with</span>
+              <p>
+                {school.date ? "Latest inspection" : "No previous inspection"}
+              </p>
+            </div>
+          )}
+          {isFollowUp && school.date && (
             <Button
               small
               icon={<IconEdit16 />}

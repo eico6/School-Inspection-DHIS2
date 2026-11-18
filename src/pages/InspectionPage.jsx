@@ -117,7 +117,8 @@ function PreviewField({ field, value, previous, error, onChange }) {
 export function InspectionPage() {
   const { school, draft, update } = useSchoolPreview();
   const { form, loading, error, refetch } = useInspectionForm();
-  const { entries } = useSchoolHistory(school?.id);
+  const isFollowUp = draft?.type === "Follow-up";
+  const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
   const previousValues = entries[0]?.values ?? {};
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -245,7 +246,7 @@ export function InspectionPage() {
                   key={field.id}
                   field={field}
                   previous={
-                    school.date
+                    isFollowUp && school.date
                       ? formatAnswer(field, previousValues[field.id])
                       : null
                   }

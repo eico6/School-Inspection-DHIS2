@@ -267,7 +267,7 @@ Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspe
 
 When the classroom total is zero, omit the hidden clean and secure classroom count from `dataValues`. Its program stage data element must have `compulsory: false` in DHIS2, like the other conditional questions. The app requires an answer when the total is above zero.
 
-Include the chosen inspection type in `dataValues`. One request saves the inspection, one recommendation event for each new recommendation, and the earlier recommendations the inspector ticked as done (section 5). The import is all or nothing: if any event is refused, none is saved. Every event has its own `event` UID (section 7), which the recommendation events carry in their inspection value. `buildSubmission()` in `src/utils/inspection.js` builds the events and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends them. Both programs must be assigned to the school, or the whole request is refused with `E1029`.
+Include the chosen inspection type in `dataValues`. One request saves the inspection, one recommendation event for each new recommendation, and, for follow-up inspections, the earlier recommendations the inspector ticked as done (section 5). The import is all or nothing: if any event is refused, none is saved. Every event has its own `event` UID (section 7), which the recommendation events carry in their inspection value. `buildSubmission()` in `src/utils/inspection.js` builds the events and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends them. Both programs must be assigned to the school, or the whole request is refused with `E1029`.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 

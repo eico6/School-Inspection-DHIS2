@@ -312,7 +312,6 @@ export function PlannerPage() {
                   school: (
                     <div className={classes.cellStack}>
                       <Link to={"/schools/" + school.id}>{school.name}</Link>
-                      
                     </div>
                   ),
                   priority: (

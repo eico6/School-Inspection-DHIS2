@@ -36,10 +36,12 @@ import classes from "../App.module.css";
 
 export function PreviousRecommendationsPage() {
   const { school, draft, update } = useSchoolPreview();
-  const { entries } = useSchoolHistory(school?.id);
+  const isFollowUp = draft?.type === "Follow-up";
+  const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
+  if (!isFollowUp) return <Navigate to={base + "/inspect/form"} replace />;
   // Every recommendation of the school that is not done yet, oldest first.
   const open = (school.recommendations ?? [])
     .filter(isOpenRecommendation)

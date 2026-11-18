@@ -105,17 +105,21 @@ export function StartInspectionPage() {
           title={
             !school
               ? "Select a school first"
-              : school.suggested === "Follow-up"
-                ? "Inspected in the last 6 months"
-                : school.date
-                  ? "Last inspection more than 6 months ago"
-                  : "No previous inspection"
+              : type === "Routine"
+                ? "Suggested type: " + school.suggested
+                : school.suggested === "Follow-up"
+                  ? "Inspected in the last 6 months"
+                  : school.date
+                    ? "Last inspection more than 6 months ago"
+                    : "No previous inspection"
           }
         >
           {!school ? (
             <span className={classes.developerNote}>
               Choose a school to preview its inspection flow.
             </span>
+          ) : type === "Routine" ? (
+            "You can change the suggested inspection type."
           ) : school.date ? (
             school.name +
             " was last inspected on " +
@@ -155,7 +159,7 @@ export function StartInspectionPage() {
               <p>
                 {choice === "Follow-up"
                   ? "Tick the previous recommendations that are done, then fill in the form."
-                  : "Standard inspection: administration, infrastructure and resources. The latest inspection is shown for comparison."}
+                  : "Standard inspection: administration, infrastructure and resources."}
               </p>
             </div>
           ))}
