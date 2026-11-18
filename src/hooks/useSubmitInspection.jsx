@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAlert, useDataEngine } from "@dhis2/app-runtime";
-import { buildEvent } from "../utils/inspection";
+import { buildSubmission } from "../utils/inspection";
 import { addToOutbox, claimOutboxItem } from "../offline/outbox";
 import { takeEventId } from "../offline/eventIds";
 import { sendItem } from "../offline/sync";
@@ -35,10 +35,14 @@ export function useSubmitInspection() {
     }
     setSubmitting(true);
     try {
-      const eventId = await takeEventId(engine);
-      const event = buildEvent(form, school, draft, eventId);
+      // One UID for the inspection, and one for each new recommendation.
+      const ids = [];
+      for (let i = 0; i <= (draft.recommendations ?? []).length; i++) {
+        ids.push(await takeEventId(engine));
+      }
+      const events = buildSubmission(form, school, draft, ids);
       const queued = await addToOutbox({
-        event,
+        events,
         school,
         type: draft.type,
         date: draft.date,

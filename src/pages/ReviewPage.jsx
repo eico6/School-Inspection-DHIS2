@@ -42,7 +42,7 @@ import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
-import { previousRecommendations, newRecommendations } from "../preview/data";
+import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
 
 function AnswerSections({ school, draft, report = false }) {
@@ -119,13 +119,13 @@ function AnswerSections({ school, draft, report = false }) {
   ));
 }
 
-function RecommendationList({ items }) {
+function RecommendationList({ items, showStatus = true }) {
   return (
     <ul className={classes.recommendations}>
       {items.map((item) => (
         <li className={classes.staticRecommendation} key={item.id}>
           <span>{item.text}</span>
-          <StatusTag status={item.status} />
+          {showStatus && <StatusTag status={item.status} />}
         </li>
       ))}
     </ul>
@@ -152,6 +152,10 @@ export function ReviewPage() {
     );
   }
   const base = "/schools/" + school.id;
+  const previousOpen = (school.recommendations ?? []).filter(isOpenRecommendation);
+  const previousDone = previousOpen.filter(
+    (item) => draft.statuses[item.id] === DONE,
+  ).length;
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
 
@@ -186,13 +190,15 @@ export function ReviewPage() {
         <div className={classes.summary}>
           <div>
             <span className={classes.muted}>Previous recommendations</span>
-            <p className={school.date ? classes.developerNote : undefined}>
-              {school.date ? "3 examples" : "None"}
+            <p>
+              {previousOpen.length
+                ? previousDone + " of " + previousOpen.length + " marked done"
+                : "None open"}
             </p>
           </div>
           <div>
             <span className={classes.muted}>New recommendations</span>
-            <p className={classes.developerNote}>2 examples</p>
+            <p>{(draft.recommendations ?? []).length || "None"}</p>
           </div>
           <div>
             <span className={classes.muted}>Compared with</span>
@@ -214,13 +220,25 @@ export function ReviewPage() {
       <AnswerSections school={school} draft={draft} />
       <Panel
         title={
-          <>
-            Recommendations from this inspection{" "}
-            <span className={classes.developerNote}>(2 examples)</span>
-          </>
+          "Recommendations from this inspection (" +
+          (draft.recommendations ?? []).length +
+          ")"
+        }
+        action={
+          <Button
+            small
+            icon={<IconEdit16 />}
+            onClick={() => navigate(base + "/inspect/recommendations")}
+          >
+            Edit
+          </Button>
         }
       >
-        <RecommendationList items={newRecommendations} />
+        {(draft.recommendations ?? []).length === 0 ? (
+          <p className={classes.muted}>No new recommendations.</p>
+        ) : (
+          <RecommendationList items={draft.recommendations} showStatus={false} />
+        )}
       </Panel>
       {errors.length > 0 && (
         <NoticeBox error title="Inspection not saved">
@@ -285,8 +303,14 @@ export function ReviewPage() {
 
 export function ReportPage() {
   const { school, draft } = useSchoolPreview();
+  const { entries } = useSchoolHistory(school?.id);
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
+  // The inspection chosen in the school log (?event=), or the latest.
+  const entry =
+    entries.find((item) => item.id === params.get("event")) ?? entries[0];
+  const recommendations = entry?.recommendations ?? [];
   const base = "/schools/" + school.id;
   return (
     <Page>
@@ -295,30 +319,44 @@ export function ReportPage() {
         title="Inspection report"
         subtitle={
           school.name +
-          (school.date
-            ? " · " + school.date + " · Example inspector"
+          (entry
+            ? " · " + entry.date + (entry.inspector ? " · " + entry.inspector : "")
             : " · No previous inspection")
         }
       >
         {school.type && <TypeTag type={school.type} />}
       </Heading>
-      {school.date ? (
+      {entry ? (
         <>
           <Panel>
             <div className={classes.summary}>
               <div>
                 <span className={classes.muted}>Recommendations</span>
-                <p>2 not started · 1 done</p>
+                <p>
+                  {recommendations.filter(isOpenRecommendation).length} open ·{" "}
+                  {recommendations.filter((item) => item.status === DONE).length}{" "}
+                  done
+                </p>
               </div>
               <div>
                 <span className={classes.muted}>Inspection</span>
-                <p>Latest visit · Example report</p>
+                <p>{entry?.type ?? "Inspection"} · {entry?.date}</p>
               </div>
             </div>
           </Panel>
           <AnswerSections school={school} draft={draft} report />
-          <Panel title="Recommendations from this inspection (3)">
-            <RecommendationList items={previousRecommendations} />
+          <Panel
+            title={
+              "Recommendations from this inspection (" +
+              recommendations.length +
+              ")"
+            }
+          >
+            {recommendations.length === 0 ? (
+              <p className={classes.muted}>No recommendations.</p>
+            ) : (
+              <RecommendationList items={recommendations} />
+            )}
           </Panel>
         </>
       ) : (
@@ -401,7 +439,12 @@ export function ConfirmationPage() {
           </div>
           <div>
             <dt>New recommendations</dt>
-            <dd>2 examples, shown at the next follow-up</dd>
+            <dd>
+              {(draft.recommendations ?? []).length
+                ? (draft.recommendations ?? []).length +
+                  ", shown at the next follow-up"
+                : "None"}
+            </dd>
           </div>
         </dl>
         <div className={classes.inline}>

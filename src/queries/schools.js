@@ -1,4 +1,4 @@
-import { PROGRAM_ID, SCOPE_ID } from "../constants";
+import { PROGRAM_ID, RECOMMENDATIONS_PROGRAM_ID, SCOPE_ID } from "../constants";
 import { SCHOOL_LEVEL } from "../utils/inspection";
 
 
@@ -17,6 +17,9 @@ const SCHOOL_FIELDS =
 const EVENT_FIELDS =
   "event,status,orgUnit,occurredAt,dataValues[dataElement,value],notes[value,storedAt]";
 
+const RECOMMENDATION_FIELDS =
+  "event,status,orgUnit,occurredAt,dataValues[dataElement,value]";
+
 const PROGRAM_FIELDS = "organisationUnits[id]";
 
 export function buildSchoolsQuery(areas) {
@@ -24,6 +27,13 @@ export function buildSchoolsQuery(areas) {
     programUnits: {
       resource: "programs",
       id: PROGRAM_ID,
+      params: { fields: PROGRAM_FIELDS },
+    },
+    // A school needs both programs: inspections are saved in one, and their
+    // recommendations in the other, in the same request.
+    recommendationUnits: {
+      resource: "programs",
+      id: RECOMMENDATIONS_PROGRAM_ID,
       params: { fields: PROGRAM_FIELDS },
     },
   };
@@ -44,6 +54,17 @@ export function buildSchoolsQuery(areas) {
         orgUnitMode: "DESCENDANTS",
         order: "occurredAt:desc",
         fields: EVENT_FIELDS,
+        paging: false,
+      },
+    };
+    query[`recommendations${index}`] = {
+      resource: "tracker/events",
+      params: {
+        program: RECOMMENDATIONS_PROGRAM_ID,
+        orgUnit: area.id,
+        orgUnitMode: "DESCENDANTS",
+        order: "occurredAt:desc",
+        fields: RECOMMENDATION_FIELDS,
         paging: false,
       },
     };

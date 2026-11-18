@@ -32,11 +32,12 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - Program assignment: on 13 Nov 2026 the program was assigned to all 35 schools in Banjul and the 502 in Kanifing (on 10 Nov only 3; other schools got E1029). The group intends to leave only its five schools assigned; check the list in DHIS2 before relying on a number. Albion LBS `Shc3qNhrPAz` is registered as closed since 31 Aug 2026.
   - Form sections: the program stage has the sections Administration, Infrastructure and Resources (created 16 Nov 2026). The app reads their names, order and questions from DHIS2; a question outside any section is shown under "Other questions".
   - "Inspection Type" question `hf7hPfFGfch` (option set `fiSfU2rTNyu`, codes `ROUTINE_INSPECTION`, `FOLLOWUP_INSPECTION`), checked 16 Nov 2026. It replaced `H3KCOzXt2GQ` (added 10 Nov, now deleted); older inspections have no answer to it.
+  - Recommendations program "School Inspection Recommendations" `UTyQNH9E9Hy` (`RECOMMENDATIONS_PROGRAM_ID` in `src/constants.js`): an event program, one event per recommendation, with a long text, a status (option set, codes `NOT_DONE`, `DONE`) and the inspection's event UID as plain text. No expiry. Set up 18 Nov 2026; assigned to the five schools. A school must be assigned to both programs, or the inspection import is refused (E1029).
   - Example baseline data item: `ue3QIMOAC7G`
 
 ## API rules
 - Read events: `GET /api/tracker/events` (program, orgUnit, orgUnitMode=DESCENDANTS, order=occurredAt:desc, fields)
-- Write events: `POST /api/tracker?async=false` with `{ events: [...] }`, `importStrategy=CREATE_AND_UPDATE` (default is CREATE). Never `/api/events` (removed in 2.42). Every new event carries its own `event` UID (from `/api/system/id`), so sending the same inspection again updates it instead of creating a second one.
+- Write events: `POST /api/tracker?async=false` with `{ events: [...] }` (an inspection and its recommendation events go in one request), `importStrategy=CREATE_AND_UPDATE` (default is CREATE). Never `/api/events` (removed in 2.42). Every new event carries its own `event` UID (from `/api/system/id`), so sending the same inspection again updates it instead of creating a second one.
 - Use `occurredAt` with an ISO date (2026-10-29), not `eventDate` or a period like 202510.
 - Always read the import report; the importer also enforces some program rules.
 - Baseline (aggregate): `/api/dataValueSets` for raw values, `/api/analytics` for totals (analytics can lag).
@@ -60,8 +61,8 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 - `src/components/`: shared components (Navigation, InspectionLayout, SchoolVisit)
 - `src/queries/`: query and mutation objects
 - `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection through the outbox), useSnapshotQuery (a read that falls back to the saved copy), useFormGate (no steps past the form until it is complete), useErrorAlert (red alert that hides itself)
-- `src/utils/`: rules as plain functions (no unit tests in this project): priority, plans, form (turns the program into the form), inspection, schools
-- `src/constants.js`: UIDs only (program, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
+- `src/utils/`: rules as plain functions (no unit tests in this project): priority, plans, form (turns the program into the form), inspection, recommendations (the recommendation program and its events), schools
+- `src/constants.js`: UIDs only (programs, scope). The form (stage, questions, sections, options) is read from the program at run time, `src/queries/form.js`.
 - API contract, the visit plan format and what was verified in the instance: `inspection-api-overview.md`
 - `src/offline/`: db (IndexedDB), outbox, eventIds, snapshot, sync (sends the outbox), OfflineProvider (background sync and the header message)
 - Planned: `docs/api-notes.md`, `docs/platform-log.md`

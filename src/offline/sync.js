@@ -48,7 +48,7 @@ export async function sendItem(engine, item, { keepRejected }) {
 
   try {
     const report = await engine.mutate(SUBMIT_INSPECTION, {
-      variables: { event: item.event },
+      variables: { events: item.events ?? [item.event] },
     });
     if (report?.status !== "OK") return refused(messagesFrom(report));
     setLastSentAt();

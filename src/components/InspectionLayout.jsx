@@ -101,7 +101,8 @@ export function TypeTag({ type }) {
   return <Tag neutral={type === "Follow-up"}>{type}</Tag>;
 }
 export function StatusTag({ status }) {
-  return <Tag positive={status === "DONE"}>{status}</Tag>;
+  const done = status === "DONE";
+  return <Tag positive={done}>{done ? "Done" : "Not done"}</Tag>;
 }
 export function Steps({ school, type, active }) {
   const base = school ? "/schools/" + school.id : "";

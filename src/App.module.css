@@ -453,7 +453,6 @@
   flex-direction: column;
   gap: 12px;
 }
-.recommendationRow,
 .staticRecommendation {
   border: 1px solid var(--colors-grey300);
   border-radius: 3px;
@@ -467,16 +466,20 @@
   font: inherit;
   color: inherit;
 }
-.recommendationRow {
-  cursor: pointer;
-}
-.recommendationRow > :nth-child(2),
 .staticRecommendation > :first-child {
   flex: 1;
 }
-.selectedRecommendation {
-  border-color: var(--colors-blue700);
-  outline: 1px solid var(--colors-blue700);
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--colors-grey300);
+}
+.checklist li:last-child {
+  border-bottom: 0;
 }
 .previewLink {
   display: flex;
@@ -625,7 +628,6 @@
   .tableWrap {
     max-width: 100%;
   }
-  .recommendationRow,
   .staticRecommendation {
     flex-wrap: wrap;
   }

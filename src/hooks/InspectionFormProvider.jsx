@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { FORM_QUERY } from "../queries/form";
 import { buildForm } from "../utils/form";
+import { buildRecommendationForm } from "../utils/recommendations";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
 const InspectionFormContext = createContext({
@@ -17,7 +18,10 @@ export function InspectionFormProvider({ children }) {
     let formError = error ?? null;
     if (data?.program) {
       try {
-        form = buildForm(data.program);
+        form = {
+          ...buildForm(data.program),
+          recommendations: buildRecommendationForm(data.recommendationProgram),
+        };
       } catch (problem) {
         formError = problem;
       }

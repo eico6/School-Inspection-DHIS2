@@ -1,6 +1,12 @@
 import { PROGRAM_ID } from "../constants";
 import { typeOptions } from "./form";
 import { addDays, toDateString } from "./plans";
+import {
+  DONE,
+  isOpenRecommendation,
+  newRecommendationEvent,
+  updatedRecommendationEvent,
+} from "./recommendations";
 
 
 export { PROGRAM_ID };
@@ -60,62 +66,6 @@ export const inspectionTypeOf = (event, typeElementId) => {
 };
 
 
-const REC_NOTE = /^\[REC id=(\S+) status=([A-Z_]+)\]\s*([\s\S]*)$/;
-
-export const isOpenRecommendation = (recommendation) =>
-  recommendation.status !== "DONE";
-
-export function parseRecommendations(notes = []) {
-  const byId = new Map();
-  for (const note of notes) {
-    const match = REC_NOTE.exec((note.value ?? "").trim());
-    if (!match) continue;
-    const [, id, status, text] = match;
-    const storedAt = note.storedAt ?? "";
-    const current = byId.get(id);
-    if (!current || storedAt >= current.storedAt) {
-      byId.set(id, {
-        id,
-        status,
-        text: text.trim() || current?.text || "",
-        storedAt,
-      });
-    }
-  }
-  return [...byId.values()];
-}
-
-// Ordinary comments: anything that is not a recommendation note.
-const isPlainNote = (value) => !REC_NOTE.test(value) && value.length > 0;
-
-// Status wording used in the school log (Figma: "3 open", "2 done").
-const STATUS_WORDS = {
-  NOT_STARTED: "open",
-  DONE: "done",
-  PARTLY_DONE: "partly done",
-};
-const STATUS_ORDER = ["NOT_STARTED", "PARTLY_DONE", "DONE"];
-
-export function summariseRecommendations(recommendations) {
-  const counts = {};
-  for (const rec of recommendations) {
-    counts[rec.status] = (counts[rec.status] ?? 0) + 1;
-  }
-  const statuses = [
-    ...STATUS_ORDER.filter((status) => counts[status]),
-    ...Object.keys(counts).filter((status) => !STATUS_ORDER.includes(status)),
-  ];
-  return {
-    total: recommendations.length,
-    parts: statuses.map(
-      (status) =>
-        `${counts[status]} ${
-          STATUS_WORDS[status] ?? status.toLowerCase().replace(/_/g, " ")
-        }`
-    ),
-  };
-}
-
 export function inspectorName(event) {
   const user = event.createdBy;
   const fullName = [user?.firstName, user?.surname].filter(Boolean).join(" ");
@@ -135,11 +85,9 @@ export const valuesOf = (event) =>
   );
 
 export function toHistoryEntry(event, typeElementId) {
-  const notes = event.notes ?? [];
-  const recommendations = parseRecommendations(notes);
-  const comments = notes
+  const comments = (event.notes ?? [])
     .map((note) => (note.value ?? "").trim())
-    .filter(isPlainNote);
+    .filter(Boolean);
   return {
     id: event.event,
     iso: event.occurredAt,
@@ -147,11 +95,10 @@ export function toHistoryEntry(event, typeElementId) {
     ago: formatAgo(daysSince(event.occurredAt)),
     type: inspectionTypeOf(event, typeElementId),
     inspector: inspectorName(event),
-    recommendations,
+    // Filled in by useSchoolHistory: the recommendation events of this inspection.
+    recommendations: [],
     values: valuesOf(event),
-    searchText: [...comments, ...recommendations.map((rec) => rec.text)]
-      .join(" ")
-      .toLowerCase(),
+    searchText: comments.join(" ").toLowerCase(),
   };
 }
 
@@ -172,8 +119,28 @@ export function buildEvent(form, school, draft, eventId) {
       { dataElement: form.typeElementId, value: typeCode },
       ...answers,
     ],
-    notes: (draft.recommendations ?? []).map((rec) => ({
-      value: `[REC id=${rec.id} status=NOT_STARTED] ${rec.text}`,
-    })),
   };
+}
+
+// Everything one submit sends, in one import: the inspection, a recommendation
+// event for each new recommendation, and the earlier recommendations the
+// inspector ticked as done (their events, updated). All or nothing.
+// ids: one event UID for the inspection, then one per new recommendation.
+export function buildSubmission(form, school, draft, ids) {
+  const [inspectionId, ...recommendationIds] = ids;
+  const inspection = buildEvent(form, school, draft, inspectionId);
+  const recommendations = (draft.recommendations ?? []).map((item, index) =>
+    newRecommendationEvent(
+      form.recommendations,
+      school,
+      draft,
+      inspectionId,
+      recommendationIds[index],
+      item.text,
+    ),
+  );
+  const done = (school.recommendations ?? [])
+    .filter((item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE)
+    .map((item) => updatedRecommendationEvent(form.recommendations, item, DONE));
+  return [inspection, ...recommendations, ...done];
 }

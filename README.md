@@ -35,6 +35,9 @@ Start inspection, the grouped form, review and submit work against DHIS2.
 
 - **The form** is read from the inspection program in DHIS2: its sections (Administration, Infrastructure, Resources), questions, answer choices and which questions are compulsory. A change there shows in the app without a new version. Each question shows the answer from the latest inspection ("Last time"). A rating (condition) question appears only after Yes to the question before it (or a number above 0); after No it is left blank and not sent.
 - **Validation:** the inspector cannot go to the next section, to the recommendations or to the review until every shown question has a valid answer. Numbers must be 0 or more, whole numbers for counts, and clean and secure classrooms cannot be more than the number of classrooms. The inspection date starts at today and cannot be in the future. Typing the address of a later step does not skip this.
+- **Previous recommendations** (follow-up) are one checklist of every recommendation that is not done yet, from all earlier inspections, with the visit each came from. The inspector ticks the ones that are done; unticked means not done yet.
+- **New recommendations** are one list on the Recommendations step. "New recommendation" opens a small form for the text, each one can be edited, and removing one asks for confirmation first. The review and confirmation pages show the same list.
+- **How recommendations are saved:** each one is an event of its own DHIS2 program, School Inspection Recommendations (text, status Done or Not done, and the inspection it came from). One request saves the inspection, its new recommendations and the earlier ones that were ticked as done, all or nothing.
 - **Review** compares the new answers with the latest inspection. The sections can be opened and closed. Submit inspection asks "Are you sure?" first.
 - **Feedback:** DHIS2 alerts say whether the inspection was saved (green) or not (red, with the reason from the import report). If DHIS2 rejects it, the entries are kept.
 
@@ -44,7 +47,7 @@ Start inspection, the grouped form, review and submit work against DHIS2.
 - Submit saves the inspection on the device first, then sends it. Without a connection it stays in the outbox and is sent automatically when DHIS2 can be reached. Each inspection has its own UID, so a retry cannot create a second one.
 - DHIS2's Online/Offline badge shows how many inspections are waiting. The planner lists them under "Waiting to send", where a refused one can be tried again or deleted, and shows when the last one was sent. The confirmation page says when an inspection was only saved on the device.
 
-Still example content: the previous and the new recommendations (adding and editing are disabled), and the confirmation screen's recommendation count. Answers that have not been submitted are lost on refresh.
+Answers and recommendations that have not been submitted are lost on refresh.
 
 ## Implementation
 
@@ -72,7 +75,7 @@ React 18 on the DHIS2 App Platform, `@dhis2/ui`, CSS Modules, React Router with 
 ## Missing or not working
 
 - **Albion LBS is registered as closed** since 31 Aug 2026 but has an inspection dated 15 Sep 2026. The planner lists it last, as Closed. (On 13 Nov the inspection program was assigned to all schools in Banjul and Kanifing; before that only 3 schools accepted inspections. Only the five schools of the inspector should stay assigned.)
-- **Recommendations are not connected.** The previous and new recommendations in the inspection flow are examples, so a submitted inspection has no recommendations and a follow-up cannot mark one as done. Also still to do in that flow: call `complete(planId, eventId)` from `usePlans()` after a submit to link a planned visit to its inspection. Until then the link is made by the rule above.
+- **Recommendations are not tested against DHIS2 yet.** The two programs and the recommendation events are built, but a real submit with new recommendations, and a tick that marks an older one done, still has to be tried. The planned visit is linked to its inspection by the rule above; `complete(planId, eventId)` from `usePlans()` is not called after a submit.
 - **Offline work is partly done.** Not built yet: answers that survive a refresh (they are lost until submitted), loading every school's history in advance (a school's history is available offline only after its page was opened online), clearing the saved data at sign-out, and offline use of the visit plan (it needs a connection to load and save). The first visit must be online, and the offline behaviour should be tested on a built and deployed version, not only with `npm start`.
 - **No map in the app.** A school's map position is not read or shown.
 - **On a screen narrower than about 1000 px** the tables scroll sideways.

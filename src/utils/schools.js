@@ -4,10 +4,9 @@ import {
   formatAgo,
   formatDate,
   inspectionTypeOf,
-  isOpenRecommendation,
-  parseRecommendations,
   suggestNextType,
 } from "./inspection";
+import { isOpenRecommendation, toRecommendation } from "./recommendations";
 import { pointsToFollowUp } from "./form";
 import { schoolPriority } from "./schoolPriority";
 
@@ -22,9 +21,18 @@ export function buildSchools(areas, data, form) {
   const areaOf = new Map();
   const inspections = new Map();
   const seen = new Set();
-  const assigned = data.programUnits?.organisationUnits
-    ? new Set(data.programUnits.organisationUnits.map((unit) => unit.id))
-    : null;
+  // Schools both programs are assigned to; null = no list, show all.
+  const idsOf = (program) =>
+    program?.organisationUnits
+      ? new Set(program.organisationUnits.map((unit) => unit.id))
+      : null;
+  const inspectionUnits = idsOf(data.programUnits);
+  const recommendationUnits = idsOf(data.recommendationUnits);
+  const assigned =
+    inspectionUnits && recommendationUnits
+      ? new Set([...inspectionUnits].filter((id) => recommendationUnits.has(id)))
+      : (inspectionUnits ?? recommendationUnits);
+  const recommendations = new Map();
 
   for (let index = 0; index < areas.length; index++) {
     for (const unit of data[`schools${index}`]?.organisationUnits ?? []) {
@@ -36,6 +44,17 @@ export function buildSchools(areas, data, form) {
       seen.add(event.event);
       if (!inspections.has(event.orgUnit)) inspections.set(event.orgUnit, []);
       inspections.get(event.orgUnit).push(event);
+    }
+    if (form?.recommendations) {
+      for (const event of eventsOf(data[`recommendations${index}`])) {
+        if (!event.occurredAt) continue;
+        if (!recommendations.has(event.orgUnit)) {
+          recommendations.set(event.orgUnit, []);
+        }
+        recommendations
+          .get(event.orgUnit)
+          .push(toRecommendation(event, form.recommendations));
+      }
     }
   }
 
@@ -69,10 +88,11 @@ export function buildSchools(areas, data, form) {
         suggested: suggestNextType(iso),
         inspectionCount: events.length,
         points: latest ? pointsToFollowUp(form, valuesOf(latest)) : [],
-        openRecommendations: latest
-          ? parseRecommendations(latest.notes).filter(isOpenRecommendation)
-              .length
-          : 0,
+        // Every recommendation of the school, newest first.
+        recommendations: recommendations.get(unit.id) ?? [],
+        openRecommendations: (recommendations.get(unit.id) ?? []).filter(
+          isOpenRecommendation,
+        ).length,
         inspections: events.map((event) => ({
           id: event.event,
           iso: event.occurredAt,

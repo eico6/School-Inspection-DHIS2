@@ -10,6 +10,7 @@ const emptyDraft = (school) => ({
   date: toDateString(), // today; the inspector can pick an earlier day
   answers: {},
   statuses: {},
+  recommendations: [], // new ones: [{ id, text }]
 });
 
 export function PreviewProvider({ children }) {

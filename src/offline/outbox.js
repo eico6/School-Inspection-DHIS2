@@ -17,10 +17,10 @@ export function onOutboxChange(listener) {
 }
 const changed = () => listeners.forEach((listener) => listener());
 
-export async function addToOutbox({ event, school, type, date }) {
+export async function addToOutbox({ events, school, type, date }) {
   const item = {
-    id: event.event,
-    event,
+    id: events[0].event, // the inspection; the recommendations follow it
+    events,
     school: { id: school.id, name: school.name },
     type,
     date,

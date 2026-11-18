@@ -20,7 +20,7 @@ import {
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
-import { summariseRecommendations } from "../utils/inspection";
+import { summariseRecommendations } from "../utils/recommendations";
 import searchIcon from "../assets/inspection/search.svg";
 import classes from "../App.module.css";
 

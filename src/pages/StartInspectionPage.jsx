@@ -154,7 +154,7 @@ export function StartInspectionPage() {
               />
               <p>
                 {choice === "Follow-up"
-                  ? "Review previous recommendations as Done or Not started, then fill in the form."
+                  ? "Tick the previous recommendations that are done, then fill in the form."
                   : "Standard inspection: administration, infrastructure and resources. The latest inspection is shown for comparison."}
               </p>
             </div>
