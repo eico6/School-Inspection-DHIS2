@@ -22,6 +22,7 @@ import { usePreview } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { typeOptions } from "../utils/form";
 import { toDateString } from "../utils/plans";
+import { followUpDeadline, formatDate } from "../utils/inspection";
 import classes from "../App.module.css";
 
 export function StartInspectionPage() {
@@ -31,9 +32,18 @@ export function StartInspectionPage() {
   const { schools, loading } = useSchools();
   const school = schools.find((item) => item.id === schoolId);
   const draft = school && preview.drafts[school.id];
-  const type = draft?.type ?? school?.suggested ?? "Follow-up";
   const today = toDateString();
   const date = draft?.date ?? today;
+  // A follow-up needs an earlier inspection of the school, at most six months
+  // before the inspection date. Otherwise only a routine inspection is offered.
+  const deadline = school?.lastIso ? followUpDeadline(school.lastIso) : null;
+  const canFollowUp =
+    Boolean(deadline) &&
+    date >= school.lastIso.slice(0, 10) &&
+    date <= deadline;
+  const type = canFollowUp
+    ? (draft?.type ?? school?.suggested ?? "Follow-up")
+    : "Routine";
   const dateError = !date
     ? "Choose the inspection date"
     : date > today
@@ -106,33 +116,34 @@ export function StartInspectionPage() {
           title={
             !school
               ? "Select a school first"
-              : type === "Routine"
-                ? "Suggested type: " + school.suggested
-                : school.suggested === "Follow-up"
+              : !school.date
+                ? "No previous inspection"
+                : canFollowUp
                   ? "Inspected in the last 6 months"
-                  : school.date
-                    ? "Last inspection more than 6 months ago"
-                    : "No previous inspection"
+                  : "Last inspection more than 6 months before this date"
           }
         >
-          {!school ? (
-            null
-          ) : type === "Routine" ? (
-            "You can change the suggested inspection type."
-          ) : school.date ? (
-            school.name +
-            " was last inspected on " +
-            school.date +
-            ". " +
-            school.suggested +
-            " is suggested. You can change it."
-          ) : (
-            "Routine is suggested for a first inspection. You can change it."
-          )}
+          {!school
+            ? null
+            : !school.date
+              ? "This school has not been inspected before, so this is a routine inspection. A follow-up is possible after the first inspection."
+              : canFollowUp
+                ? school.name +
+                  " was last inspected on " +
+                  school.date +
+                  ". A follow-up is possible until " +
+                  formatDate(deadline) +
+                  "."
+                : school.name +
+                  " was last inspected on " +
+                  school.date +
+                  ". A follow-up has to be within 6 months of the last inspection, so this is a routine inspection."}
         </NoticeBox>
         <fieldset className={classes.typeChoices} disabled={!school}>
           <legend>Type</legend>
-          {typeOptions.map(({ label: choice }) => (
+          {typeOptions
+            .filter(({ label }) => label !== "Follow-up" || canFollowUp)
+            .map(({ label: choice }) => (
             <div
               key={choice}
               className={
