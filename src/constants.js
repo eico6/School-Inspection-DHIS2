@@ -19,4 +19,4 @@ export const RECOMMENDATIONS_PROGRAM_ID = "UTyQNH9E9Hy";
 // number of classrooms.
 export const NOT_MORE_THAN = {
   XIgpDhDC4Ol: "ya5SyA5hej4",
-};
+};  
