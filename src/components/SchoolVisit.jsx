@@ -3,7 +3,6 @@ import { NoticeBox, Tag } from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/visitPlanning";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
-import styles from "./SchoolVisit.module.css";
 
 export function ReasonTag({ reason }) {
   return (
@@ -18,7 +17,7 @@ export function ReasonTag({ reason }) {
 }
 
 export function RowActions({ children, className = "" }) {
-  return <div className={`${styles.rowActions} ${className}`}>{children}</div>;
+  return <div className={`${classes.rowActions} ${className}`}>{children}</div>;
 }
 
 export function TimePassedTag({ plan }) {
@@ -46,7 +45,7 @@ export function VisitReason({ need, children }) {
 
 export function SchoolLocation({ school }) {
   return (
-    <span className={styles.location}>
+    <span className={classes.location}>
       {school.location || "Area not recorded"}
     </span>
   );

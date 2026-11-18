@@ -9,7 +9,6 @@ import {
   suggestNextType,
 } from "./inspection";
 import { pointsToFollowUp } from "./form";
-import { coordinatesOf } from "./location";
 import { schoolPriority } from "./schoolPriority";
 
 export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
@@ -59,7 +58,6 @@ export function buildSchools(areas, data, form) {
         location: [district, unit.parent?.parent?.displayName]
           .filter(Boolean)
           .join(", "),
-        coordinates: coordinatesOf(unit.geometry),
         opened: opened === UNKNOWN_OPENING ? null : opened,
         closed: dayOf(unit.closedDate),
         canInspect: Boolean(assigned),

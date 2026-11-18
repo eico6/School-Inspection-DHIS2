@@ -12,7 +12,7 @@ export const AREA_QUERY = {
 
 
 const SCHOOL_FIELDS =
-  "id,displayName,code,openingDate,closedDate,geometry,parent[displayName,parent[displayName]]";
+  "id,displayName,code,openingDate,closedDate,parent[displayName,parent[displayName]]";
 
 const EVENT_FIELDS =
   "event,status,orgUnit,occurredAt,dataValues[dataElement,value],notes[value,storedAt]";
