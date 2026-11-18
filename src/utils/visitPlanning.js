@@ -195,7 +195,7 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
   return { schools: rows.sort(byVisitPriority), plans };
 }
 
-// Sort the Assigned schools table by inspection priority, name, or date.
+// Sort the dashboard table by inspection priority, name, or date.
 // "last" ascending puts the longest wait first: never inspected, then the
 // oldest inspection. Schools that are equal stay A to Z.
 const byName = (a, b) => a.name.localeCompare(b.name);

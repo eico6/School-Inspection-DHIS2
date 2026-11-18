@@ -186,7 +186,7 @@ export function PlannerPage() {
 
   return (
     <Page>
-      <Heading title="Assigned schools" subtitle={subtitle}>
+      <Heading title="Dashboard" subtitle={subtitle}>
         <ButtonStrip>
           <Button
             icon={<IconAdd16 />}

@@ -449,7 +449,7 @@ export function ConfirmationPage() {
         </dl>
         <div className={classes.inline}>
           <Button primary onClick={() => navigate("/")}>
-            Back to assigned schools
+            Back to dashboard
           </Button>
           <Button onClick={() => navigate("/schools/" + school.id)}>
             Go to {school.name}
