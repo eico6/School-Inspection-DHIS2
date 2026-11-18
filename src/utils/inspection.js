@@ -139,8 +139,10 @@ export function buildSubmission(form, school, draft, ids) {
       item.text,
     ),
   );
-  const done = (school.recommendations ?? [])
-    .filter((item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE)
-    .map((item) => updatedRecommendationEvent(form.recommendations, item, DONE));
+  const done = draft.type === "Follow-up"
+    ? (school.recommendations ?? [])
+        .filter((item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE)
+        .map((item) => updatedRecommendationEvent(form.recommendations, item, DONE))
+    : [];
   return [inspection, ...recommendations, ...done];
 }
