@@ -14,3 +14,11 @@
   gap: var(--spacers-dp8);
   white-space: nowrap;
 }
+
+/* When the table wraps (below 1024px, the wide-table breakpoint), the
+   buttons wrap onto more lines too (labels stay whole). */
+@media (max-width: 1023px) {
+  .rowActions {
+    flex-wrap: wrap;
+  }
+}

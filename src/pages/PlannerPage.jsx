@@ -149,7 +149,8 @@ export function PlannerPage() {
       width: "150px",
       ...sortable("last"),
     },
-    { key: "type", label: "Type", width: "110px" },
+    // Mostly repeats the Priority column, so left out on phones.
+    { key: "type", label: "Type", width: "110px", hideOnPhone: true },
     { key: "action", label: "Action", width: "390px", align: "right" },
   ];
 

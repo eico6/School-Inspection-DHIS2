@@ -550,6 +550,13 @@
 .skipLink:focus {
   top: 8px;
 }
+/* Wide tables (960px) no longer fit below 1024px, so they wrap from there.
+   PreviewTable drops their set column widths at the same width. */
+@media (max-width: 1023px) {
+  .wideTable {
+    min-width: 0;
+  }
+}
 @media (max-width: 800px) {
   .page {
     padding: 24px 16px 40px;
@@ -586,6 +593,11 @@
   }
   .tableWrap {
     max-width: 100%;
+  }
+  /* Compact tables wrap their text instead of scrolling sideways.
+     PreviewTable also drops the set column widths at this width. */
+  .compactTable {
+    min-width: 0;
   }
   .recommendationRow,
   .staticRecommendation {

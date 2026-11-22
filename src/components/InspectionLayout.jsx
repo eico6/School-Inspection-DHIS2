@@ -19,6 +19,7 @@ import {
 import { displayDate } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useFormGate } from "../hooks/useFormGate";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import classes from "../App.module.css";
 
 export function Page({ children, size = "wide" }) {
@@ -196,10 +197,25 @@ export function Actions({ children, back }) {
     </div>
   );
 }
-// columns: [{ key, label, width, align, sortDirection, onSort }]. A column
+// columns: [{ key, label, width, align, sortDirection, onSort, hideOnPhone }].
+// A column with `hideOnPhone` is left out on phone-sized screens. A column
 // with `onSort` gets the sort button of DataTableColumnHeader;
 // sortDirection is "asc", "desc" or "default" (not sorted by this column).
-export function PreviewTable({ columns, rows, label }) {
+// On narrow screens the columns lose their set widths (a set width is also
+// the column's minimum), so text and buttons wrap instead of the table
+// scrolling sideways. Wide tables (more than three columns, 960px on desktop)
+// wrap below 1024px, compact ones (640px) below 800px. The same breakpoints
+// are in App.module.css.
+export function PreviewTable({ columns: allColumns, rows, label }) {
+  const wide = allColumns.length > 3;
+  const narrow = useMediaQuery(
+    wide ? "(max-width: 1023px)" : "(max-width: 800px)",
+  );
+  const phone = useMediaQuery("(max-width: 600px)");
+  const widthOf = (column) => (narrow ? undefined : column.width);
+  const columns = phone
+    ? allColumns.filter((column) => !column.hideOnPhone)
+    : allColumns;
   return (
     <div
       className={classes.tableWrap}
@@ -209,7 +225,7 @@ export function PreviewTable({ columns, rows, label }) {
     >
       <div
         className={
-          columns.length > 3 ? classes.wideTable : classes.compactTable
+          wide ? classes.wideTable : classes.compactTable
         }
       >
         <DataTable aria-label={label}>
@@ -218,7 +234,7 @@ export function PreviewTable({ columns, rows, label }) {
               {columns.map((column) => (
                 <DataTableColumnHeader
                   key={column.key}
-                  width={column.width}
+                  width={widthOf(column)}
                   align={column.align}
                   {...(column.onSort
                     ? {
@@ -242,7 +258,7 @@ export function PreviewTable({ columns, rows, label }) {
                   <DataTableCell
                     key={column.key}
                     align={column.align}
-                    width={column.width}
+                    width={widthOf(column)}
                   >
                     {row[column.key]}
                   </DataTableCell>
