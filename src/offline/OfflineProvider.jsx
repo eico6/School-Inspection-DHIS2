@@ -29,9 +29,6 @@ const OfflineContext = createContext({
   discard: () => {},
 });
 
-// Background work: when DHIS2 can be reached, top up the inspection numbers and
-// send whatever is waiting in the outbox. It also shares the queue with the
-// screens and writes a short summary next to DHIS2's Online/Offline badge.
 export function OfflineProvider({ children }) {
   const engine = useDataEngine();
   const { isConnected } = useDhis2ConnectionStatus();
@@ -43,7 +40,7 @@ export function OfflineProvider({ children }) {
   const reload = useCallback(() => {
     listOutbox()
       .then(setItems)
-      .catch(() => {}); // storage unavailable: show an empty queue
+      .catch(() => {});
     setLastSentAt(getLastSentAt());
   }, []);
 
@@ -57,15 +54,13 @@ export function OfflineProvider({ children }) {
     (async () => {
       if (!started.current) {
         started.current = true;
-        await resetInterruptedSends(); // a send cut off by closing the app
+        await resetInterruptedSends();
       }
-      // Independent: failing to top up must not stop the sending.
       await refillEventIds(engine).catch(() => {});
       await sendAll(engine).catch(() => {});
-    })().catch(() => {}); // the next reconnect tries again
+    })().catch(() => {}); 
   }, [isConnected, engine]);
 
-  // "2 waiting to send" next to the Online / Offline badge in the header.
   const waiting = items.filter((item) => item.status !== STATUS.FAILED).length;
   const failed = items.filter((item) => item.status === STATUS.FAILED).length;
   useEffect(() => {

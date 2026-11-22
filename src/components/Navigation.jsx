@@ -45,7 +45,7 @@ export function Navigation() {
           </div>
           <nav>
             <NavLink to="/" end onClick={close}>
-              Assigned schools
+              Dashboard
             </NavLink>
             <NavLink to="/plan" onClick={close}>
               Inspection plan

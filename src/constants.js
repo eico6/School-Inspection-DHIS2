@@ -10,9 +10,13 @@ export const SCOPE_ID = "RlPlK44dtoo";
 // School Inspection event program.
 export const PROGRAM_ID = "UxK2o06ScIe";
 
+// School Inspection Recommendations event program: one event per
+// recommendation. Its questions are read from the program at run time.
+export const RECOMMENDATIONS_PROGRAM_ID = "UTyQNH9E9Hy";
+
 // Number questions whose answer can't be more than another answer:
 // { question: limit }. Classrooms clean and secure can't be more than the
 // number of classrooms.
 export const NOT_MORE_THAN = {
   XIgpDhDC4Ol: "ya5SyA5hej4",
-};
+};  

@@ -102,7 +102,8 @@ export function TypeTag({ type }) {
   return <Tag neutral={type === "Follow-up"}>{type}</Tag>;
 }
 export function StatusTag({ status }) {
-  return <Tag positive={status === "DONE"}>{status}</Tag>;
+  const done = status === "DONE";
+  return <Tag positive={done}>{done ? "Done" : "Not done"}</Tag>;
 }
 export function Steps({ school, type, active }) {
   const base = school ? "/schools/" + school.id : "";
@@ -154,8 +155,6 @@ export function Steps({ school, type, active }) {
                 if (!school && index > 0) event.preventDefault();
                 if (school && locked(step)) {
                   event.preventDefault();
-                  // The form section shows what is missing in a notice box.
-                  // Not loaded yet: the step stays locked until it is.
                   if (gate.firstIncomplete) {
                     navigate(gate.formPath(gate.firstIncomplete), {
                       state: { showErrors: true },
@@ -197,25 +196,20 @@ export function Actions({ children, back }) {
     </div>
   );
 }
-// columns: [{ key, label, width, align, sortDirection, onSort, hideOnPhone }].
-// A column with `hideOnPhone` is left out on phone-sized screens. A column
+// columns: [{ key, label, width, align, sortDirection, onSort }]. A column
 // with `onSort` gets the sort button of DataTableColumnHeader;
 // sortDirection is "asc", "desc" or "default" (not sorted by this column).
 // On narrow screens the columns lose their set widths (a set width is also
 // the column's minimum), so text and buttons wrap instead of the table
 // scrolling sideways. Wide tables (more than three columns, 960px on desktop)
 // wrap below 1024px, compact ones (640px) below 800px. The same breakpoints
-// are in App.module.css.
-export function PreviewTable({ columns: allColumns, rows, label }) {
-  const wide = allColumns.length > 3;
+// are in App.module.css. `tableClassName` replaces the width class.
+export function PreviewTable({ columns, rows, label, tableClassName }) {
+  const wide = columns.length > 3;
   const narrow = useMediaQuery(
     wide ? "(max-width: 1023px)" : "(max-width: 800px)",
   );
-  const phone = useMediaQuery("(max-width: 600px)");
   const widthOf = (column) => (narrow ? undefined : column.width);
-  const columns = phone
-    ? allColumns.filter((column) => !column.hideOnPhone)
-    : allColumns;
   return (
     <div
       className={classes.tableWrap}
@@ -225,7 +219,7 @@ export function PreviewTable({ columns: allColumns, rows, label }) {
     >
       <div
         className={
-          wide ? classes.wideTable : classes.compactTable
+          tableClassName ?? (wide ? classes.wideTable : classes.compactTable)
         }
       >
         <DataTable aria-label={label}>

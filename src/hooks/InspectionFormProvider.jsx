@@ -1,10 +1,9 @@
 import React, { createContext, useContext, useMemo } from "react";
 import { FORM_QUERY } from "../queries/form";
 import { buildForm } from "../utils/form";
+import { buildRecommendationForm } from "../utils/recommendations";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
-// form is null until it has loaded, or when the program is not set up (then
-// `error` says why). The planner works without it; the form pages need it.
 const InspectionFormContext = createContext({
   form: null,
   loading: true,
@@ -19,7 +18,10 @@ export function InspectionFormProvider({ children }) {
     let formError = error ?? null;
     if (data?.program) {
       try {
-        form = buildForm(data.program);
+        form = {
+          ...buildForm(data.program),
+          recommendations: buildRecommendationForm(data.recommendationProgram),
+        };
       } catch (problem) {
         formError = problem;
       }

@@ -21,11 +21,9 @@ const time = (iso) =>
     minute: "2-digit",
   });
 
-// Inspections that are saved on this device but not yet in DHIS2. Shown only
-// when there is something in the queue; sending itself needs no input.
 export function OutboxPanel() {
   const { items, retry, discard } = useOutbox();
-  const [deleting, setDeleting] = useState(null); // the item being deleted
+  const [deleting, setDeleting] = useState(null); 
   if (items.length === 0) return null;
 
   return (
@@ -114,7 +112,6 @@ export function OutboxPanel() {
   );
 }
 
-// "Last sent 14:05", for the planner page. Nothing until something was sent.
 export function LastSent() {
   const { lastSentAt, items } = useOutbox();
   if (!lastSentAt || items.length > 0) return null;

@@ -162,8 +162,6 @@ export function missingAnswers(sections, answers) {
     .filter((item) => item.fields.length > 0);
 }
 
-// How many questions of a section are dealt with: answered, or a condition
-// that does not apply. The total stays the number of questions in the section.
 export function doneCount(section, answers) {
   return section.fields.filter((field) => {
     const answer = answers[field.id];
@@ -174,12 +172,9 @@ export function doneCount(section, answers) {
   }).length;
 }
 
-// The questions of a section the inspector has to see now.
 export const visibleFields = (section, answers) =>
   section.fields.filter((field) => !isHidden(section, field, answers));
 
-// New answers after one question changed. When its condition question stops
-// applying, that answer is cleared so no stale rating is sent.
 export function applyAnswer(sections, answers, fieldId, value) {
   const next = { ...answers, [fieldId]: value };
   for (const section of sections) {
@@ -194,11 +189,6 @@ export function applyAnswer(sections, answers, fieldId, value) {
   return next;
 }
 
-// program: the FORM_QUERY result. Returns
-//   { stageId, typeElementId, sections: [{ id, label, fields }] }
-// The Inspection Type question is found by its option codes, not by its UID,
-// and is left out of `sections` (it is chosen on the start page).
-// Throws an Error with a plain message when the program is not set up.
 export function buildForm(program) {
   const stage = program?.programStages?.[0];
   if (!stage) {
@@ -221,13 +211,12 @@ export function buildForm(program) {
     .filter((item) => item !== typeItem)
     .map(toField);
   const fieldById = new Map(fields.map((field) => [field.id, field]));
-  // Link each limited question to its limit (see NOT_MORE_THAN). Skipped when
-  // either question is not in the program.
   for (const [id, limitId] of Object.entries(NOT_MORE_THAN)) {
     const field = fieldById.get(id);
     const limit = fieldById.get(limitId);
     if (field && limit) {
       field.notMoreThan = { id: limit.id, label: limit.label };
+      field.dependsOn = limit.id;
     }
   }
   const placed = new Set();
@@ -247,7 +236,6 @@ export function buildForm(program) {
     })
     .filter((section) => section.fields.length > 0);
 
-  // Questions that belong to no section still have to be asked.
   const rest = fields.filter((field) => !placed.has(field.id));
   if (rest.length > 0) {
     sections.push({
@@ -267,7 +255,6 @@ export function buildForm(program) {
 export const isAnswered = (value) =>
   value !== undefined && value !== null && value !== "";
 
-// A stored value as the inspector reads it: "true" → Yes, "3" → Good.
 export function formatAnswer(field, value) {
   if (!isAnswered(value)) return "—";
   if (field.kind === "boolean") return value === "true" ? "Yes" : "No";
@@ -277,25 +264,14 @@ export function formatAnswer(field, value) {
   return value;
 }
 
-// --- What a follow-up should look at again (visit planner)
-
-// Condition ratings Inadequate and Needs Improvement (option codes 1 and 2 of
-// the 1–4 condition scale in DHIS2).
 const LOW_RATINGS = ["1", "2"];
 
-// An answer a follow-up should look at again: something the school does not
-// have (the yes/no questions ask whether something is available), or a
-// condition (a choice that belongs to the question before it, see
-// linkConditions) rated Inadequate or Needs Improvement.
 export const needsFollowUp = (field, value) =>
   (field.kind === "boolean" && value === "false") ||
   (field.kind === "choice" &&
     Boolean(field.dependsOn) &&
     LOW_RATINGS.includes(value));
 
-// All such answers of one inspection, in the order of the form.
-// form = see buildForm, or null when it could not be loaded (then there are
-// none). values = { [dataElementId]: value }.
 export function pointsToFollowUp(form, values) {
   return (form?.sections ?? [])
     .flatMap((section) => section.fields)

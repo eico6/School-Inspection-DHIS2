@@ -20,7 +20,7 @@ import {
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
-import { summariseRecommendations } from "../utils/inspection";
+import { summariseRecommendations } from "../utils/recommendations";
 import searchIcon from "../assets/inspection/search.svg";
 import classes from "../App.module.css";
 
@@ -41,8 +41,6 @@ export function SchoolPage() {
   return <SchoolLog school={school} />;
 }
 
-// The school log: every inspection of one school, newest first. Separate
-// component so the history is only requested once the school is known.
 function SchoolLog({ school }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");

@@ -1,7 +1,5 @@
-import { PROGRAM_ID } from "../constants";
+import { PROGRAM_ID, RECOMMENDATIONS_PROGRAM_ID } from "../constants";
 
-// The questionnaire, read from DHIS2: stage, sections, questions and the answer
-// options of each question. Turned into the form by utils/form.js.
 export const FORM_QUERY = {
   program: {
     resource: "programs",
@@ -10,6 +8,17 @@ export const FORM_QUERY = {
       fields: [
         "id",
         "programStages[id,programStageSections[id,displayName,sortOrder,dataElements[id]],programStageDataElements[compulsory,sortOrder,dataElement[id,displayName,displayFormName,valueType,optionSet[id,options[code,displayName,sortOrder]]]]]",
+      ],
+    },
+  },
+  // The recommendation program: its stage and its three questions.
+  recommendationProgram: {
+    resource: "programs",
+    id: RECOMMENDATIONS_PROGRAM_ID,
+    params: {
+      fields: [
+        "id",
+        "programStages[id,programStageDataElements[dataElement[id,valueType,optionSet[id,options[code]]]]]",
       ],
     },
   },

@@ -14,7 +14,7 @@ Use this reference when implementing school selection, form loading, history, su
 | `GET /api/tracker/events?program=UxK2o06ScIe&orgUnit={schoolId}` | Get a school's previous inspections. |
 | `GET /api/tracker/events/{eventId}` | Get one inspection. |
 | `POST /api/tracker?async=false` | Save a new inspection. |
-| `POST /api/tracker?async=false&importStrategy=UPDATE` | Append a recommendation status note to an existing inspection. |
+| `GET /api/tracker/events?program=UTyQNH9E9Hy&orgUnit={id}&orgUnitMode=DESCENDANTS` | Read the recommendations (one event each) of a school or a district. |
 | `GET /api/userDataStore/school-inspection/visit-plans` | Read the inspector's visit plan. |
 | `PUT /api/userDataStore/school-inspection/visit-plans` | Save the inspector's visit plan. |
 
@@ -127,7 +127,7 @@ Rules the app adds on top (`src/utils/form.js`):
 
 - A rating (condition) question that follows a yes/no or a number question is asked only when that answer says the thing exists: Yes, or a number above 0. After No it is left blank and not sent. It is shown as "Not applicable", and it never blocks the inspector.
 - A shown question needs a valid answer before the inspector can go to the next section, to recommendations or to the review. `0` is a valid number, a negative number is not.
-- Classrooms clean and secure cannot be more than the number of classrooms (`NOT_MORE_THAN` in `src/constants.js`).
+- Classrooms clean and secure is asked only when the total number of classrooms is above 0. The answer cannot exceed that total (`NOT_MORE_THAN` in `src/constants.js`). Clearing the total or setting it to 0 clears the dependent answer.
 - The date of an inspection cannot be in the future.
 
 No program rules are currently configured (`programRules?filter=program.id:eq:UxK2o06ScIe`). Allow blank optional answers, but still handle server validation of types, dates, assignments, and permissions through the import report.
@@ -208,16 +208,21 @@ History reads must request `dataValues[dataElement,value]` and locate this data 
 
 The data element must be assigned to the School Inspection stage for DHIS2 to accept it on import. Treat a missing type answer as an unknown recorded type. The earlier `[INSPECTION type=ROUTINE]` / `[INSPECTION type=FOLLOW_UP]` note convention is superseded for new submissions.
 
-### Recommendations stored in notes
+### Recommendations: a program of their own
 
-Recommendations use this prefix:
+Each recommendation is one event of the **School Inspection Recommendations** program (`UTyQNH9E9Hy`, an event program, `WITHOUT_REGISTRATION`, one non-repeatable stage). The program UID is the only UID in `src/constants.js`; its questions are read from the program and found by their type (`buildRecommendationForm` in `src/utils/recommendations.js`):
 
-```text
-[REC id=abc123 status=NOT_STARTED] Repair the library roof.
-[REC id=abc123 status=DONE] Repair the library roof.
-```
+| Question | Value type | Holds |
+| --- | --- | --- |
+| Recommendation text | `LONG_TEXT` | What should be improved. |
+| Recommendation status | `TEXT` with option set (`NOT_DONE`, `DONE`) | Whether it is done. |
+| Recommendation inspection | `TEXT`, no option set | The UID of the inspection event it came from. |
 
-Generate a unique recommendation ID when creating it; retain it in subsequent status notes. Group recommendation notes by this ID and use `storedAt` to find the latest status, displaying one recommendation. Do not group by text or confuse the recommendation ID with the DHIS2 note ID. Parse only recognized prefixes as app metadata; existing unprefixed comments are ordinary notes, not encoded recommendation records.
+The event's `orgUnit` is the school and its `occurredAt` the date of the inspection that made it. A recommendation has two states, `NOT_DONE` and `DONE`.
+
+[Read a school's recommendations](https://research.im.dhis2.org/in5320g12/api/tracker/events?program=UTyQNH9E9Hy&orgUnit=RVonF1pqAyH&fields=event,status,orgUnit,occurredAt,dataValues%5BdataElement,value%5D). The planner reads them for the whole district with `orgUnitMode=DESCENDANTS`. A recommendation belongs to an inspection through its inspection value, and an open one (`NOT_DONE`) stays on the follow-up checklist until it is ticked done, whichever inspection it came from.
+
+The earlier convention of `[REC id=… status=…]` notes on the inspection event is not used any more. An old note is an ordinary comment.
 
 ## 4. Save a new inspection
 
@@ -228,6 +233,7 @@ Send this example body to `POST /api/tracker?async=false`:
   "events": [
     {
       "program": "UxK2o06ScIe",
+      "event": "<uid of the inspection>",
       "programStage": "eJiBjm9Rl7E",
       "orgUnit": "RVonF1pqAyH",
       "occurredAt": "2026-10-28",
@@ -235,11 +241,22 @@ Send this example body to `POST /api/tracker?async=false`:
       "dataValues": [
         { "dataElement": "hf7hPfFGfch", "value": "ROUTINE_INSPECTION" },
         { "dataElement": "ya5SyA5hej4", "value": "20" },
+        { "dataElement": "XIgpDhDC4Ol", "value": "15" },
         { "dataElement": "Nvp4hIbXrzF", "value": "true" },
         { "dataElement": "gzhjCMe7OyS", "value": "4" }
-      ],
-      "notes": [
-        { "value": "[REC id=abc123 status=NOT_STARTED] Repair the library roof." }
+      ]
+    },
+    {
+      "event": "<uid of the recommendation>",
+      "program": "UTyQNH9E9Hy",
+      "programStage": "vNiRndtOEia",
+      "orgUnit": "RVonF1pqAyH",
+      "occurredAt": "2026-10-28",
+      "status": "COMPLETED",
+      "dataValues": [
+        { "dataElement": "TWUCk5q1c11", "value": "Repair the library roof" },
+        { "dataElement": "zOqGSI5t5j8", "value": "NOT_DONE" },
+        { "dataElement": "eFRHDX2SWFD", "value": "<uid of the inspection event>" }
       ]
     }
   ]
@@ -248,19 +265,19 @@ Send this example body to `POST /api/tracker?async=false`:
 
 Replace `orgUnit`, `occurredAt` and `dataValues` with the selected school, inspection date and entered answers. Send values as strings, including numbers and booleans.
 
-Include the chosen inspection type in `dataValues` and any new recommendations in `notes`. Every event also has its own `event` UID (shown in section 7), which the example body above leaves out for brevity. `buildEvent()` in `src/utils/inspection.js` builds the event and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends it. DHIS2 generates each note's ID, timestamp and author. The recommendation ID in the prefix is generated by our app and is independent of the note ID.
+When the classroom total is zero, omit the hidden clean and secure classroom count from `dataValues`. Its program stage data element must have `compulsory: false` in DHIS2, like the other conditional questions. The app requires an answer when the total is above zero.
+
+Include the chosen inspection type in `dataValues`. One request saves the inspection, one recommendation event for each new recommendation, and, for follow-up inspections, the earlier recommendations the inspector ticked as done (section 5). The import is all or nothing: if any event is refused, none is saved. Every event has its own `event` UID (section 7), which the recommendation events carry in their inspection value. `buildSubmission()` in `src/utils/inspection.js` builds the events and `SUBMIT_INSPECTION` in `src/queries/inspection.js` sends them. Both programs must be assigned to the school, or the whole request is refused with `E1029`.
 
 `async=false` returns the import report in the same request. Check the report before showing success. Keep the draft if saving fails.
 
 ## 5. Update a recommendation's status
 
-Append a new note to the **original inspection**, even when the recommendation is completed during a follow-up visit. Keep its recommendation ID and text, changing only the status. This gives the app an updated recommendation while retaining the original note in DHIS2.
+A recommendation is marked done by sending its event again with the status `DONE`, in the same request that saves the inspection (`updatedRecommendationEvent` in `src/utils/recommendations.js`):
 
-1. Load the original event and preserve its scalar fields, including its UID, school, program, stage, occurrence date, and completion status. Do not replace them with the current follow-up's values.
-2. Send it to `POST /api/tracker?async=false&importStrategy=UPDATE`, with the new status note in `notes`. Unchanged collection items, including existing answers and notes, can be omitted; do not resend old notes as new comments. See the [Tracker update contract](https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/tracker.html#update).
-3. Check the import report, then reload notes to derive the displayed recommendation status. Preserve the pending change and show the error if the update fails.
-
-The program has expiry settings (`expiryDays: 15`, `completeEventsExpiryDays: 0`). The current account reports program/stage data write access and has `ALL` and `F_EDIT_EXPIRED` authorities, so it is suitable for testing older-event updates. Do not assume every inspector account has those privileges. Handle rejected updates without showing the recommendation as successfully saved. This path has not yet been write-tested.
+- Send the whole event: its UID, program, stage, school, `occurredAt`, `status`, and all three data values (text and inspection unchanged, status `DONE`). The import strategy is `CREATE_AND_UPDATE`, so the same request creates the new events and updates the old ones.
+- Only ticked recommendations are sent. An unticked one is not touched.
+- The recommendation program has no expiry (`expiryDays: 0`, `completeEventsExpiryDays: 0`), so older events can be updated. This was set up on 18 Nov 2026 and has not been write-tested yet; read access and reported permissions alone do not prove an import will succeed.
 
 ## 6. Visit plans
 
@@ -348,7 +365,7 @@ Not built yet: drafts that survive a reload, loading every school's history in a
 
 ## Form fields
 
-Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2; this table is for reference, and the IDs in it are not in the code.
+Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstanding** (option set `SGCIMWrjdpI`). The `SI -` label prefix is omitted below (the app also cuts it off). The app reads the form from DHIS2. Assigned schools priority uses the data element IDs for the answers it checks.
 
 | Section | Question | Data element ID | Input |
 | --- | --- | --- | --- |
@@ -372,6 +389,14 @@ Ratings: **1 = Inadequate · 2 = Needs Improvement · 3 = Good · 4 = Outstandin
 | Resources | Playground condition | `JzZfwXtdL6G` | Rating 1–4 |
 
 The sections are the ones in DHIS2 and their names can change there without any change in the app.
+
+## School priority
+
+| Priority | When a school gets it |
+|---|---|
+| **High** | The school has never been inspected, its last inspection was **more than 365 days ago**, or that inspection recorded a problem with **handwashing, toilets, or clean water**. |
+| **Medium** | No High rule applies, and the last inspection was **184–365 days ago** or recorded a problem with **anti-bullying policy, electricity, classroom cleanliness and security, or the computer lab**. |
+| **Low** | Neither High nor Medium applies. |
 
 ## In the app
 

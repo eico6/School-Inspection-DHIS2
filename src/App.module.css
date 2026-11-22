@@ -145,6 +145,51 @@
 .compactTable {
   min-width: 640px;
 }
+.assignedSchoolsTable {
+  container: assigned-schools / inline-size;
+}
+@container assigned-schools (max-width: 920px) {
+  .assignedSchoolsTable .assignedSchoolActions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+.priorityBadge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 3px;
+}
+.priorityBadge[data-priority="High"] {
+  background: #fce8e6;
+  color: #8c2520;
+}
+.priorityBadge[data-priority="Medium"] {
+  background: #fff1d6;
+  color: #744600;
+}
+.priorityBadge[data-priority="Low"] {
+  background: #e4f4e9;
+  color: #205b38;
+}
+.location {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacers-dp8);
+  white-space: nowrap;
+}
+/* When a wide table wraps (below 1024px), the buttons wrap onto more lines
+   too (labels stay whole). */
+@media (max-width: 1023px) {
+  .rowActions {
+    flex-wrap: wrap;
+  }
+}
 .cellStack {
   display: flex;
   flex-direction: column;
@@ -415,7 +460,6 @@
   flex-direction: column;
   gap: 12px;
 }
-.recommendationRow,
 .staticRecommendation {
   border: 1px solid var(--colors-grey300);
   border-radius: 3px;
@@ -429,16 +473,20 @@
   font: inherit;
   color: inherit;
 }
-.recommendationRow {
-  cursor: pointer;
-}
-.recommendationRow > :nth-child(2),
 .staticRecommendation > :first-child {
   flex: 1;
 }
-.selectedRecommendation {
-  border-color: var(--colors-blue700);
-  outline: 1px solid var(--colors-blue700);
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--colors-grey300);
+}
+.checklist li:last-child {
+  border-bottom: 0;
 }
 .previewLink {
   display: flex;
@@ -599,7 +647,6 @@
   .compactTable {
     min-width: 0;
   }
-  .recommendationRow,
   .staticRecommendation {
     flex-wrap: wrap;
   }
@@ -618,23 +665,4 @@
   color: white;
   border-radius: 3px;
   padding-inline: 8px;
-}
-
-/* Temporary development guidance, distinct from normal secondary text. */
-.developerNote {
-  color: #7b1fa2;
-}
-.developerNotice {
-  color: #7b1fa2;
-  background: #faf5ff;
-  border: 1px dashed #b87acc;
-  border-radius: 4px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.developerNotice h2 {
-  font-size: 14px;
-  line-height: 20px;
 }

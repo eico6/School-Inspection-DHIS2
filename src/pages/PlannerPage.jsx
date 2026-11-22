@@ -23,29 +23,21 @@ import {
   TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
-import {
-  RowActions,
-  TimePassedTag,
-  VisitReason,
-} from "../components/SchoolVisit";
+import { RowActions } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import { displayDate, explainProblem } from "../utils/plans";
-import { REASONS, countReasons, sortSchools } from "../utils/priority";
+import { REASONS, countReasons, sortSchools } from "../utils/visitPlanning";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
 const BY_PRIORITY = { key: "priority", direction: "asc" };
 
-// The reasons the list can be filtered by, in priority order (REASONS). Up to
-// date and closed schools need no visit, so they are only under All schools.
 const SHOW = REASONS.filter(
   (reason) => reason.id !== "upToDate" && reason.id !== "closed",
 );
 
-// The search, sort and page the inspector last chose, kept while the app is
-// open, so that coming back from a school does not reset the list.
 const lastUsed = {
   search: "",
   area: "all",
@@ -63,27 +55,14 @@ function useLastUsed(name) {
   return [value, change];
 }
 
-// The type of inspection to carry out: the planned one, or the suggested one
-// when no visit is planned.
 function VisitType({ school }) {
   const type = school.nextVisit?.type ?? school.suggested;
-  return (
-    <div className={classes.cellStack}>
-      <span>
-        <TypeTag type={type} />
-      </span>
-      <span className={classes.muted}>
-        {school.nextVisit ? "Planned" : "Suggested"}
-      </span>
-    </div>
-  );
+  return <TypeTag type={type} />;
 }
 
 export function PlannerPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Set by the Plan visit form when it was opened from this page. Kept for this
-  // visit to the page only, so "Visit planned" does not come back on reload.
   const [added] = useState(location.state);
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true });
@@ -96,9 +75,8 @@ export function PlannerPage() {
   const [show, setShow] = useLastUsed("show");
   const [sort, setSort] = useLastUsed("sort");
   const [page, setPage] = useLastUsed("page");
-  const [dialog, setDialog] = useState(null); // { kind, plan }
+  const [dialog, setDialog] = useState(null);
 
-  // Any change to the search or the order starts again at the first page.
   const restart = (change) => (value) => {
     change(value);
     setPage(1);
@@ -126,7 +104,6 @@ export function PlannerPage() {
   const dialogSchool =
     dialog && schools.find((school) => school.id === dialog.plan.schoolId);
 
-  // Sorting by a column; back to visit priority when the column is reset.
   const sortable = (key) => ({
     sortDirection: sort.key === key ? sort.direction : "default",
     onSort: (direction) =>
@@ -140,7 +117,7 @@ export function PlannerPage() {
     {
       key: "priority",
       label: "Priority",
-      width: "240px",
+      width: "100px",
       ...sortable("priority"),
     },
     {
@@ -149,24 +126,21 @@ export function PlannerPage() {
       width: "150px",
       ...sortable("last"),
     },
-    // Mostly repeats the Priority column, so left out on phones.
-    { key: "type", label: "Type", width: "110px", hideOnPhone: true },
-    { key: "action", label: "Action", width: "390px", align: "right" },
+    { key: "type", label: "Suggested", width: "110px" },
+    { key: "action", label: "Action", align: "right" },
   ];
 
   function startInspection(school) {
-    // A planned visit starts with the type that was planned.
     if (school.nextVisit) {
       preview.updateDraft(school, { type: school.nextVisit.type });
     }
     navigate("/schools/" + school.id + "/inspect");
   }
 
-  // The same actions as in the inspection plan for a planned or missed visit.
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     return (
-      <RowActions>
+      <RowActions className={classes.assignedSchoolActions}>
         {!school.missedVisit && (
           <Button
             small
@@ -212,7 +186,7 @@ export function PlannerPage() {
 
   return (
     <Page>
-      <Heading title="Assigned schools" subtitle={subtitle}>
+      <Heading title="Dashboard" subtitle={subtitle}>
         <ButtonStrip>
           <Button
             icon={<IconAdd16 />}
@@ -331,28 +305,26 @@ export function PlannerPage() {
             <>
               <PreviewTable
                 label="Assigned schools"
+                tableClassName={classes.assignedSchoolsTable}
                 columns={columns}
                 rows={visible.map((school) => ({
                   id: school.id,
                   school: (
                     <div className={classes.cellStack}>
                       <Link to={"/schools/" + school.id}>{school.name}</Link>
-                      <span className={classes.muted}>{school.location}</span>
                     </div>
                   ),
                   priority: (
-                    <VisitReason need={school.need}>
-                      {school.nextVisit && (
-                        <TimePassedTag plan={school.nextVisit} />
-                      )}
-                    </VisitReason>
+                    <span className={classes.priorityBadge} data-priority={school.priority}>
+                      {school.priority}
+                    </span>
                   ),
                   last: school.date ? (
                     <div className={classes.cellStack}>
                       {school.date}
-                      <span className={classes.muted}>
-                        {[school.ago, school.type].filter(Boolean).join(" · ")}
-                      </span>
+                      {school.type && (
+                        <span className={classes.muted}>{school.type}</span>
+                      )}
                     </div>
                   ) : (
                     <span className={classes.muted}>Never</span>

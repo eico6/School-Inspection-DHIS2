@@ -42,15 +42,18 @@ import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
-import { previousRecommendations, newRecommendations } from "../preview/data";
+import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
 
 function AnswerSections({ school, draft, report = false }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
-  const { entries } = useSchoolHistory(school.id);
-  // The report shows the chosen visit (?event=), the review compares with the latest.
+  const showComparison =
+    !report && draft?.type === "Follow-up" && Boolean(school.date);
+  const { entries } = useSchoolHistory(
+    report || showComparison ? school.id : undefined,
+  );
   const entry =
     (report && entries.find((item) => item.id === params.get("event"))) ||
     entries[0];
@@ -92,7 +95,7 @@ function AnswerSections({ school, draft, report = false }) {
             label: report ? school.date : "This visit",
             width: "230px",
           },
-          ...(!report && school.date
+          ...(showComparison
             ? [
                 {
                   key: "previous",
@@ -113,20 +116,22 @@ function AnswerSections({ school, draft, report = false }) {
                 draft.answers[field.id] !== ""
               ? formatAnswer(field, draft.answers[field.id])
               : <span className={classes.muted}>Not answered</span>,
-          previous: formatAnswer(field, previousValues[field.id]),
+          ...(showComparison && {
+            previous: formatAnswer(field, previousValues[field.id]),
+          }),
         }))}
       />
     </CollapsiblePanel>
   ));
 }
 
-function RecommendationList({ items }) {
+function RecommendationList({ items, showStatus = true }) {
   return (
     <ul className={classes.recommendations}>
       {items.map((item) => (
         <li className={classes.staticRecommendation} key={item.id}>
           <span>{item.text}</span>
-          <StatusTag status={item.status} />
+          {showStatus && <StatusTag status={item.status} />}
         </li>
       ))}
     </ul>
@@ -138,13 +143,11 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
-  const [confirming, setConfirming] = useState(false); // "Are you sure?" open
+  const [confirming, setConfirming] = useState(false);
   const navigate = useNavigate();
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
-  // No inspection in progress (submitted, or the page was reloaded).
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
-  // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
     return (
       <Navigate
@@ -155,14 +158,18 @@ export function ReviewPage() {
     );
   }
   const base = "/schools/" + school.id;
+  const isFollowUp = draft.type === "Follow-up";
+  const previousOpen = isFollowUp
+    ? (school.recommendations ?? []).filter(isOpenRecommendation)
+    : [];
+  const previousDone = previousOpen.filter(
+    (item) => draft.statuses[item.id] === DONE,
+  ).length;
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
 
-  // The first click only asks. Nothing is sent until the inspector confirms.
   function askToSubmit() {
     if (missing.length > 0) {
-      // Nothing is sent until every mandatory question is answered. The form
-      // section shows what is missing in a notice box.
       navigate(gate.formPath(missing[0].section), {
         state: { showErrors: true },
       });
@@ -174,10 +181,7 @@ export function ReviewPage() {
   async function handleSubmit() {
     const result = await submit(school, draft);
     setConfirming(false);
-    if (!result) return; // keep the draft and show the errors
-    // The draft is not cleared here: while this page is still on screen an
-    // empty draft would send the inspector away. The confirmation page clears
-    // it once it is showing.
+    if (!result) return;
     navigate(base + "/confirmation-preview", {
       state: { submitted: draft, queued: result.status === "queued" },
     });
@@ -193,23 +197,29 @@ export function ReviewPage() {
       />
       <Panel>
         <div className={classes.summary}>
-          <div>
-            <span className={classes.muted}>Previous recommendations</span>
-            <p className={school.date ? classes.developerNote : undefined}>
-              {school.date ? "3 examples" : "None"}
-            </p>
-          </div>
+          {isFollowUp && (
+            <div>
+              <span className={classes.muted}>Previous recommendations</span>
+              <p>
+                {previousOpen.length
+                  ? previousDone + " of " + previousOpen.length + " marked done"
+                  : "None open"}
+              </p>
+            </div>
+          )}
           <div>
             <span className={classes.muted}>New recommendations</span>
-            <p className={classes.developerNote}>2 examples</p>
+            <p>{(draft.recommendations ?? []).length || "None"}</p>
           </div>
-          <div>
-            <span className={classes.muted}>Compared with</span>
-            <p>
-              {school.date ? "Latest inspection" : "No previous inspection"}
-            </p>
-          </div>
-          {school.date && draft.type === "Follow-up" && (
+          {isFollowUp && (
+            <div>
+              <span className={classes.muted}>Compared with</span>
+              <p>
+                {school.date ? "Latest inspection" : "No previous inspection"}
+              </p>
+            </div>
+          )}
+          {isFollowUp && school.date && (
             <Button
               small
               icon={<IconEdit16 />}
@@ -223,13 +233,25 @@ export function ReviewPage() {
       <AnswerSections school={school} draft={draft} />
       <Panel
         title={
-          <>
-            Recommendations from this inspection{" "}
-            <span className={classes.developerNote}>(2 examples)</span>
-          </>
+          "Recommendations from this inspection (" +
+          (draft.recommendations ?? []).length +
+          ")"
+        }
+        action={
+          <Button
+            small
+            icon={<IconEdit16 />}
+            onClick={() => navigate(base + "/inspect/recommendations")}
+          >
+            Edit
+          </Button>
         }
       >
-        <RecommendationList items={newRecommendations} />
+        {(draft.recommendations ?? []).length === 0 ? (
+          <p className={classes.muted}>No new recommendations.</p>
+        ) : (
+          <RecommendationList items={draft.recommendations} showStatus={false} />
+        )}
       </Panel>
       {errors.length > 0 && (
         <NoticeBox error title="Inspection not saved">
@@ -294,8 +316,14 @@ export function ReviewPage() {
 
 export function ReportPage() {
   const { school, draft } = useSchoolPreview();
+  const { entries } = useSchoolHistory(school?.id);
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
+  // The inspection chosen in the school log (?event=), or the latest.
+  const entry =
+    entries.find((item) => item.id === params.get("event")) ?? entries[0];
+  const recommendations = entry?.recommendations ?? [];
   const base = "/schools/" + school.id;
   return (
     <Page>
@@ -304,30 +332,44 @@ export function ReportPage() {
         title="Inspection report"
         subtitle={
           school.name +
-          (school.date
-            ? " · " + school.date + " · Example inspector"
+          (entry
+            ? " · " + entry.date + (entry.inspector ? " · " + entry.inspector : "")
             : " · No previous inspection")
         }
       >
         {school.type && <TypeTag type={school.type} />}
       </Heading>
-      {school.date ? (
+      {entry ? (
         <>
           <Panel>
             <div className={classes.summary}>
               <div>
                 <span className={classes.muted}>Recommendations</span>
-                <p>2 not started · 1 done</p>
+                <p>
+                  {recommendations.filter(isOpenRecommendation).length} open ·{" "}
+                  {recommendations.filter((item) => item.status === DONE).length}{" "}
+                  done
+                </p>
               </div>
               <div>
                 <span className={classes.muted}>Inspection</span>
-                <p>Latest visit · Example report</p>
+                <p>{entry?.type ?? "Inspection"} · {entry?.date}</p>
               </div>
             </div>
           </Panel>
           <AnswerSections school={school} draft={draft} report />
-          <Panel title="Recommendations from this inspection (3)">
-            <RecommendationList items={previousRecommendations} />
+          <Panel
+            title={
+              "Recommendations from this inspection (" +
+              recommendations.length +
+              ")"
+            }
+          >
+            {recommendations.length === 0 ? (
+              <p className={classes.muted}>No recommendations.</p>
+            ) : (
+              <RecommendationList items={recommendations} />
+            )}
           </Panel>
         </>
       ) : (
@@ -351,29 +393,21 @@ export function ReportPage() {
 }
 
 export function ConfirmationPage() {
-  const { school, draft: currentDraft } = useSchoolPreview();
+  const { school } = useSchoolPreview();
   const { clearDraft } = usePreview();
   const navigate = useNavigate();
   const submittedDraft = useLocation().state?.submitted;
-  const queued = Boolean(useLocation().state?.queued); // saved here, not sent yet
-  // A real submit: the inspection is sent, so the unfinished draft is done.
+  const queued = Boolean(useLocation().state?.queued); 
   useEffect(() => {
     if (submittedDraft && school) clearDraft(school.id);
-  }, [submittedDraft, school?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // After a real submit the draft is cleared, so the page shows what was sent.
-  const draft = submittedDraft ?? currentDraft;
+  }, [submittedDraft, school?.id]);
   if (!school) return <MissingSchool />;
+  if (!submittedDraft) {
+    return <Navigate to={"/schools/" + school.id} replace />;
+  }
+
   return (
     <Page size="confirmation">
-      {!submittedDraft && (
-        <aside className={classes.developerNotice} role="note">
-          <h2>Confirmation screen preview</h2>
-          <p>
-            No inspection has been submitted. This shows the planned
-            confirmation layout.
-          </p>
-        </aside>
-      )}
       <Panel>
         <div className={classes.successHeading}>
           <span className={classes.successIcon}>
@@ -383,17 +417,11 @@ export function ConfirmationPage() {
             <h1 tabIndex={-1}>
               {queued ? "Inspection saved on this device" : "Inspection submitted"}
             </h1>
-            {queued ? (
+            {queued && (
               <p>
                 There is no connection to DHIS2. It will be sent automatically
                 when you are back online.
               </p>
-            ) : (
-              !submittedDraft && (
-                <p className={classes.developerNote}>
-                  Example confirmation only
-                </p>
-              )
             )}
           </div>
         </div>
@@ -404,20 +432,25 @@ export function ConfirmationPage() {
           </div>
           <div>
             <dt>Type</dt>
-            <dd>{draft.type}</dd>
+            <dd>{submittedDraft.type}</dd>
           </div>
           <div>
             <dt>Inspection date</dt>
-            <dd>{displayDate(draft.date)}</dd>
+            <dd>{displayDate(submittedDraft.date)}</dd>
           </div>
           <div>
             <dt>New recommendations</dt>
-            <dd>2 examples, shown at the next follow-up</dd>
+            <dd>
+              {(submittedDraft.recommendations ?? []).length
+                ? (submittedDraft.recommendations ?? []).length +
+                  ", shown at the next follow-up"
+                : "None"}
+            </dd>
           </div>
         </dl>
         <div className={classes.inline}>
           <Button primary onClick={() => navigate("/")}>
-            Back to assigned schools
+            Back to dashboard
           </Button>
           <Button onClick={() => navigate("/schools/" + school.id)}>
             Go to {school.name}

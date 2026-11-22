@@ -1,24 +1,18 @@
 import { useState } from "react";
 import { useAlert, useDataEngine } from "@dhis2/app-runtime";
-import { buildEvent } from "../utils/inspection";
+import { buildSubmission } from "../utils/inspection";
 import { addToOutbox, claimOutboxItem } from "../offline/outbox";
 import { takeEventId } from "../offline/eventIds";
 import { sendItem } from "../offline/sync";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useErrorAlert } from "./useErrorAlert";
 
-// submit(school, draft) first saves the finished inspection on this device (the
-// outbox), then sends it. It resolves to
-//   { status: "sent" }    DHIS2 accepted it
-//   { status: "queued" }  no connection: saved here, sent automatically later
-//   null                  DHIS2 refused it or it could not be saved; the
-//                         messages are in `errors` and the caller keeps the draft
+
 export function useSubmitInspection() {
   const engine = useDataEngine();
   const { form } = useInspectionForm();
   const [errors, setErrors] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  // DHIS2 alert bars. The text is passed to show() so it can name the school.
   const { show: showSaved } = useAlert(({ message }) => message, {
     success: true,
     duration: 6000,
@@ -41,11 +35,14 @@ export function useSubmitInspection() {
     }
     setSubmitting(true);
     try {
-      const eventId = await takeEventId(engine);
-      const event = buildEvent(form, school, draft, eventId);
-      // Saved on this device first: from here on the inspection cannot be lost.
+      // One UID for the inspection, and one for each new recommendation.
+      const ids = [];
+      for (let i = 0; i <= (draft.recommendations ?? []).length; i++) {
+        ids.push(await takeEventId(engine));
+      }
+      const events = buildSubmission(form, school, draft, ids);
       const queued = await addToOutbox({
-        event,
+        events,
         school,
         type: draft.type,
         date: draft.date,

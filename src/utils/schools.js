@@ -4,36 +4,35 @@ import {
   formatAgo,
   formatDate,
   inspectionTypeOf,
-  isOpenRecommendation,
-  parseRecommendations,
   suggestNextType,
 } from "./inspection";
+import { isOpenRecommendation, toRecommendation } from "./recommendations";
 import { pointsToFollowUp } from "./form";
-import { coordinatesOf } from "./location";
+import { schoolPriority } from "./schoolPriority";
 
-// The response key is "events" on DHIS2 2.41+ and "instances" on older servers.
 export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
 
-// DHIS2 fills in 1 Jan 1970 when the opening date of a school is not known.
 const UNKNOWN_OPENING = "1970-01-01";
 
 const dayOf = (iso) => (iso ? iso.slice(0, 10) : null);
 
-// Merge the schools and inspections of all assigned areas into the shape the
-// pages use. `form` (see utils/form.js) tells the inspection type and the
-// points to follow up; it can be null when it could not be loaded.
-// data.programUnits lists the schools that can be inspected; only those are
-// shown.
 export function buildSchools(areas, data, form) {
   const units = new Map();
   const areaOf = new Map();
-  const inspections = new Map(); // school id -> its events
+  const inspections = new Map();
   const seen = new Set();
-  // Schools the program is assigned to (inspections can only be saved for
-  // these); null = no list, show all, but none counts as ready to inspect.
-  const assigned = data.programUnits?.organisationUnits
-    ? new Set(data.programUnits.organisationUnits.map((unit) => unit.id))
-    : null;
+  // Schools both programs are assigned to; null = no list, show all.
+  const idsOf = (program) =>
+    program?.organisationUnits
+      ? new Set(program.organisationUnits.map((unit) => unit.id))
+      : null;
+  const inspectionUnits = idsOf(data.programUnits);
+  const recommendationUnits = idsOf(data.recommendationUnits);
+  const assigned =
+    inspectionUnits && recommendationUnits
+      ? new Set([...inspectionUnits].filter((id) => recommendationUnits.has(id)))
+      : (inspectionUnits ?? recommendationUnits);
+  const recommendations = new Map();
 
   for (let index = 0; index < areas.length; index++) {
     for (const unit of data[`schools${index}`]?.organisationUnits ?? []) {
@@ -41,10 +40,21 @@ export function buildSchools(areas, data, form) {
       if (!areaOf.has(unit.id)) areaOf.set(unit.id, areas[index].id);
     }
     for (const event of eventsOf(data[`events${index}`])) {
-      if (seen.has(event.event) || !event.occurredAt) continue; // areas can overlap
+      if (seen.has(event.event) || !event.occurredAt) continue;
       seen.add(event.event);
       if (!inspections.has(event.orgUnit)) inspections.set(event.orgUnit, []);
       inspections.get(event.orgUnit).push(event);
+    }
+    if (form?.recommendations) {
+      for (const event of eventsOf(data[`recommendations${index}`])) {
+        if (!event.occurredAt) continue;
+        if (!recommendations.has(event.orgUnit)) {
+          recommendations.set(event.orgUnit, []);
+        }
+        recommendations
+          .get(event.orgUnit)
+          .push(toRecommendation(event, form.recommendations));
+      }
     }
   }
 
@@ -64,27 +74,25 @@ export function buildSchools(areas, data, form) {
         name: unit.displayName,
         code: unit.code ?? "",
         path: district,
-        // Where the school is: "Banjul, Region 1", plus a map position if known.
         location: [district, unit.parent?.parent?.displayName]
           .filter(Boolean)
           .join(", "),
-        coordinates: coordinatesOf(unit.geometry),
         opened: opened === UNKNOWN_OPENING ? null : opened,
         closed: dayOf(unit.closedDate),
         canInspect: Boolean(assigned),
+        priority: schoolPriority(latest),
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
         type: latest ? inspectionTypeOf(latest, form?.typeElementId) : null,
         suggested: suggestNextType(iso),
         inspectionCount: events.length,
-        // What the latest inspection left to check at a follow-up.
         points: latest ? pointsToFollowUp(form, valuesOf(latest)) : [],
-        openRecommendations: latest
-          ? parseRecommendations(latest.notes).filter(isOpenRecommendation)
-              .length
-          : 0,
-        // Oldest first; used to see which planned visits have taken place.
+        // Every recommendation of the school, newest first.
+        recommendations: recommendations.get(unit.id) ?? [],
+        openRecommendations: (recommendations.get(unit.id) ?? []).filter(
+          isOpenRecommendation,
+        ).length,
         inspections: events.map((event) => ({
           id: event.event,
           iso: event.occurredAt,

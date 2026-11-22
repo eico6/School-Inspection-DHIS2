@@ -2,10 +2,15 @@ import React, { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import {
   Button,
+  ButtonStrip,
+  Checkbox,
+  Modal,
+  ModalActions,
+  ModalContent,
+  ModalTitle,
   NoticeBox,
-  Radio,
   TextAreaField,
-  IconAdd24,
+  IconAdd16,
   IconEdit16,
   IconDelete16,
 } from "@dhis2/ui";
@@ -15,23 +20,39 @@ import {
   WorkflowHeading,
   Actions,
   BackButton,
-  PreviewTable,
-  StatusTag,
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useFormGate } from "../hooks/useFormGate";
-import { previousRecommendations, newRecommendations } from "../preview/data";
+import { useSchoolHistory } from "../hooks/useSchoolHistory";
+import { formatDate } from "../utils/inspection";
+import {
+  DONE,
+  NOT_DONE,
+  isOpenRecommendation,
+  newRecommendationId,
+} from "../utils/recommendations";
 import classes from "../App.module.css";
 
 export function PreviousRecommendationsPage() {
   const { school, draft, update } = useSchoolPreview();
+  const isFollowUp = draft?.type === "Follow-up";
+  const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
   const navigate = useNavigate();
-  const [selected, setSelected] = useState(0);
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
-  const recommendation = previousRecommendations[selected];
-  const status = draft.statuses[recommendation.id] ?? recommendation.status;
+  if (!isFollowUp) return <Navigate to={base + "/inspect/form"} replace />;
+  // Every recommendation of the school that is not done yet, oldest first.
+  const open = (school.recommendations ?? [])
+    .filter(isOpenRecommendation)
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  // Unticked = not done. A recommendation is done only when the inspector ticks it.
+  const isDone = (item) => draft.statuses[item.id] === DONE;
+  const doneCount = open.filter(isDone).length;
+  const fromWhen = (item) => {
+    const entry = entries.find((visit) => visit.id === item.inspectionId);
+    return [formatDate(item.occurredAt), entry?.type].filter(Boolean).join(" · ");
+  };
   return (
     <Page size="narrow">
       <WorkflowHeading
@@ -40,122 +61,67 @@ export function PreviousRecommendationsPage() {
         draft={draft}
         active="previous"
       />
-      {!school.date ? (
-        <NoticeBox title="No previous recommendations">
-          This school has no previous inspection. Continue to the inspection
-          form.
+      {open.length === 0 ? (
+        <NoticeBox title="No open recommendations">
+          {school.date
+            ? "Every earlier recommendation is done. Continue to the inspection form."
+            : "This school has no previous inspection. Continue to the inspection form."}
         </NoticeBox>
       ) : (
-        <>
-          <NoticeBox title="Recommendations from the latest inspection">
-            <span className={classes.developerNote}>
-              Preview the two statuses below. Status changes are examples only
-              and are not saved.
+        <Panel
+          title={"Open recommendations (" + open.length + ")"}
+          action={
+            <span className={classes.muted}>
+              {doneCount} of {open.length} done
             </span>
-          </NoticeBox>
-          <Panel
-            title="Last inspection"
-            action={
-              <span className={classes.muted}>
-                {school.date} · {school.type}
-              </span>
-            }
-          >
-            <dl className={classes.summaryList}>
-              <div>
-                <dt>Inspector</dt>
-                <dd>Example inspector</dd>
-              </div>
-              <div>
-                <dt>Recommendations</dt>
-                <dd>3 recommendations from the latest visit</dd>
-              </div>
-            </dl>
-            <div>
+          }
+        >
+          <p className={classes.muted}>
+            Tick each recommendation the school has dealt with. Leave it
+            unticked if it is not done yet.
+          </p>
+          <ul className={classes.checklist}>
+            {open.map((item) => (
+              <li key={item.id}>
+                <Checkbox
+                  name={"recommendation-" + item.id}
+                  checked={isDone(item)}
+                  onChange={({ checked }) =>
+                    update({
+                      statuses: {
+                        ...draft.statuses,
+                        [item.id]: checked ? DONE : NOT_DONE,
+                      },
+                    })
+                  }
+                  label={
+                    <span className={classes.cellStack}>
+                      {item.text}
+                      <span className={classes.muted}>
+                        From {fromWhen(item)}
+                      </span>
+                    </span>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+          {school.date && (
+            <div className={classes.inline}>
               <Button small onClick={() => navigate(base + "/report")}>
                 Show all answers from last inspection
               </Button>
             </div>
-          </Panel>
-          <Panel title="Previous recommendations (3)">
-            <ol className={classes.recommendations}>
-              {previousRecommendations.map((item, index) => (
-                <li key={item.id}>
-                  <button
-                    className={
-                      classes.recommendationRow +
-                      (index === selected
-                        ? " " + classes.selectedRecommendation
-                        : "")
-                    }
-                    onClick={() => setSelected(index)}
-                    aria-pressed={index === selected}
-                  >
-                    <span>{index + 1}.</span>
-                    <span className={classes.cellStack}>
-                      {item.text}
-                      <span className={classes.muted}>From {school.date}</span>
-                    </span>
-                    <StatusTag
-                      status={draft.statuses[item.id] ?? item.status}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-          <div className={classes.actions}>
-            <h2>Recommendation {selected + 1} of 3</h2>
-            <span className={classes.developerNote}>Preview only</span>
-          </div>
-          <Panel title={recommendation.text}>
-            <fieldset className={classes.radioField}>
-              <legend>Status</legend>
-              <div className={classes.radioRow}>
-                {["NOT STARTED", "DONE"].map((value) => (
-                  <Radio
-                    key={value}
-                    name="recommendation-status"
-                    value={value}
-                    label={value === "DONE" ? "Done" : "Not started"}
-                    checked={status === value}
-                    onChange={() =>
-                      update({
-                        statuses: {
-                          ...draft.statuses,
-                          [recommendation.id]: value,
-                        },
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            </fieldset>
-            <p className={classes.developerNote}>
-              Saving status changes to the original inspection will be enabled
-              in a later iteration.
-            </p>
-          </Panel>
-        </>
+          )}
+        </Panel>
       )}
       <Actions
         back={
-          <BackButton
-            onClick={() =>
-              selected > 0 && school.date
-                ? setSelected(selected - 1)
-                : navigate(base + "/inspect")
-            }
-          >
+          <BackButton onClick={() => navigate(base + "/inspect")}>
             Back
           </BackButton>
         }
       >
-        {school.date && selected < 2 && (
-          <Button onClick={() => setSelected(selected + 1)}>
-            Next recommendation
-          </Button>
-        )}
         <Button primary onClick={() => navigate(base + "/inspect/form")}>
           Continue to inspection form
         </Button>
@@ -165,14 +131,14 @@ export function PreviousRecommendationsPage() {
 }
 
 export function RecommendationsPage() {
-  const { school, draft } = useSchoolPreview();
+  const { school, draft, update } = useSchoolPreview();
   const navigate = useNavigate();
-  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(null); // { id, text }: id is null when new
+  const [removing, setRemoving] = useState(null); // the recommendation to remove
+  const [tried, setTried] = useState(false); // Save was pressed
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
-  // No inspection in progress (submitted, or the page was reloaded).
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
-  // Typing the address must not skip an incomplete form.
   if (gate.ready && !gate.complete) {
     return (
       <Navigate
@@ -183,6 +149,27 @@ export function RecommendationsPage() {
     );
   }
   const base = "/schools/" + school.id;
+  const recommendations = draft.recommendations ?? [];
+  const setRecommendations = (next) => update({ recommendations: next });
+
+  const closeEditor = () => {
+    setEditing(null);
+    setTried(false);
+  };
+  const text = editing?.text.trim() ?? "";
+  function save() {
+    setTried(true);
+    if (!text) return;
+    setRecommendations(
+      editing.id
+        ? recommendations.map((item) =>
+            item.id === editing.id ? { ...item, text } : item,
+          )
+        : [...recommendations, { id: newRecommendationId(), text }],
+    );
+    closeEditor();
+  }
+
   return (
     <Page size="medium">
       <WorkflowHeading
@@ -195,59 +182,55 @@ export function RecommendationsPage() {
         What should the school improve? These become the checklist for the next
         follow-up visit.
       </p>
-      <Panel title="Add a recommendation">
-        <TextAreaField
-          label="What should be improved"
-          name="recommendation"
-          value={text}
-          onChange={({ value }) => setText(value)}
-          placeholder="Describe the improvement"
-          rows={3}
-        />
-        <div>
-          <Button disabled icon={<IconAdd24 />}>
-            Add recommendation
+      <Panel
+        title={
+          "Recommendations from this inspection (" +
+          recommendations.length +
+          ")"
+        }
+        action={
+          <Button
+            small
+            primary
+            icon={<IconAdd16 />}
+            onClick={() => setEditing({ id: null, text: "" })}
+          >
+            New recommendation
           </Button>
-        </div>
-        <p className={classes.developerNote}>
-          Adding, editing and removing recommendations will be enabled in a
-          later iteration. The list below is example content.
-        </p>
+        }
+      >
+        {recommendations.length === 0 ? (
+          <p className={classes.muted}>
+            No recommendations yet. Use "New recommendation" to add one, or
+            continue if the school needs no improvements.
+          </p>
+        ) : (
+          <ul className={classes.recommendations}>
+            {recommendations.map((item) => (
+              <li className={classes.staticRecommendation} key={item.id}>
+                <span>{item.text}</span>
+                <span className={classes.inline}>
+                  <Button
+                    small
+                    icon={<IconEdit16 />}
+                    onClick={() => setEditing({ id: item.id, text: item.text })}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    small
+                    destructive
+                    icon={<IconDelete16 />}
+                    onClick={() => setRemoving(item)}
+                  >
+                    Remove
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
-      <div className={classes.stack}>
-        <h2>
-          This inspection{" "}
-          <span className={classes.developerNote}>(2 examples)</span>
-        </h2>
-        <PreviewTable
-          label="New recommendations"
-          columns={[
-            { key: "text", label: "What" },
-            { key: "status", label: "Status", width: "160px" },
-            {
-              key: "actions",
-              label: "Actions",
-              align: "right",
-              width: "180px",
-            },
-          ]}
-          rows={newRecommendations.map((item) => ({
-            id: item.id,
-            text: item.text,
-            status: <StatusTag status={item.status} />,
-            actions: (
-              <div className={classes.inline}>
-                <Button small disabled icon={<IconEdit16 />}>
-                  Edit
-                </Button>
-                <Button small disabled icon={<IconDelete16 />}>
-                  Remove
-                </Button>
-              </div>
-            ),
-          }))}
-        />
-      </div>
       <Actions
         back={
           <BackButton
@@ -261,6 +244,60 @@ export function RecommendationsPage() {
           Review inspection
         </Button>
       </Actions>
+
+      {editing && (
+        <Modal position="middle" onClose={closeEditor}>
+          <ModalTitle>
+            {editing.id ? "Edit recommendation" : "New recommendation"}
+          </ModalTitle>
+          <ModalContent>
+            <TextAreaField
+              label="What should be improved"
+              name="recommendation"
+              value={editing.text}
+              onChange={({ value }) => setEditing({ ...editing, text: value })}
+              placeholder="For example: Fix the leaking roof"
+              rows={3}
+              required
+              error={tried && !text}
+              validationText={tried && !text ? "Describe the improvement" : ""}
+            />
+          </ModalContent>
+          <ModalActions>
+            <ButtonStrip end>
+              <Button onClick={closeEditor}>Cancel</Button>
+              <Button primary onClick={save}>
+                Save
+              </Button>
+            </ButtonStrip>
+          </ModalActions>
+        </Modal>
+      )}
+      {removing && (
+        <Modal small position="middle" onClose={() => setRemoving(null)}>
+          <ModalTitle>Remove this recommendation?</ModalTitle>
+          <ModalContent>
+            <p>"{removing.text}"</p>
+            <p>It will not be saved with this inspection.</p>
+          </ModalContent>
+          <ModalActions>
+            <ButtonStrip end>
+              <Button onClick={() => setRemoving(null)}>No, keep it</Button>
+              <Button
+                destructive
+                onClick={() => {
+                  setRecommendations(
+                    recommendations.filter((item) => item.id !== removing.id),
+                  );
+                  setRemoving(null);
+                }}
+              >
+                Yes, remove
+              </Button>
+            </ButtonStrip>
+          </ModalActions>
+        </Modal>
+      )}
     </Page>
   );
 }

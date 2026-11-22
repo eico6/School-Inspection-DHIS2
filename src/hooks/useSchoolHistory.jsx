@@ -3,25 +3,40 @@ import { HISTORY_QUERY } from "../queries/history";
 import { toHistoryEntry } from "../utils/inspection";
 import { eventsOf } from "../utils/schools";
 import { useInspectionForm } from "./InspectionFormProvider";
+import { useSchools } from "./SchoolsProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
-// Inspection history of one school, newest first.
 export function useSchoolHistory(schoolId) {
   const { loading, error, data, refetch, savedAt } = useSnapshotQuery(
     "history:" + schoolId,
     HISTORY_QUERY,
     {
       variables: { schoolId },
-      lazy: !schoolId, // no school (yet): do not query
+      lazy: !schoolId,
     },
   );
   const typeElementId = useInspectionForm().form?.typeElementId;
+  const { schools } = useSchools();
+  const recommendations = schools.find((item) => item.id === schoolId)
+    ?.recommendations;
   const entries = useMemo(
     () =>
       eventsOf(data?.events)
-        .map((event) => toHistoryEntry(event, typeElementId))
+        .map((event) => {
+          const entry = toHistoryEntry(event, typeElementId);
+          const own = (recommendations ?? []).filter(
+            (item) => item.inspectionId === entry.id,
+          );
+          return {
+            ...entry,
+            recommendations: own,
+            searchText: [entry.searchText, ...own.map((item) => item.text)]
+              .join(" ")
+              .toLowerCase(),
+          };
+        })
         .sort((a, b) => b.iso.localeCompare(a.iso)),
-    [data, typeElementId],
+    [data, typeElementId, recommendations],
   );
   return { entries, loading, error, refetch, savedAt };
 }
