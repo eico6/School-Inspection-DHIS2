@@ -23,6 +23,12 @@ import { useSchools } from "../hooks/SchoolsProvider";
 import { typeOptions } from "../utils/form";
 import { toDateString } from "../utils/plans";
 import { followUpDeadline, formatDate } from "../utils/inspection";
+import { useOutbox } from "../offline/OfflineProvider";
+import {
+  DUPLICATE_INSPECTION_DATE,
+  hasInspectionOnDate,
+  hasQueuedInspectionOnDate,
+} from "../utils/inspectionDates";
 import classes from "../App.module.css";
 
 export function StartInspectionPage() {
@@ -30,6 +36,7 @@ export function StartInspectionPage() {
   const navigate = useNavigate();
   const preview = usePreview();
   const { schools, loading } = useSchools();
+  const { items } = useOutbox();
   const school = schools.find((item) => item.id === schoolId);
   const draft = school && preview.drafts[school.id];
   const today = toDateString();
@@ -48,7 +55,10 @@ export function StartInspectionPage() {
     ? "Choose the inspection date"
     : date > today
       ? "The inspection date cannot be in the future"
-      : "";
+      : hasInspectionOnDate(school?.inspections, date) ||
+          hasQueuedInspectionOnDate(items, school?.id, date)
+        ? DUPLICATE_INSPECTION_DATE
+        : "";
   if (schoolId && !school) return <MissingSchool />;
   const update = (changes) => preview.updateDraft(school, changes);
   return (
