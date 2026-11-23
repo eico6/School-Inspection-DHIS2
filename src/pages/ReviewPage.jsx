@@ -51,6 +51,7 @@ import {
   visibleFields,
 } from "../utils/form";
 import { censusDifference, censusLabel } from "../utils/census";
+import { unusualAnswers } from "../utils/warnings";
 import {
   DONE,
   NOT_DONE,
@@ -255,8 +256,13 @@ export function ReviewPage() {
   const changes = isFollowUp
     ? changesSinceLastVisit(form, draft.answers, history[0]?.values)
     : [];
+  const unusual = unusualAnswers(form, draft.answers);
   // What the inspector should look at once more before submitting.
   const checks = [
+    {
+      title: "Higher than usual",
+      items: unusual,
+    },
     {
       title: "Different from the school records",
       items: differences.map((item) => ({
@@ -285,6 +291,11 @@ export function ReviewPage() {
   const comparedWith = [
     isFollowUp && school.date ? "Latest inspection" : null,
     censusYears.length ? "School records " + censusYears.join(", ") : null,
+  ].filter(Boolean);
+  // What "Nothing to check" was checked against.
+  const comparedTo = [
+    censusYears.length ? "the school records" : null,
+    isFollowUp && history.length ? "the last visit" : null,
   ].filter(Boolean);
 
   function askToSubmit() {
@@ -354,8 +365,12 @@ export function ReviewPage() {
         }
       >
         {checkCount === 0 ? (
-          "The answers match the school records" +
-          (isFollowUp ? " and the last visit." : ".")
+          // Name only what there was to compare with.
+          comparedTo.length > 0 ? (
+            "The answers match " + comparedTo.join(" and ") + "."
+          ) : (
+            "There is no earlier data for this school to compare with."
+          )
         ) : (
           <>
             {checks.map((group) => (

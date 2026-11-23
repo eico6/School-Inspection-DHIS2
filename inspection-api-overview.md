@@ -365,10 +365,10 @@ Not built yet: drafts that survive a reload, loading every school's history in a
 
 ## 8. School census (baseline)
 
-The yearly school census is the aggregate data set **EMIS Toolkit - Primary Tool** (`x0V4c4DxJHE`, period type Yearly). The app reads the raw values of one school for the four data elements it can compare, over the last 5 years:
+The yearly school census is the aggregate data set **EMIS Toolkit - Primary Tool** (`x0V4c4DxJHE`, period type Yearly). The app reads the raw values of one school for the five data elements it can compare, over the last 5 years:
 
 ```
-GET /api/dataValueSets?orgUnit=IT3x07NwCxd&dataElement=n0wlUuIV7ff,jsIM64TwSUm,b0YUzqNJf5v,v02n6FHpyKe&startDate=2021-01-01&endDate=2026-12-31
+GET /api/dataValueSets?orgUnit=IT3x07NwCxd&dataElement=n0wlUuIV7ff,jsIM64TwSUm,b0YUzqNJf5v,v02n6FHpyKe,Cm2qphUpUuS&startDate=2021-01-01&endDate=2026-12-31
 ```
 
 Raw values, not `/api/analytics`: only a few cells are needed, and analytics only has what was there when its tables were last built (13 Nov 2026 at the time of writing).
@@ -379,8 +379,25 @@ Raw values, not `/api/analytics`: only a few cells are needed, and analytics onl
 | Electricity availability `StSl5ec9ROz` | Electricity `jsIM64TwSUm` | 1 or 0, shown as Yes or No |
 | Clean water availability `I5QJq5pVF4N` | Drinking water `b0YUzqNJf5v` | 1 or 0 |
 | Handwashing facility available `n9KwS4rY2HC` | Handwashing facilities `v02n6FHpyKe` | 1 or 0 |
+| Computer lab availability `Nvp4hIbXrzF` | Computers `Cm2qphUpUuS` | 1 or 0 |
 
-The mapping is `CENSUS_QUESTIONS` in `src/constants.js`. For each question the app uses the latest year with a value. Checked 22 Nov 2026: Campama, Wesley, St. Mary's, Methodist and Albion have values for 2020–2025; Garba Jahumpa only for 2020, which is outside the 5 years, so it shows none; Gambia SSS has none of the four. The data set also has classrooms (`gAncEUIftwu`), library (`L1oRLuJzDXN`) and computer lab (`Pb97gs6xIlm`), but none of our schools has values for them.
+The mapping is `CENSUS_QUESTIONS` in `src/constants.js`. For each question the app uses the latest year with a value. Checked 22 Nov 2026: Campama, Wesley, St. Mary's, Methodist and Albion have values for 2020–2025; Garba Jahumpa only for 2020, which is outside the 5 years, so it shows none; Gambia SSS has none of them. The data set also has classrooms (`gAncEUIftwu`), library (`L1oRLuJzDXN`) and computer lab (`Pb97gs6xIlm`), but only Garba Jahumpa has values, for 2020 (checked 23 Nov 2026).
+
+Two questions do not measure quite the same as the census, so the app points out a difference in one direction only (`CENSUS_DIRECTION`):
+
+- Toilets: the census counts toilet stances (17–42 per school), inspections count toilets (2–6 in 2025). Only an answer **higher** than the census is pointed out.
+- Computer lab: the census counts computers. Only **Yes** when the census has none is pointed out.
+
+### Checks while answering
+
+`src/utils/warnings.js` checks each answer against the census, the latest inspection (in both inspection types) and the limits in `src/constants.js`. Warnings are shown under the question and listed on the review; they never block.
+
+| Check | Rule |
+| --- | --- |
+| Highest possible answer (`MAX_ANSWER`, an error) | Classrooms 100, toilets 200: about twice the highest value in the census and earlier inspections in Banjul and Kanifing (classrooms at most 23 in inspections, toilet stances at most 148) |
+| Unusually high (`WARN_ABOVE`) | Classrooms over 40, toilets over 50 |
+| Change since the latest inspection | Numbers: more than double or less than half, classrooms 25 % (`MAX_CHANGE`); always at least 3 apart. Yes/No: a grey note when it changed |
+| Census | Yes/No different from the census; toilets and computer lab as above |
 
 ## Form fields
 

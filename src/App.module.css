@@ -681,3 +681,17 @@
   border-radius: 3px;
   padding-inline: 8px;
 }
+.fieldWarnings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--spacers-dp4, 4px);
+  font-size: 14px;
+}
+.fieldWarning {
+  color: var(--colors-yellow900, #6f3205);
+  font-weight: 500;
+}
+.fieldWarning::before {
+  content: "⚠ ";
+}

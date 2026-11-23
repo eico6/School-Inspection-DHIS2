@@ -23,19 +23,22 @@ import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { censusLabel } from "../utils/census";
+import { answerWarnings } from "../utils/warnings";
 import {
   applyAnswer,
   answerProblem,
   doneCount,
   formatAnswer,
+  isAnswered,
   missingInSection,
   visibleFields,
 } from "../utils/form";
 import classes from "../App.module.css";
 
 // reference: what is known from before ("Last time: Yes · School records
-// 2025: Yes"), shown above the answer.
-function PreviewField({ field, value, reference, error, onChange }) {
+// 2025: Yes"), shown above the answer. warnings: [{ level, text }] about the
+// answer, shown under it while there is no error.
+function PreviewField({ field, value, reference, error, warnings, onChange }) {
   return (
     <div className={classes.formField}>
       {reference && (
@@ -114,6 +117,25 @@ function PreviewField({ field, value, reference, error, onChange }) {
           step={field.integer ? "1" : "any"}
         />
       )}
+      {!error && warnings.length > 0 && (
+        <div className={classes.fieldWarnings} role="status">
+          {warnings.map((item) => (
+            <span
+              key={item.text}
+              className={
+                item.level === "warning" ? classes.fieldWarning : classes.muted
+              }
+            >
+              {item.text}
+            </span>
+          ))}
+          {warnings.some((item) => item.level === "warning") && (
+            <span className={classes.muted}>
+              Check the answer. If it is right, you can continue.
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -122,7 +144,8 @@ export function InspectionPage() {
   const { school, draft, update } = useSchoolPreview();
   const { form, loading, error, refetch } = useInspectionForm();
   const isFollowUp = draft?.type === "Follow-up";
-  const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
+  // The last inspection, in both types: answers are checked against it.
+  const { entries } = useSchoolHistory(school?.id);
   const previousValues = entries[0]?.values ?? {};
   const { census } = useSchoolCensus(school?.id);
   const navigate = useNavigate();
@@ -260,8 +283,15 @@ export function InspectionPage() {
                     .filter(Boolean)
                     .join(" · ")}
                   value={draft.answers[field.id] ?? ""}
+                  warnings={answerWarnings(field, draft.answers[field.id], {
+                    previous: previousValues[field.id],
+                    census: census[field.id],
+                  })}
                   error={
-                    missingIds.has(field.id)
+                    // A wrong answer (500 classrooms) is shown at once; a
+                    // missing one only when the inspector tries to go on.
+                    missingIds.has(field.id) ||
+                    isAnswered(draft.answers[field.id])
                       ? answerProblem(
                           field,
                           draft.answers[field.id],
