@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
+  Chip,
   CircularLoader,
   IconAdd16,
   IconCalendar16,
@@ -23,11 +24,16 @@ import {
   TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
-import { RowActions } from "../components/SchoolVisit";
+import { MoreActions, RowActions, TimePassedTag } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
-import { displayDate, explainProblem } from "../utils/plans";
+import {
+  describeWhen,
+  displayDate,
+  displayWhen,
+  explainProblem,
+} from "../utils/plans";
 import { REASONS, countReasons, sortSchools } from "../utils/visitPlanning";
 import classes from "../App.module.css";
 
@@ -41,7 +47,7 @@ const SHOW = REASONS.filter(
 const lastUsed = {
   search: "",
   area: "all",
-  show: "all",
+  show: [],
   sort: BY_PRIORITY,
   page: 1,
 };
@@ -53,6 +59,24 @@ function useLastUsed(name) {
     setValue(next);
   };
   return [value, change];
+}
+
+function NextVisit({ school, today }) {
+  const visit = school.nextVisit ?? school.missedVisit;
+  if (!visit) return <span className={classes.muted}>Not planned</span>;
+  const missed = Boolean(school.missedVisit);
+  return (
+    <div className={classes.cellStack}>
+      {displayWhen(visit)}
+      <span className={missed ? classes.missed : classes.muted}>
+        {missed
+          ? "Missed " + describeWhen(visit.date, today)
+          : describeWhen(visit.date, today)}
+      </span>
+      {!missed && <TimePassedTag plan={visit} />}
+      {visit.note && <span className={classes.muted}>{visit.note}</span>}
+    </div>
+  );
 }
 
 function VisitType({ school }) {
@@ -86,11 +110,15 @@ export function PlannerPage() {
     (school) => area === "all" || school.areaId === area,
   );
   const counts = countReasons(inArea);
+  const toggle = (id) =>
+    restart(setShow)(
+      show.includes(id) ? show.filter((item) => item !== id) : [...show, id],
+    );
   const query = search.trim().toLowerCase();
   const matches = sortSchools(
     inArea.filter(
       (school) =>
-        (show === "all" || school.need.reason === show) &&
+        (show.length === 0 || show.includes(school.need.reason)) &&
         (school.name.toLowerCase().includes(query) ||
           school.code.toLowerCase().includes(query)),
     ),
@@ -126,49 +154,54 @@ export function PlannerPage() {
       width: "150px",
       ...sortable("last"),
     },
-    { key: "type", label: "Suggested", width: "110px" },
-    { key: "action", label: "Action", align: "right" },
+    { key: "next", label: "Next visit", width: "190px", ...sortable("next") },
+    { key: "type", label: "Type", width: "110px" },
+    { key: "action", label: "Action", width: "90px", align: "right" },
   ];
 
   function startInspection(school) {
-    if (school.nextVisit) {
-      preview.updateDraft(school, { type: school.nextVisit.type });
-    }
+    const visit = school.nextVisit ?? school.missedVisit;
+    if (visit) preview.updateDraft(school, { type: visit.type });
     navigate("/schools/" + school.id + "/inspect");
   }
 
+  // All actions of a school are in one "more" menu on its row.
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
+    const items = [];
+    items.push({
+      label: "Start inspection",
+      icon: <IconAdd16 />,
+      onClick: () => startInspection(school),
+    });
+    if (!plan && !school.closed) {
+      items.push({
+        label: "Plan visit",
+        icon: <IconCalendar16 />,
+        onClick: () =>
+          navigate("/plan/new?school=" + school.id, {
+            state: { returnTo: "/" },
+          }),
+      });
+    }
+    if (plan && !planner.plansError) {
+      items.push(
+        {
+          label: "Reschedule",
+          icon: <IconCalendar16 />,
+          onClick: () => setDialog({ kind: "reschedule", plan }),
+        },
+        {
+          label: "Remove visit",
+          icon: <IconDelete16 />,
+          destructive: true,
+          onClick: () => setDialog({ kind: "remove", plan }),
+        },
+      );
+    }
     return (
-      <RowActions className={classes.assignedSchoolActions}>
-        {!school.missedVisit && (
-          <Button
-            small
-            primary
-            onClick={() => startInspection(school)}
-          >
-            Start inspection
-          </Button>
-        )}
-        {plan && !planner.plansError && (
-          <>
-            <Button
-              small
-              icon={<IconCalendar16 />}
-              onClick={() => setDialog({ kind: "reschedule", plan })}
-            >
-              Reschedule
-            </Button>
-            <Button
-              small
-              destructive
-              icon={<IconDelete16 />}
-              onClick={() => setDialog({ kind: "remove", plan })}
-            >
-              Remove
-            </Button>
-          </>
-        )}
+      <RowActions>
+        <MoreActions label={"Actions for " + school.name} items={items} />
       </RowActions>
     );
   };
@@ -257,23 +290,6 @@ export function PlannerPage() {
                 placeholder="School name or code"
                 prefixIcon={<IconSearch16 />}
               />
-              <SingleSelectField
-                label="Show"
-                selected={show}
-                onChange={({ selected }) => restart(setShow)(selected)}
-              >
-                <SingleSelectOption
-                  value="all"
-                  label={"All schools (" + counts.all + ")"}
-                />
-                {SHOW.map((reason) => (
-                  <SingleSelectOption
-                    key={reason.id}
-                    value={reason.id}
-                    label={reason.label + " (" + counts[reason.id] + ")"}
-                  />
-                ))}
-              </SingleSelectField>
               {areas.length > 1 && (
                 <SingleSelectField
                   label="Area"
@@ -299,6 +315,27 @@ export function PlannerPage() {
                   ))}
                 </SingleSelectField>
               )}
+            </div>
+            <div
+              className={classes.chips}
+              role="group"
+              aria-label="Show schools"
+            >
+              <Chip
+                selected={show.length === 0}
+                onClick={() => restart(setShow)([])}
+              >
+                {"All schools (" + counts.all + ")"}
+              </Chip>
+              {SHOW.map((reason) => (
+                <Chip
+                  key={reason.id}
+                  selected={show.includes(reason.id)}
+                  onClick={() => toggle(reason.id)}
+                >
+                  {reason.label + " (" + counts[reason.id] + ")"}
+                </Chip>
+              ))}
             </div>
           </Panel>
           {matches.length ? (
@@ -329,6 +366,7 @@ export function PlannerPage() {
                   ) : (
                     <span className={classes.muted}>Never</span>
                   ),
+                  next: <NextVisit school={school} today={today} />,
                   type: <VisitType school={school} />,
                   action: actionsFor(school),
                 }))}
@@ -363,7 +401,7 @@ export function PlannerPage() {
             </>
           ) : (
             <NoticeBox title="No matching schools">
-              Try another school name or code, or show all schools.
+              Try another school name or code, or choose All schools.
             </NoticeBox>
           )}
         </>

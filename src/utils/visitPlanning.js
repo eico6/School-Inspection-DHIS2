@@ -106,7 +106,7 @@ export function visitNeed(
     return {
       reason: "missed",
       detail: "Was planned for " + displayDate(missedVisit.date),
-      note: "Reschedule or remove it in the inspection plan",
+      note: "Reschedule or remove it",
       order: missedVisit.date, // longest overdue first
     };
   }
@@ -199,7 +199,14 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
 // "last" ascending puts the longest wait first: never inspected, then the
 // oldest inspection. Schools that are equal stay A to Z.
 const byName = (a, b) => a.name.localeCompare(b.name);
+// Missed visits (past dates) come before planned ones; schools without a visit
+// come last.
+const visitKey = (school) => {
+  const visit = school.nextVisit ?? school.missedVisit;
+  return visit ? visit.date + (visit.time ?? "") : "~";
+};
 const COMPARE = {
+  next: (a, b) => visitKey(a).localeCompare(visitKey(b)) || byName(a, b),
   priority: bySchoolPriority,
   school: byName,
   last: (a, b) =>

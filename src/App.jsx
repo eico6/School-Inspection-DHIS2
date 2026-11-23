@@ -7,7 +7,6 @@ import { OfflineProvider } from "./offline/OfflineProvider";
 import { InspectionFormProvider } from "./hooks/InspectionFormProvider";
 import { SchoolsProvider } from "./hooks/SchoolsProvider";
 import { PlansProvider } from "./hooks/PlansProvider";
-import { InspectionPlanPage } from "./pages/InspectionPlanPage";
 import { PlanVisitPage } from "./pages/PlanVisitPage";
 import { PlannerPage } from "./pages/PlannerPage";
 import { SchoolPage } from "./pages/SchoolPage";
@@ -55,7 +54,7 @@ export default function MyApp() {
                   <RouteFocus />
                   <Routes>
                     <Route path="/" element={<PlannerPage />} />
-                    <Route path="/plan" element={<InspectionPlanPage />} />
+                    <Route path="/plan" element={<Navigate to="/" replace />} />
                     <Route path="/plan/new" element={<PlanVisitPage />} />
                     <Route path="/inspect" element={<StartInspectionPage />} />
                     <Route path="/schools/:schoolId" element={<SchoolPage />} />

@@ -47,9 +47,6 @@ export function Navigation() {
             <NavLink to="/" end onClick={close}>
               Dashboard
             </NavLink>
-            <NavLink to="/plan" onClick={close}>
-              Inspection plan
-            </NavLink>
             <NavLink to="/inspect" onClick={close}>
               New inspection
             </NavLink>

@@ -1,5 +1,14 @@
-import React from "react";
-import { NoticeBox, Tag } from "@dhis2/ui";
+import React, { useRef, useState } from "react";
+import {
+  Button,
+  FlyoutMenu,
+  IconMore24,
+  Layer,
+  MenuItem,
+  NoticeBox,
+  Popper,
+  Tag,
+} from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/visitPlanning";
 import { displayDate, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
@@ -18,6 +27,48 @@ export function ReasonTag({ reason }) {
 
 export function RowActions({ children, className = "" }) {
   return <div className={`${classes.rowActions} ${className}`}>{children}</div>;
+}
+
+// A "…" button that opens a dropdown of actions:
+// items = [{ label, icon, onClick, destructive }].
+export function MoreActions({ label, items }) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef(null);
+  if (items.length === 0) return null;
+  return (
+    <>
+      <span ref={anchor}>
+        <Button
+          primary
+          icon={<IconMore24 />}
+          ariaLabel={label}
+          title="More actions"
+          onClick={() => setOpen(!open)}
+        />
+      </span>
+      {open && (
+        <Layer onBackdropClick={() => setOpen(false)}>
+          <Popper reference={anchor} placement="bottom-end">
+            <FlyoutMenu dense>
+              {items.map((item) => (
+                <MenuItem
+                  key={item.label}
+                  dense
+                  icon={item.icon}
+                  label={item.label}
+                  destructive={item.destructive}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onClick();
+                  }}
+                />
+              ))}
+            </FlyoutMenu>
+          </Popper>
+        </Layer>
+      )}
+    </>
+  );
 }
 
 export function TimePassedTag({ plan }) {

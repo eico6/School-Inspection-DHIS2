@@ -86,7 +86,7 @@ export function PlanVisitPage() {
   if (error) {
     return (
       <Page size="narrow">
-        <BackLink to="/plan">Inspection plan</BackLink>
+        <BackLink />
         <NoticeBox error title="Could not load your schools">
           {error.message}
           <div>
@@ -138,8 +138,8 @@ function PlanVisitForm({ linkedSchoolId }) {
   );
 
   const cancel = () =>
-    location.key === "default" ? navigate("/plan") : navigate(-1);
-  const returnTo = location.state?.returnTo ?? "/plan";
+    location.key === "default" ? navigate("/") : navigate(-1);
+  const returnTo = location.state?.returnTo ?? "/";
 
   async function save() {
     setSubmitted(true);
@@ -160,11 +160,7 @@ function PlanVisitForm({ linkedSchoolId }) {
 
   return (
     <Page size="narrow">
-      {returnTo === "/" ? (
-        <BackLink />
-      ) : (
-        <BackLink to="/plan">Inspection plan</BackLink>
-      )}
+      <BackLink />
       <Heading
         title="Plan visit"
         subtitle="Choose the school, the date and time, and the type of inspection"

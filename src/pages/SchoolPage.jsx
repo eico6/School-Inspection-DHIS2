@@ -5,6 +5,8 @@ import {
   ButtonStrip,
   CircularLoader,
   IconAdd16,
+  IconCalendar16,
+  IconDelete16,
   InputField,
   NoticeBox,
   SingleSelectField,
@@ -17,8 +19,13 @@ import {
   Panel,
   PreviewTable,
   MissingSchool,
+  TypeTag,
 } from "../components/InspectionLayout";
-import { useSchoolPreview } from "../preview/PreviewContext";
+import { RowActions, TimePassedTag } from "../components/SchoolVisit";
+import { VisitDialog } from "../components/VisitDialogs";
+import { usePlanner } from "../hooks/usePlanner";
+import { describeWhen, displayDate, displayWhen, groupPlans } from "../utils/plans";
+import { usePreview, useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { summariseRecommendations } from "../utils/recommendations";
 import searchIcon from "../assets/inspection/search.svg";
@@ -41,8 +48,106 @@ export function SchoolPage() {
   return <SchoolLog school={school} />;
 }
 
+function Visits({ school, onStart }) {
+  const navigate = useNavigate();
+  const planner = usePlanner();
+  const [dialog, setDialog] = useState(null);
+  const groups = groupPlans(
+    planner.plans.filter((plan) => plan.schoolId === school.id),
+    planner.today,
+  );
+  const rows = [
+    ...groups.missed.map((plan) => ({ plan, state: "missed" })),
+    ...groups.upcoming.map((plan) => ({ plan, state: "upcoming" })),
+    ...groups.completed.map((plan) => ({ plan, state: "completed" })),
+  ];
+  if (!rows.length) return null;
+  const base = "/schools/" + school.id;
+  return (
+    <>
+      <PreviewTable
+        label="Visits in your plan"
+        columns={[
+          { key: "when", label: "Visit", width: "220px" },
+          { key: "status", label: "Status", width: "130px" },
+          { key: "type", label: "Type", width: "120px" },
+          { key: "note", label: "Note" },
+          { key: "action", label: "Action", width: "330px", align: "right" },
+        ]}
+        rows={rows.map(({ plan, state }) => ({
+          id: plan.id,
+          when: (
+            <div className={classes.cellStack}>
+              {state === "completed"
+                ? displayDate(plan.visited ?? plan.date)
+                : displayWhen(plan)}
+              <span className={state === "missed" ? classes.missed : classes.muted}>
+                {state === "completed"
+                  ? plan.visited && plan.visited !== plan.date
+                    ? "Planned for " + displayDate(plan.date)
+                    : "Planned and done"
+                  : (state === "missed" ? "Missed " : "") +
+                    describeWhen(plan.date, planner.today)}
+              </span>
+              {state === "upcoming" && <TimePassedTag plan={plan} />}
+            </div>
+          ),
+          status: { missed: "Missed", upcoming: "Upcoming", completed: "Completed" }[
+            state
+          ],
+          type: <TypeTag type={plan.type} />,
+          note: plan.note || "—",
+          action:
+            state === "completed" ? (
+              plan.eventId && (
+                <Button
+                  small
+                  onClick={() =>
+                    navigate(base + "/report?event=" + plan.eventId)
+                  }
+                >
+                  View report
+                </Button>
+              )
+            ) : (
+              <RowActions>
+                {state !== "completed" && (
+                  <Button small primary onClick={() => onStart(plan)}>
+                    Start inspection
+                  </Button>
+                )}
+                <Button
+                  small
+                  icon={<IconCalendar16 />}
+                  onClick={() => setDialog({ kind: "reschedule", plan })}
+                >
+                  Reschedule
+                </Button>
+                <Button
+                  small
+                  destructive
+                  icon={<IconDelete16 />}
+                  onClick={() => setDialog({ kind: "remove", plan })}
+                >
+                  Remove
+                </Button>
+              </RowActions>
+            ),
+        }))}
+      />
+      <VisitDialog
+        dialog={dialog}
+        school={school}
+        today={planner.today}
+        onClose={() => setDialog(null)}
+      />
+    </>
+  );
+}
+
 function SchoolLog({ school }) {
   const navigate = useNavigate();
+  const preview = usePreview();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("any");
   const { entries, loading, error, refetch } = useSchoolHistory(school.id);
@@ -84,6 +189,13 @@ function SchoolLog({ school }) {
           </Button>
         </ButtonStrip>
       </Heading>
+      <Visits
+        school={school}
+        onStart={(plan) => {
+          preview.updateDraft(school, { type: plan.type });
+          navigate(base + "/inspect");
+        }}
+      />
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load previous inspections">

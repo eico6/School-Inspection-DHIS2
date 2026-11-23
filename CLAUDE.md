@@ -57,7 +57,7 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
 
 ## Structure
 - `src/App.jsx`: HashRouter and routes
-- `src/pages/`: PlannerPage (`#/`), InspectionPlanPage (`#/plan`), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`, also ReportPage at `/report`)
+- `src/pages/`: PlannerPage (`#/`, schools and planned visits in one list; `#/plan` redirects here), PlanVisitPage (`#/plan/new`), SchoolPage (`#/schools/:schoolId`), StartInspectionPage (`#/schools/:schoolId/inspect`), InspectionPage (`#/schools/:schoolId/inspect/form`), ReviewPage (`#/schools/:schoolId/review`, also ReportPage at `/report`)
 - `src/components/`: shared components (Navigation, InspectionLayout, SchoolVisit)
 - `src/queries/`: query and mutation objects
 - `src/hooks/`: InspectionFormProvider (the form, read from the program), SchoolsProvider (schools and inspections), PlansProvider (visit plan, saved in userDataStore `school-inspection/visit-plans`), usePlanner (both combined), useSubmitInspection (saves an inspection through the outbox), useSchoolCensus (the school's latest census values, from the baseline data set), useSnapshotQuery (a read that falls back to the saved copy), useFormGate (no steps past the form until it is complete), useErrorAlert (red alert that hides itself)

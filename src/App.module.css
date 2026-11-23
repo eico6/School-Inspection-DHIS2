@@ -125,6 +125,15 @@
   gap: 16px;
   align-items: end;
 }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.missed {
+  color: var(--colors-red700);
+}
 .twoColumns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
