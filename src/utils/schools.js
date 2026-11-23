@@ -66,6 +66,7 @@ export function buildSchools(areas, data, form) {
       );
       const latest = events[events.length - 1];
       const iso = latest?.occurredAt ?? null;
+      const priority = schoolPriority(latest);
       const district = unit.parent?.displayName ?? "";
       const opened = dayOf(unit.openingDate);
       return {
@@ -80,7 +81,8 @@ export function buildSchools(areas, data, form) {
         opened: opened === UNKNOWN_OPENING ? null : opened,
         closed: dayOf(unit.closedDate),
         canInspect: Boolean(assigned),
-        priority: schoolPriority(latest),
+        priority: priority.level,
+        priorityReasons: priority.reasons,
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,

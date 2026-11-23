@@ -24,7 +24,12 @@ import {
   TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
-import { MoreActions, RowActions, TimePassedTag } from "../components/SchoolVisit";
+import {
+  MoreActions,
+  PriorityBadge,
+  RowActions,
+  TimePassedTag,
+} from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
@@ -352,9 +357,10 @@ export function PlannerPage() {
                     </div>
                   ),
                   priority: (
-                    <span className={classes.priorityBadge} data-priority={school.priority}>
-                      {school.priority}
-                    </span>
+                    <PriorityBadge
+                      level={school.priority}
+                      reasons={school.priorityReasons}
+                    />
                   ),
                   last: school.date ? (
                     <div className={classes.cellStack}>

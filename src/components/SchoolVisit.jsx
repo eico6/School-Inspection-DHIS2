@@ -2,10 +2,12 @@ import React, { useRef, useState } from "react";
 import {
   Button,
   FlyoutMenu,
+  IconInfo16,
   IconMore24,
   Layer,
   MenuItem,
   NoticeBox,
+  Popover,
   Popper,
   Tag,
 } from "@dhis2/ui";
@@ -22,6 +24,47 @@ export function ReasonTag({ reason }) {
     >
       {reasonLabel(reason)}
     </Tag>
+  );
+}
+
+// The priority badge of a school. Clicking it (or tapping it on a tablet)
+// opens a popover with the reasons for the priority.
+export function PriorityBadge({ level, reasons = [] }) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef(null);
+  return (
+    <>
+      <button
+        type="button"
+        ref={anchor}
+        className={`${classes.priorityBadge} ${classes.priorityButton}`}
+        data-priority={level}
+        aria-label={level + " priority. Show why"}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
+      >
+        {level}
+        <IconInfo16 />
+      </button>
+      {open && (
+        <Popover
+          reference={anchor}
+          placement="bottom-start"
+          maxWidth={320}
+          onClickOutside={() => setOpen(false)}
+        >
+          <div className={classes.priorityReasons}>
+            <strong>Why {level.toLowerCase()} priority</strong>
+            <ul>
+              {reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </div>
+        </Popover>
+      )}
+    </>
   );
 }
 

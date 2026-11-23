@@ -180,6 +180,33 @@
   background: #e4f4e9;
   color: #205b38;
 }
+.priorityButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacers-dp4);
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+.priorityButton:hover {
+  text-decoration: underline;
+}
+.priorityButton:focus-visible {
+  outline: 2px solid var(--colors-blue600);
+  outline-offset: 2px;
+}
+.priorityButton svg {
+  fill: currentColor;
+}
+.priorityReasons {
+  padding: var(--spacers-dp12);
+  font-size: 14px;
+  line-height: 20px;
+}
+.priorityReasons ul {
+  margin: var(--spacers-dp4) 0 0;
+  padding-left: var(--spacers-dp16);
+}
 .location {
   display: inline-flex;
   flex-wrap: wrap;
