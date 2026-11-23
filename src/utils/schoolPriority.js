@@ -5,7 +5,7 @@ import {
   valuesOf,
 } from "./inspection";
 
-const OVERDUE_DAYS = 365;
+const OVERDUE_DAYS = 183;
 const RANK = { High: 0, Medium: 1, Low: 2 };
 
 const poorCondition = (value) => [1, 2].includes(Number(value));
