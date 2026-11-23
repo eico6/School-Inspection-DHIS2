@@ -23,7 +23,7 @@ A point to follow up is a facility the school does not have, a condition rated I
 
 **School (`#/schools/:schoolId`)** lists every inspection of the school, newest first; each one opens as a report with its answers (`#/schools/:schoolId/report?event=…`). From there the inspector can plan a visit or start an inspection.
 
-**Visits on the school page (`#/schools/:schoolId`)** list the planned visits of that school as Missed, Upcoming and Completed, with date and time, type and note. A visit can be started, rescheduled, or removed with a reason; a completed visit links to its report. A visit becomes Completed when the school gets a new inspection, also when the inspector came on another day than planned. (`#/plan` no longer exists; it redirects to the dashboard.)
+A visit is marked Completed when the school gets a new inspection, also when the inspector came on another day than planned; completed visits are not listed anywhere, the inspection itself is in the school's history.
 
 **Plan visit (`#/plan/new`)** takes the school, the date, an optional time, the type (Routine or Follow-up) and a note. It shows the school's location, last inspection and reason to visit. It suggests the type for the chosen date: Follow-up up to 6 months after the last inspection, otherwise Routine. It warns when a follow-up is planned after that deadline or at a school that was never inspected, when the school is closed, when inspections cannot be saved for the school, and when the school already has a planned visit. The inspector can still save.
 
