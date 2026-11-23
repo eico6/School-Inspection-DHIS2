@@ -21,7 +21,6 @@ import {
   Heading,
   Panel,
   PreviewTable,
-  TypeTag,
 } from "../components/InspectionLayout";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
 import {
@@ -82,11 +81,6 @@ function NextVisit({ school, today }) {
       {visit.note && <span className={classes.muted}>{visit.note}</span>}
     </div>
   );
-}
-
-function VisitType({ school }) {
-  const type = school.nextVisit?.type ?? school.suggested;
-  return <TypeTag type={type} />;
 }
 
 export function PlannerPage() {
@@ -160,7 +154,6 @@ export function PlannerPage() {
       ...sortable("last"),
     },
     { key: "next", label: "Next visit", width: "190px", ...sortable("next") },
-    { key: "type", label: "Type", width: "110px" },
     { key: "action", label: "Action", width: "90px", align: "right" },
   ];
 
@@ -373,7 +366,6 @@ export function PlannerPage() {
                     <span className={classes.muted}>Never</span>
                   ),
                   next: <NextVisit school={school} today={today} />,
-                  type: <VisitType school={school} />,
                   action: actionsFor(school),
                 }))}
               />
