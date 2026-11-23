@@ -33,7 +33,7 @@ import {
 } from "../utils/form";
 import classes from "../App.module.css";
 
-// reference: what is known from before ("Last time: Yes · School census
+// reference: what is known from before ("Last time: Yes · School records
 // 2025: Yes"), shown above the answer.
 function PreviewField({ field, value, reference, error, onChange }) {
   return (

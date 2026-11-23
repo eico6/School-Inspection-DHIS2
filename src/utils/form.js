@@ -282,3 +282,30 @@ export function pointsToFollowUp(form, values) {
       answer: formatAnswer(field, values[field.id]),
     }));
 }
+
+// Answers that differ from the same question in the latest inspection:
+// [{ id, label, from, to }]. Unanswered questions and conditions that do not
+// apply are left out.
+export function changesSinceLastVisit(form, answers, previous) {
+  return (form?.sections ?? []).flatMap((section) =>
+    visibleFields(section, answers).flatMap((field) => {
+      const now = answers[field.id];
+      const before = previous?.[field.id];
+      if (!isAnswered(now) || !isAnswered(before)) return [];
+      const same =
+        field.kind === "number"
+          ? Number(now) === Number(before)
+          : now === before;
+      return same
+        ? []
+        : [
+            {
+              id: field.id,
+              label: field.label,
+              from: formatAnswer(field, before),
+              to: formatAnswer(field, now),
+            },
+          ];
+    }),
+  );
+}

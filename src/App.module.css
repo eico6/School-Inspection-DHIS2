@@ -361,6 +361,30 @@
   color: var(--colors-red700, #b71c1c);
   font-size: 14px;
 }
+.groupHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacers-dp16, 16px);
+}
+.groupHeading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.cellContext {
+  display: block;
+  margin-top: 2px;
+  color: var(--colors-grey700, #4a5768);
+  font-size: 13px;
+}
+.delta {
+  margin-left: 8px;
+  color: var(--colors-grey700, #4a5768);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .censusDifference {
   display: block;
   margin-top: 2px;

@@ -238,7 +238,7 @@ export function PreviewTable({ columns, rows, label, tableClassName }) {
           </DataTableHead>
           <DataTableBody>
             {rows.map((row) => (
-              <DataTableRow key={row.id}>
+              <DataTableRow key={row.id} id={row.anchor}>
                 {columns.map((column) => (
                   <DataTableCell
                     key={column.key}

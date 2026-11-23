@@ -43,13 +43,19 @@ import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import {
+  changesSinceLastVisit,
   formatAnswer,
+  isAnswered,
   isNotApplicable,
   missingAnswers,
   visibleFields,
 } from "../utils/form";
-import { censusDifference, formatCensus } from "../utils/census";
-import { DONE, isOpenRecommendation } from "../utils/recommendations";
+import { censusDifference, censusLabel } from "../utils/census";
+import {
+  DONE,
+  NOT_DONE,
+  isOpenRecommendation,
+} from "../utils/recommendations";
 import classes from "../App.module.css";
 
 // The answers that differ clearly from the school census:
@@ -88,9 +94,6 @@ function AnswerSections({ school, draft, report = false, census = {} }) {
     );
   }
   return form.sections.map((section, index) => {
-    // The census column only in sections with a question the census has.
-    const showCensus =
-      !report && section.fields.some((field) => census[field.id]);
     return (
       <CollapsiblePanel
         key={section.id}
@@ -118,38 +121,67 @@ function AnswerSections({ school, draft, report = false, census = {} }) {
             {
               key: "current",
               label: report ? school.date : "This visit",
-              width: "230px",
+              width: "340px",
             },
-            ...(showComparison
-              ? [
-                  {
-                    key: "previous",
-                    label: school.date + " · Latest",
-                    width: "230px",
-                  },
-                ]
-              : []),
-            ...(showCensus
-              ? [{ key: "census", label: "School census", width: "200px" }]
-              : []),
           ]}
           rows={section.fields.map((field) => {
+            const notApplicable = isNotApplicable(section, field, draft.answers);
+            const answer = draft.answers[field.id];
             const difference =
               !report &&
-              !isNotApplicable(section, field, draft.answers) &&
-              censusDifference(field, draft.answers[field.id], census[field.id]);
+              !notApplicable &&
+              censusDifference(field, answer, census[field.id]);
+            const before = previousValues[field.id];
+            // Up or down since the last visit, for numbers.
+            const change =
+              showComparison &&
+              !notApplicable &&
+              field.kind === "number" &&
+              isAnswered(answer) &&
+              isAnswered(before)
+                ? Math.round((Number(answer) - Number(before)) * 100) / 100
+                : 0;
+            // What the answer can be compared with, in small print.
+            const context = [
+              showComparison && isAnswered(before)
+                ? "Last visit: " + formatAnswer(field, before)
+                : null,
+              !report && census[field.id]
+                ? censusLabel(field, census[field.id])
+                : null,
+            ].filter(Boolean);
             return {
               id: field.id,
+              anchor: "answer-" + field.id, // the check list scrolls to it
               question: field.label,
               highlight: Boolean(difference),
               current: report ? (
-                formatAnswer(field, previousValues[field.id])
-              ) : isNotApplicable(section, field, draft.answers) ? (
+                formatAnswer(field, before)
+              ) : notApplicable ? (
                 <span className={classes.muted}>Not applicable</span>
-              ) : draft.answers[field.id] !== undefined &&
-                draft.answers[field.id] !== "" ? (
+              ) : isAnswered(answer) ? (
                 <>
-                  {formatAnswer(field, draft.answers[field.id])}
+                  <span>
+                    <strong>{formatAnswer(field, answer)}</strong>
+                    {change !== 0 && (
+                      <span
+                        className={classes.delta}
+                        aria-label={
+                          (change > 0 ? "up " : "down ") +
+                          Math.abs(change) +
+                          " since last visit"
+                        }
+                      >
+                        {change > 0 ? "▲ " : "▼ "}
+                        {Math.abs(change)}
+                      </span>
+                    )}
+                  </span>
+                  {context.length > 0 && (
+                    <span className={classes.cellContext}>
+                      {context.join(" · ")}
+                    </span>
+                  )}
                   {difference && (
                     <span className={classes.censusDifference}>
                       {difference}
@@ -159,19 +191,6 @@ function AnswerSections({ school, draft, report = false, census = {} }) {
               ) : (
                 <span className={classes.muted}>Not answered</span>
               ),
-              ...(showComparison && {
-                previous: formatAnswer(field, previousValues[field.id]),
-              }),
-              ...(showCensus && {
-                census: census[field.id] ? (
-                  formatCensus(field, census[field.id]) +
-                  " (" +
-                  census[field.id].year +
-                  ")"
-                ) : (
-                  <span className={classes.muted}>—</span>
-                ),
-              }),
             };
           })}
         />
@@ -199,6 +218,10 @@ export function ReviewPage() {
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
   const { census } = useSchoolCensus(school?.id);
+  const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
+  const { entries: history } = useSchoolHistory(
+    followUpVisit ? school.id : undefined,
+  );
   const [confirming, setConfirming] = useState(false);
   const navigate = useNavigate();
   const gate = useFormGate(school);
@@ -221,15 +244,47 @@ export function ReviewPage() {
   const previousDone = previousOpen.filter(
     (item) => draft.statuses[item.id] === DONE,
   ).length;
+  const newRecommendations = draft.recommendations ?? [];
+  // What the school is asked about at the next follow-up: the earlier
+  // recommendations that are not ticked, and the new ones.
+  const notDoneBefore = previousOpen.length - previousDone;
+  const stillToDo = notDoneBefore + newRecommendations.length;
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
   const differences = censusDifferences(form, draft, census);
+  const changes = isFollowUp
+    ? changesSinceLastVisit(form, draft.answers, history[0]?.values)
+    : [];
+  // What the inspector should look at once more before submitting.
+  const checks = [
+    {
+      title: "Different from the school records",
+      items: differences.map((item) => ({
+        id: item.id,
+        label: item.label,
+        note: item.note,
+      })),
+    },
+    {
+      title: "Changed since the last visit",
+      items: changes.map((item) => ({
+        id: item.id,
+        label: item.label,
+        note: "was " + item.from + ", now " + item.to,
+      })),
+    },
+  ].filter((group) => group.items.length > 0);
+  const checkCount = checks.reduce((sum, group) => sum + group.items.length, 0);
+  const showAnswer = (id) =>
+    document
+      .getElementById("answer-" + id)
+      ?.scrollIntoView({ block: "center" });
   const censusYears = [
     ...new Set(Object.values(census).map((item) => item.year)),
   ].sort();
   const comparedWith = [
     isFollowUp && school.date ? "Latest inspection" : null,
-    censusYears.length ? "School census " + censusYears.join(", ") : null,
+    censusYears.length ? "School records " + censusYears.join(", ") : null,
   ].filter(Boolean);
 
   function askToSubmit() {
@@ -285,59 +340,101 @@ export function ReviewPage() {
                   : "No earlier data"}
             </p>
           </div>
-          {isFollowUp && school.date && (
+        </div>
+      </Panel>
+      <NoticeBox
+        warning={checkCount > 0}
+        valid={checkCount === 0}
+        title={
+          checkCount === 0
+            ? "Nothing to check"
+            : checkCount === 1
+              ? "Check before you submit: 1 answer"
+              : "Check before you submit: " + checkCount + " answers"
+        }
+      >
+        {checkCount === 0 ? (
+          "The answers match the school records" +
+          (isFollowUp ? " and the last visit." : ".")
+        ) : (
+          <>
+            {checks.map((group) => (
+              <div key={group.title}>
+                <strong>{group.title}</strong>
+                <ul className={classes.differenceList}>
+                  {group.items.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={classes.textButton}
+                        onClick={() => showAnswer(item.id)}
+                      >
+                        {item.label}
+                      </button>{" "}
+                      – {item.note}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            If these answers are right, the school has changed since then and
+            you can submit.
+          </>
+        )}
+      </NoticeBox>
+      <AnswerSections school={school} draft={draft} census={census} />
+      <Panel title="Recommendations">
+        {isFollowUp && previousOpen.length > 0 && (
+          <div className={classes.stack}>
+            <div className={classes.groupHeading}>
+              <h3>From earlier visits ({previousOpen.length})</h3>
+              <Button
+                small
+                icon={<IconEdit16 />}
+                onClick={() => navigate(base + "/inspect/previous")}
+              >
+                Edit
+              </Button>
+            </div>
+            <RecommendationList
+              items={previousOpen.map((item) => ({
+                ...item,
+                status: draft.statuses[item.id] === DONE ? DONE : NOT_DONE,
+              }))}
+            />
+          </div>
+        )}
+        <div className={classes.stack}>
+          <div className={classes.groupHeading}>
+            <h3>New from this visit ({newRecommendations.length})</h3>
             <Button
               small
               icon={<IconEdit16 />}
-              onClick={() => navigate(base + "/inspect/previous")}
+              onClick={() => navigate(base + "/inspect/recommendations")}
             >
-              Edit previous recommendations
+              Edit
             </Button>
+          </div>
+          {newRecommendations.length === 0 ? (
+            <p className={classes.muted}>No new recommendations.</p>
+          ) : (
+            <RecommendationList items={newRecommendations} showStatus={false} />
           )}
         </div>
-      </Panel>
-      {differences.length > 0 && (
-        <NoticeBox
-          warning
-          title={
-            differences.length === 1
-              ? "1 answer differs from the school census"
-              : differences.length + " answers differ from the school census"
-          }
-        >
-          <ul className={classes.differenceList}>
-            {differences.map((item) => (
-              <li key={item.id}>
-                {item.label} – {item.note}
-              </li>
-            ))}
-          </ul>
-          Check these answers. If they are right, the school has changed since
-          the census and you can submit.
-        </NoticeBox>
-      )}
-      <AnswerSections school={school} draft={draft} census={census} />
-      <Panel
-        title={
-          "Recommendations from this inspection (" +
-          (draft.recommendations ?? []).length +
-          ")"
-        }
-        action={
-          <Button
-            small
-            icon={<IconEdit16 />}
-            onClick={() => navigate(base + "/inspect/recommendations")}
-          >
-            Edit
-          </Button>
-        }
-      >
-        {(draft.recommendations ?? []).length === 0 ? (
-          <p className={classes.muted}>No new recommendations.</p>
-        ) : (
-          <RecommendationList items={draft.recommendations} showStatus={false} />
-        )}
+        <p>
+          <strong>
+            {stillToDo === 0
+              ? "Nothing is left to do after this visit."
+              : "Still to do after this visit: " + stillToDo}
+          </strong>
+          {stillToDo > 0 && isFollowUp && (
+            <span className={classes.muted}>
+              {" "}
+              ({notDoneBefore} from earlier visits, {newRecommendations.length}{" "}
+              new)
+            </span>
+          )}
+        </p>
       </Panel>
       {errors.length > 0 && (
         <NoticeBox error title="Inspection not saved">

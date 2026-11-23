@@ -34,31 +34,31 @@ export function formatCensus(field, entry) {
   return String(entry.value);
 }
 
-// "School census 2025: 38"
+// "School records 2025: 38"
 export const censusLabel = (field, entry) =>
-  "School census " + entry.year + ": " + formatCensus(field, entry);
+  "School records " + entry.year + ": " + formatCensus(field, entry);
 
 // How the answer differs from the census, or null when it is close enough:
-// "The census says Yes" or "47 % fewer than the census".
+// "The school records say Yes" or "47 % fewer than the school records".
 export function censusDifference(field, answer, entry) {
   if (!entry || !isAnswered(answer)) return null;
   if (field.kind === "boolean") {
     const census = entry.value > 0 ? "true" : "false";
     return answer === census
       ? null
-      : "The census says " + formatCensus(field, entry);
+      : "The school records say " + formatCensus(field, entry);
   }
   const number = Number(answer);
   if (!Number.isFinite(number)) return null;
   const difference = number - entry.value;
   if (Math.abs(difference) < MIN_DIFFERENCE) return null;
-  if (entry.value === 0) return "The census says 0";
+  if (entry.value === 0) return "The school records say 0";
   const share = Math.abs(difference) / entry.value;
   if (share < SHARE) return null;
   return (
     Math.round(share * 100) +
     " % " +
     (difference > 0 ? "more" : "fewer") +
-    " than the census"
+    " than the school records"
   );
 }
