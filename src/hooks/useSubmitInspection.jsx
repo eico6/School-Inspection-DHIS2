@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useAlert, useDataEngine } from "@dhis2/app-runtime";
 import { buildSubmission } from "../utils/inspection";
+import {
+  DUPLICATE_INSPECTION_DATE,
+  hasInspectionOnDate,
+} from "../utils/inspectionDates";
 import { addToOutbox, claimOutboxItem } from "../offline/outbox";
 import { takeEventId } from "../offline/eventIds";
 import { sendItem } from "../offline/sync";
@@ -32,6 +36,9 @@ export function useSubmitInspection() {
     setErrors([]);
     if (!form) {
       return fail(["The inspection form is not loaded yet. Try again."]);
+    }
+    if (hasInspectionOnDate(school.inspections, draft.date)) {
+      return fail([DUPLICATE_INSPECTION_DATE]);
     }
     setSubmitting(true);
     try {

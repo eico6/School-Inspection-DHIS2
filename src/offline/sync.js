@@ -1,4 +1,9 @@
 import { SUBMIT_INSPECTION } from "../queries/inspection";
+import { INSPECTION_DATES_QUERY } from "../queries/history";
+import {
+  DUPLICATE_INSPECTION_DATE,
+  hasInspectionOnDate,
+} from "../utils/inspectionDates";
 import {
   claimOutboxItem,
   listOutbox,
@@ -47,6 +52,16 @@ export async function sendItem(engine, item, { keepRejected }) {
   };
 
   try {
+    const history = await engine.query(INSPECTION_DATES_QUERY, {
+      variables: { schoolId: item.school.id },
+    });
+    const inspections = history.events?.events ?? history.events?.instances;
+    if (!Array.isArray(inspections)) {
+      throw new Error("Could not check existing inspection dates. Try again.");
+    }
+    if (hasInspectionOnDate(inspections, item.date, item.id)) {
+      return refused([DUPLICATE_INSPECTION_DATE]);
+    }
     const report = await engine.mutate(SUBMIT_INSPECTION, {
       variables: { events: item.events ?? [item.event] },
     });

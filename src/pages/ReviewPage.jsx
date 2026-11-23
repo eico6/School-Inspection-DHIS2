@@ -42,6 +42,12 @@ import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
+import { useOutbox } from "../offline/OfflineProvider";
+import {
+  DUPLICATE_INSPECTION_DATE,
+  hasInspectionOnDate,
+  hasQueuedInspectionOnDate,
+} from "../utils/inspectionDates";
 import {
   changesSinceLastVisit,
   formatAnswer,
@@ -218,6 +224,7 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
+  const { items } = useOutbox();
   const { census } = useSchoolCensus(school?.id);
   const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
   const { entries: history } = useSchoolHistory(
@@ -238,6 +245,9 @@ export function ReviewPage() {
     );
   }
   const base = "/schools/" + school.id;
+  const duplicateDate =
+    hasInspectionOnDate(school.inspections, draft.date) ||
+    hasQueuedInspectionOnDate(items, school.id, draft.date);
   const isFollowUp = draft.type === "Follow-up";
   const previousOpen = isFollowUp
     ? (school.recommendations ?? []).filter(isOpenRecommendation)
@@ -299,6 +309,7 @@ export function ReviewPage() {
   ].filter(Boolean);
 
   function askToSubmit() {
+    if (duplicateDate) return;
     if (missing.length > 0) {
       navigate(gate.formPath(missing[0].section), {
         state: { showErrors: true },
@@ -451,6 +462,12 @@ export function ReviewPage() {
           )}
         </p>
       </Panel>
+      {duplicateDate && (
+        <NoticeBox error title="Inspection date already used">
+          {DUPLICATE_INSPECTION_DATE}
+          <BackLink to={base + "/inspect"}>Change inspection date</BackLink>
+        </NoticeBox>
+      )}
       {errors.length > 0 && (
         <NoticeBox error title="Inspection not saved">
           <ul>
@@ -472,7 +489,7 @@ export function ReviewPage() {
         <Button
           primary
           loading={submitting}
-          disabled={submitting || !form}
+          disabled={submitting || !form || duplicateDate}
           onClick={askToSubmit}
         >
           Submit inspection

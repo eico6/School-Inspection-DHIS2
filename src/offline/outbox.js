@@ -1,4 +1,8 @@
 import { getDb, OUTBOX } from "./db";
+import {
+  DUPLICATE_INSPECTION_DATE,
+  hasQueuedInspectionOnDate,
+} from "../utils/inspectionDates";
 
 
 
@@ -32,7 +36,14 @@ export async function addToOutbox({ events, school, type, date }) {
     sentAt: null,
   };
   const db = await getDb();
-  await db.add(OUTBOX, item);
+  const tx = db.transaction(OUTBOX, "readwrite");
+  const existing = await tx.store.getAll();
+  if (hasQueuedInspectionOnDate(existing, school.id, date)) {
+    await tx.done;
+    throw new Error(DUPLICATE_INSPECTION_DATE);
+  }
+  await tx.store.add(item);
+  await tx.done;
   changed();
   return item;
 }
