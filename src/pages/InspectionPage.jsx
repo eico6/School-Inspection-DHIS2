@@ -20,7 +20,9 @@ import {
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
+import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
+import { censusLabel } from "../utils/census";
 import {
   applyAnswer,
   answerProblem,
@@ -31,11 +33,13 @@ import {
 } from "../utils/form";
 import classes from "../App.module.css";
 
-function PreviewField({ field, value, previous, error, onChange }) {
+// reference: what is known from before ("Last time: Yes · School census
+// 2025: Yes"), shown above the answer.
+function PreviewField({ field, value, reference, error, onChange }) {
   return (
     <div className={classes.formField}>
-      {previous && (
-        <span className={classes.previousValue}>Last time: {previous}</span>
+      {reference && (
+        <span className={classes.previousValue}>{reference}</span>
       )}
       {field.kind === "boolean" ? (
         <fieldset className={classes.radioField}>
@@ -120,6 +124,7 @@ export function InspectionPage() {
   const isFollowUp = draft?.type === "Follow-up";
   const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
   const previousValues = entries[0]?.values ?? {};
+  const { census } = useSchoolCensus(school?.id);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -245,11 +250,15 @@ export function InspectionPage() {
                 <PreviewField
                   key={field.id}
                   field={field}
-                  previous={
+                  reference={[
                     isFollowUp && school.date
-                      ? formatAnswer(field, previousValues[field.id])
-                      : null
-                  }
+                      ? "Last time: " +
+                        formatAnswer(field, previousValues[field.id])
+                      : null,
+                    census[field.id] ? censusLabel(field, census[field.id]) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   value={draft.answers[field.id] ?? ""}
                   error={
                     missingIds.has(field.id)

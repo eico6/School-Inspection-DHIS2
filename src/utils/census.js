@@ -1,0 +1,64 @@
+import { CENSUS_QUESTIONS } from "../constants";
+import { isAnswered } from "./form";
+
+// A number that differs from the census by at least this share (and by at
+// least MIN_DIFFERENCE) is pointed out on the review.
+const SHARE = 0.25;
+const MIN_DIFFERENCE = 2;
+
+// dataValues: the census values of one school.
+// Returns { [questionId]: { year, value } } with the latest year that has a
+// value. A value is the sum of its categories (toilets for boys, girls and
+// special needs).
+export function censusByQuestion(dataValues = []) {
+  const totals = {};
+  for (const item of dataValues) {
+    const number = Number(item.value);
+    if (item.value === "" || !Number.isFinite(number)) continue;
+    const years = (totals[item.dataElement] ??= {});
+    years[item.period] = (years[item.period] ?? 0) + number;
+  }
+  const result = {};
+  for (const [questionId, elementId] of Object.entries(CENSUS_QUESTIONS)) {
+    const years = totals[elementId];
+    if (!years) continue;
+    const year = Object.keys(years).sort().at(-1);
+    result[questionId] = { year, value: years[year] };
+  }
+  return result;
+}
+
+// The census value as the answer to the question: Yes/No or a number.
+export function formatCensus(field, entry) {
+  if (field.kind === "boolean") return entry.value > 0 ? "Yes" : "No";
+  return String(entry.value);
+}
+
+// "School census 2025: 38"
+export const censusLabel = (field, entry) =>
+  "School census " + entry.year + ": " + formatCensus(field, entry);
+
+// How the answer differs from the census, or null when it is close enough:
+// "The census says Yes" or "47 % fewer than the census".
+export function censusDifference(field, answer, entry) {
+  if (!entry || !isAnswered(answer)) return null;
+  if (field.kind === "boolean") {
+    const census = entry.value > 0 ? "true" : "false";
+    return answer === census
+      ? null
+      : "The census says " + formatCensus(field, entry);
+  }
+  const number = Number(answer);
+  if (!Number.isFinite(number)) return null;
+  const difference = number - entry.value;
+  if (Math.abs(difference) < MIN_DIFFERENCE) return null;
+  if (entry.value === 0) return "The census says 0";
+  const share = Math.abs(difference) / entry.value;
+  if (share < SHARE) return null;
+  return (
+    Math.round(share * 100) +
+    " % " +
+    (difference > 0 ? "more" : "fewer") +
+    " than the census"
+  );
+}

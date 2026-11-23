@@ -40,12 +40,33 @@ import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
 import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
+import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
-import { formatAnswer, isNotApplicable, missingAnswers } from "../utils/form";
+import {
+  formatAnswer,
+  isNotApplicable,
+  missingAnswers,
+  visibleFields,
+} from "../utils/form";
+import { censusDifference, formatCensus } from "../utils/census";
 import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
 
-function AnswerSections({ school, draft, report = false }) {
+// The answers that differ clearly from the school census:
+// [{ id, label, note }].
+function censusDifferences(form, draft, census) {
+  return (form?.sections ?? []).flatMap((section) =>
+    visibleFields(section, draft.answers)
+      .map((field) => ({
+        id: field.id,
+        label: field.label,
+        note: censusDifference(field, draft.answers[field.id], census[field.id]),
+      }))
+      .filter((item) => item.note),
+  );
+}
+
+function AnswerSections({ school, draft, report = false, census = {} }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
@@ -66,63 +87,96 @@ function AnswerSections({ school, draft, report = false }) {
       </NoticeBox>
     );
   }
-  return form.sections.map((section, index) => (
-    <CollapsiblePanel
-      key={section.id}
-      title={index + 1 + ". " + section.label}
-      action={
-        !report && (
-          <Button
-            small
-            icon={<IconEdit16 />}
-            onClick={() =>
-              navigate(
-                "/schools/" + school.id + "/inspect/form?section=" + section.id
-              )
-            }
-          >
-            Edit
-          </Button>
-        )
-      }
-    >
-      <PreviewTable
-        label={section.label + " answers"}
-        columns={[
-          { key: "question", label: "Question" },
-          {
-            key: "current",
-            label: report ? school.date : "This visit",
-            width: "230px",
-          },
-          ...(showComparison
-            ? [
-                {
-                  key: "previous",
-                  label: school.date + " · Latest",
-                  width: "230px",
-                },
-              ]
-            : []),
-        ]}
-        rows={section.fields.map((field) => ({
-          id: field.id,
-          question: field.label,
-          current: report
-            ? formatAnswer(field, previousValues[field.id])
-            : isNotApplicable(section, field, draft.answers)
-              ? <span className={classes.muted}>Not applicable</span>
-              : draft.answers[field.id] !== undefined &&
-                draft.answers[field.id] !== ""
-              ? formatAnswer(field, draft.answers[field.id])
-              : <span className={classes.muted}>Not answered</span>,
-          ...(showComparison && {
-            previous: formatAnswer(field, previousValues[field.id]),
-          }),
-        }))}
-      />
-    </CollapsiblePanel>
-  ));
+  return form.sections.map((section, index) => {
+    // The census column only in sections with a question the census has.
+    const showCensus =
+      !report && section.fields.some((field) => census[field.id]);
+    return (
+      <CollapsiblePanel
+        key={section.id}
+        title={index + 1 + ". " + section.label}
+        action={
+          !report && (
+            <Button
+              small
+              icon={<IconEdit16 />}
+              onClick={() =>
+                navigate(
+                  "/schools/" + school.id + "/inspect/form?section=" + section.id
+                )
+              }
+            >
+              Edit
+            </Button>
+          )
+        }
+      >
+        <PreviewTable
+          label={section.label + " answers"}
+          columns={[
+            { key: "question", label: "Question" },
+            {
+              key: "current",
+              label: report ? school.date : "This visit",
+              width: "230px",
+            },
+            ...(showComparison
+              ? [
+                  {
+                    key: "previous",
+                    label: school.date + " · Latest",
+                    width: "230px",
+                  },
+                ]
+              : []),
+            ...(showCensus
+              ? [{ key: "census", label: "School census", width: "200px" }]
+              : []),
+          ]}
+          rows={section.fields.map((field) => {
+            const difference =
+              !report &&
+              !isNotApplicable(section, field, draft.answers) &&
+              censusDifference(field, draft.answers[field.id], census[field.id]);
+            return {
+              id: field.id,
+              question: field.label,
+              current: report ? (
+                formatAnswer(field, previousValues[field.id])
+              ) : isNotApplicable(section, field, draft.answers) ? (
+                <span className={classes.muted}>Not applicable</span>
+              ) : draft.answers[field.id] !== undefined &&
+                draft.answers[field.id] !== "" ? (
+                <>
+                  {formatAnswer(field, draft.answers[field.id])}
+                  {difference && (
+                    <span className={classes.censusDifference}>
+                      {difference}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className={classes.muted}>Not answered</span>
+              ),
+              ...(showComparison && {
+                previous: formatAnswer(field, previousValues[field.id]),
+              }),
+              ...(showCensus && {
+                census: census[field.id] ? (
+                  formatCensus(field, census[field.id]) +
+                  " (" +
+                  census[field.id].year +
+                  ")"
+                ) : (
+                  <span className={classes.muted}>—</span>
+                ),
+              }),
+            };
+          })}
+        />
+      </CollapsiblePanel>
+    );
+  });
 }
 
 function RecommendationList({ items, showStatus = true }) {
@@ -143,6 +197,7 @@ export function ReviewPage() {
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
+  const { census } = useSchoolCensus(school?.id);
   const [confirming, setConfirming] = useState(false);
   const navigate = useNavigate();
   const gate = useFormGate(school);
@@ -167,6 +222,14 @@ export function ReviewPage() {
   ).length;
 
   const missing = form ? missingAnswers(form.sections, draft.answers) : [];
+  const differences = censusDifferences(form, draft, census);
+  const censusYears = [
+    ...new Set(Object.values(census).map((item) => item.year)),
+  ].sort();
+  const comparedWith = [
+    isFollowUp && school.date ? "Latest inspection" : null,
+    censusYears.length ? "School census " + censusYears.join(", ") : null,
+  ].filter(Boolean);
 
   function askToSubmit() {
     if (missing.length > 0) {
@@ -211,14 +274,16 @@ export function ReviewPage() {
             <span className={classes.muted}>New recommendations</span>
             <p>{(draft.recommendations ?? []).length || "None"}</p>
           </div>
-          {isFollowUp && (
-            <div>
-              <span className={classes.muted}>Compared with</span>
-              <p>
-                {school.date ? "Latest inspection" : "No previous inspection"}
-              </p>
-            </div>
-          )}
+          <div>
+            <span className={classes.muted}>Compared with</span>
+            <p>
+              {comparedWith.length
+                ? comparedWith.join(" and ")
+                : isFollowUp
+                  ? "No previous inspection"
+                  : "No earlier data"}
+            </p>
+          </div>
           {isFollowUp && school.date && (
             <Button
               small
@@ -230,7 +295,27 @@ export function ReviewPage() {
           )}
         </div>
       </Panel>
-      <AnswerSections school={school} draft={draft} />
+      {differences.length > 0 && (
+        <NoticeBox
+          warning
+          title={
+            differences.length === 1
+              ? "1 answer differs from the school census"
+              : differences.length + " answers differ from the school census"
+          }
+        >
+          <ul className={classes.differenceList}>
+            {differences.map((item) => (
+              <li key={item.id}>
+                {item.label} – {item.note}
+              </li>
+            ))}
+          </ul>
+          Check these answers. If they are right, the school has changed since
+          the census and you can submit.
+        </NoticeBox>
+      )}
+      <AnswerSections school={school} draft={draft} census={census} />
       <Panel
         title={
           "Recommendations from this inspection (" +

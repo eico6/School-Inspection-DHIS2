@@ -361,6 +361,16 @@
   color: var(--colors-red700, #b71c1c);
   font-size: 14px;
 }
+.censusDifference {
+  display: block;
+  margin-top: 2px;
+  color: var(--colors-yellow900, #6f3205);
+  font-size: 13px;
+}
+.differenceList {
+  margin: 0 0 var(--spacers-dp8, 8px);
+  padding-left: 20px;
+}
 .sectionDone {
   display: inline-flex;
   align-items: center;

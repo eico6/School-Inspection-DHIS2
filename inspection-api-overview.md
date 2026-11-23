@@ -349,7 +349,7 @@ Inspections can be finished without a connection. The data is kept on the device
 | --- | --- |
 | `outbox` | A finished inspection with its exact `POST /api/tracker` event, status (`waiting`, `sending`, `failed`), attempts and the last error. |
 | `eventIds` | Event UIDs from `GET /api/system/id`, used for new inspections. |
-| `snapshot` | The last successful answer of the form, the schools and a school's history. |
+| `snapshot` | The last successful answer of the form, the schools, a school's history and its census values. |
 
 How a submit works (`useSubmitInspection`, `src/offline/sync.js`):
 
@@ -362,6 +362,25 @@ How a submit works (`useSubmitInspection`, `src/offline/sync.js`):
 The inspector sees DHIS2's Online/Offline badge with a short message ("2 waiting to send"), a "Waiting to send" list on the planner, and "Last sent". When the planner shows the saved copy, a notice says when it was saved.
 
 Not built yet: drafts that survive a reload, loading every school's history in advance (a school's history is only available offline after its page was opened online), clearing the saved data at sign-out.
+
+## 8. School census (baseline)
+
+The yearly school census is the aggregate data set **EMIS Toolkit - Primary Tool** (`x0V4c4DxJHE`, period type Yearly). The app reads the raw values of one school for the four data elements it can compare, over the last 5 years:
+
+```
+GET /api/dataValueSets?orgUnit=IT3x07NwCxd&dataElement=n0wlUuIV7ff,jsIM64TwSUm,b0YUzqNJf5v,v02n6FHpyKe&startDate=2021-01-01&endDate=2026-12-31
+```
+
+Raw values, not `/api/analytics`: only a few cells are needed, and analytics only has what was there when its tables were last built (13 Nov 2026 at the time of writing).
+
+| Inspection question | Census data element | Census value |
+| --- | --- | --- |
+| Toilets for learners and teachers `I13NTyLrHBm` | Toilet stances `n0wlUuIV7ff` | Number per category (Male, Female, Special needs), added up |
+| Electricity availability `StSl5ec9ROz` | Electricity `jsIM64TwSUm` | 1 or 0, shown as Yes or No |
+| Clean water availability `I5QJq5pVF4N` | Drinking water `b0YUzqNJf5v` | 1 or 0 |
+| Handwashing facility available `n9KwS4rY2HC` | Handwashing facilities `v02n6FHpyKe` | 1 or 0 |
+
+The mapping is `CENSUS_QUESTIONS` in `src/constants.js`. For each question the app uses the latest year with a value. Checked 22 Nov 2026: Campama, Wesley, St. Mary's, Methodist and Albion have values for 2020–2025; Garba Jahumpa only for 2020, which is outside the 5 years, so it shows none; Gambia SSS has none of the four. The data set also has classrooms (`gAncEUIftwu`), library (`L1oRLuJzDXN`) and computer lab (`Pb97gs6xIlm`), but none of our schools has values for them.
 
 ## Form fields
 
