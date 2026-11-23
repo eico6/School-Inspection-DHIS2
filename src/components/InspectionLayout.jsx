@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import {
   Button,
   CircularLoader,
+  colors,
   DataTable,
   DataTableHead,
   DataTableBody,
@@ -243,6 +244,11 @@ export function PreviewTable({ columns, rows, label, tableClassName }) {
                     key={column.key}
                     align={column.align}
                     width={column.width}
+                    // row.highlight: a pale tint on the whole row (the review
+                    // uses it for answers that differ from the census)
+                    backgroundColor={
+                      row.highlight ? colors.yellow050 : undefined
+                    }
                   >
                     {row[column.key]}
                   </DataTableCell>

@@ -141,6 +141,7 @@ function AnswerSections({ school, draft, report = false, census = {} }) {
             return {
               id: field.id,
               question: field.label,
+              highlight: Boolean(difference),
               current: report ? (
                 formatAnswer(field, previousValues[field.id])
               ) : isNotApplicable(section, field, draft.answers) ? (
