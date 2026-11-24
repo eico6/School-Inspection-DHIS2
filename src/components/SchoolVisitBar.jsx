@@ -120,6 +120,7 @@ export function SchoolVisitBar({ schoolId }) {
             Reschedule
           </Button>
           <MoreActions
+            text="More"
             label={"More actions for " + school.name}
             items={[
               {

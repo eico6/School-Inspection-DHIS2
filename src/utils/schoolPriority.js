@@ -1,3 +1,4 @@
+import { QUESTION } from "../constants";
 import {
   daysSince,
   formatDate,
@@ -5,7 +6,7 @@ import {
   valuesOf,
 } from "./inspection";
 
-const OVERDUE_DAYS = 183;
+const OVERDUE_DAYS = 365;
 const RANK = { High: 0, Medium: 1, Low: 2 };
 
 const poorCondition = (value) => [1, 2].includes(Number(value));
@@ -34,36 +35,36 @@ export function schoolPriority(inspection) {
   const high = [
     age > OVERDUE_DAYS && last + ", over a year ago",
     facilityIssue(
-      answers.n9KwS4rY2HC === "false",
-      answers.ie3bFiVatHT,
+      answers[QUESTION.handwashing] === "false",
+      answers[QUESTION.handwashingCondition],
       "Handwashing facility",
     ),
     facilityIssue(
-      answers.I13NTyLrHBm === "0",
-      answers.IVFiIObhvFO,
+      answers[QUESTION.toilets] === "0",
+      answers[QUESTION.toiletsCondition],
       "Toilets",
     ),
     facilityIssue(
-      answers.I5QJq5pVF4N === "false",
-      answers.SGbTS4E9ou3,
+      answers[QUESTION.cleanWater] === "false",
+      answers[QUESTION.cleanWaterCondition],
       "Clean water",
     ),
   ].filter(Boolean);
   if (high.length) return { level: "High", reasons: high };
 
-  const classrooms = answers.ya5SyA5hej4;
-  const secureClassrooms = answers.XIgpDhDC4Ol;
+  const classrooms = answers[QUESTION.classrooms];
+  const secureClassrooms = answers[QUESTION.cleanClassrooms];
   const medium = [
     age > FOLLOW_UP_WINDOW_DAYS && last + ", over 6 months ago",
-    answers.nKaKsAC77ZF === "false" && "No anti-bullying policy",
+    answers[QUESTION.antiBullying] === "false" && "No anti-bullying policy",
     facilityIssue(
-      answers.StSl5ec9ROz === "false",
-      answers.MH2eDd7qWxR,
+      answers[QUESTION.electricity] === "false",
+      answers[QUESTION.electricityCondition],
       "Electricity",
     ),
     facilityIssue(
-      answers.Nvp4hIbXrzF === "false",
-      answers.gzhjCMe7OyS,
+      answers[QUESTION.computerLab] === "false",
+      answers[QUESTION.computerLabCondition],
       "Computer lab",
     ),
     answered(classrooms) &&

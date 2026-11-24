@@ -22,6 +22,7 @@ import {
   PreviewTable,
 } from "../components/InspectionLayout";
 import { DraftInProgress } from "../components/DraftInProgress";
+import { OfflineSave } from "../components/OfflineSave";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
 import {
   MoreActions,
@@ -161,6 +162,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
           </Button>
         )}
         <MoreActions
+          text="More"
           label={"More actions for " + school.name}
           items={[
             ...(tablet
@@ -352,6 +354,7 @@ export function PlannerPage() {
       <DraftInProgress />
       <OutboxPanel />
       <LastSent />
+      <OfflineSave />
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load your schools">

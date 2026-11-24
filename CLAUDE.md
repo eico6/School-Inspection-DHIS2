@@ -52,7 +52,7 @@ Code freeze: 25 Nov 2026 23:59 (Devilry). Final presentation: week 49.
   - `pwa: { enabled: true }` in d2.config.js caches the app itself after one online visit.
   - Everything else is in IndexedDB (database `school-inspection`, via `idb`, in `src/offline/`): the outbox (finished inspections, saved before any send), a stock of event UIDs, and a snapshot of the last successful reads (form, schools, history).
   - Submit saves to the outbox first. A refused import is shown to the inspector and removed from the outbox; no connection keeps it queued and `OfflineProvider` sends it when DHIS2 can be reached. The header badge shows the number waiting, `OutboxPanel` lists them.
-  - Drafts: one saved draft per device and user (`src/offline/drafts.js`, `DraftControls`, Save draft on the form steps). `DraftInProgress` (dashboard card, and the page that blocks a second draft). Not built yet: loading every school's history in advance, clearing saved data at sign-out, `navigator.storage.persist()`.
+  - Drafts: one saved draft per device and user (`src/offline/drafts.js`, `DraftControls`, Save draft on the form steps). `DraftInProgress` (dashboard card, and the page that blocks a second draft). `OfflinePreloadProvider` (once per visit, while online, saves every school's history and census values; the dashboard's "Save for offline use" button, `OfflineSave`, runs it again; also asks for `navigator.storage.persist()`). Not built yet: clearing saved data at sign-out.
 - Users are school inspectors with mixed digital skills: use inspection terms, not DHIS2 jargon; follow the DHIS2 design system.
 
 ## Structure

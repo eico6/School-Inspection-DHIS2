@@ -3,6 +3,7 @@ import {
   Button,
   FlyoutMenu,
   IconInfo16,
+  IconMore16,
   IconMore24,
   Layer,
   MenuItem,
@@ -73,8 +74,10 @@ export function RowActions({ children, className = "" }) {
 }
 
 // A "…" button that opens a dropdown of actions:
-// items = [{ label, icon, onClick, destructive }].
-export function MoreActions({ label, items }) {
+// items = [{ label, icon, onClick, destructive }]. With `text` the button
+// shows that word next to the dots ("More"), for places without a column
+// header that names it.
+export function MoreActions({ label, items, text }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
   if (items.length === 0) return null;
@@ -83,11 +86,13 @@ export function MoreActions({ label, items }) {
       <span ref={anchor}>
         <Button
           primary
-          icon={<IconMore24 />}
+          icon={text ? <IconMore16 /> : <IconMore24 />}
           ariaLabel={label}
           title="More actions"
           onClick={() => setOpen(!open)}
-        />
+        >
+          {text}
+        </Button>
       </span>
       {open && (
         <Layer onBackdropClick={() => setOpen(false)}>
