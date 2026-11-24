@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
-  Chip,
   CircularLoader,
   IconAdd16,
   IconCalendar16,
@@ -27,6 +26,7 @@ import {
   MoreActions,
   PriorityBadge,
   RowActions,
+  SchoolLocation,
   TimePassedTag,
 } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
@@ -38,20 +38,22 @@ import {
   displayWhen,
   explainProblem,
 } from "../utils/plans";
-import { REASONS, countReasons, sortSchools } from "../utils/visitPlanning";
+import { sortSchools } from "../utils/visitPlanning";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
 const BY_PRIORITY = { key: "priority", direction: "asc" };
 
-const SHOW = REASONS.filter(
-  (reason) => reason.id !== "upToDate" && reason.id !== "closed",
-);
+const SHOW = [
+  { id: "all", label: "All schools", test: () => true },
+  { id: "planned", label: "Planned visits", test: (s) => Boolean(s.nextVisit) },
+  { id: "missed", label: "Missed visits", test: (s) => Boolean(s.missedVisit) },
+];
 
 const lastUsed = {
   search: "",
   area: "all",
-  show: [],
+  show: "all",
   sort: BY_PRIORITY,
   page: 1,
 };
@@ -72,6 +74,7 @@ function NextVisit({ school, today }) {
   return (
     <div className={classes.cellStack}>
       {displayWhen(visit)}
+      {visit.type && <span>{visit.type}</span>}
       <span className={missed ? classes.missed : classes.muted}>
         {missed
           ? "Missed " + describeWhen(visit.date, today)
@@ -108,16 +111,12 @@ export function PlannerPage() {
   const inArea = schools.filter(
     (school) => area === "all" || school.areaId === area,
   );
-  const counts = countReasons(inArea);
-  const toggle = (id) =>
-    restart(setShow)(
-      show.includes(id) ? show.filter((item) => item !== id) : [...show, id],
-    );
+  const shown = SHOW.find((option) => option.id === show) ?? SHOW[0];
   const query = search.trim().toLowerCase();
   const matches = sortSchools(
     inArea.filter(
       (school) =>
-        (show.length === 0 || show.includes(school.need.reason)) &&
+        shown.test(school) &&
         (school.name.toLowerCase().includes(query) ||
           school.code.toLowerCase().includes(query)),
     ),
@@ -288,6 +287,24 @@ export function PlannerPage() {
                 placeholder="School name or code"
                 prefixIcon={<IconSearch16 />}
               />
+              <SingleSelectField
+                label="Show"
+                selected={shown.id}
+                onChange={({ selected }) => restart(setShow)(selected)}
+              >
+                {SHOW.map((option) => (
+                  <SingleSelectOption
+                    key={option.id}
+                    value={option.id}
+                    label={
+                      option.label +
+                      " (" +
+                      inArea.filter(option.test).length +
+                      ")"
+                    }
+                  />
+                ))}
+              </SingleSelectField>
               {areas.length > 1 && (
                 <SingleSelectField
                   label="Area"
@@ -314,27 +331,6 @@ export function PlannerPage() {
                 </SingleSelectField>
               )}
             </div>
-            <div
-              className={classes.chips}
-              role="group"
-              aria-label="Show schools"
-            >
-              <Chip
-                selected={show.length === 0}
-                onClick={() => restart(setShow)([])}
-              >
-                {"All schools (" + counts.all + ")"}
-              </Chip>
-              {SHOW.map((reason) => (
-                <Chip
-                  key={reason.id}
-                  selected={show.includes(reason.id)}
-                  onClick={() => toggle(reason.id)}
-                >
-                  {reason.label + " (" + counts[reason.id] + ")"}
-                </Chip>
-              ))}
-            </div>
           </Panel>
           {matches.length ? (
             <>
@@ -347,6 +343,7 @@ export function PlannerPage() {
                   school: (
                     <div className={classes.cellStack}>
                       <Link to={"/schools/" + school.id}>{school.name}</Link>
+                      <SchoolLocation school={school} />
                     </div>
                   ),
                   priority: (
