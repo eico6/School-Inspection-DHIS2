@@ -34,8 +34,9 @@ export function Page({ children, size = "wide" }) {
       {!isConnected && (
         <div role="status">
           <NoticeBox warning title="You are offline">
-            Your answers are saved on this device. They will be sent to DHIS2
-            automatically when you are back online.
+            You can keep working. Save a draft to keep your unfinished work. 
+            Completed inspections will be sent automatically 
+            once you’re back online.
           </NoticeBox>
         </div>
       )}

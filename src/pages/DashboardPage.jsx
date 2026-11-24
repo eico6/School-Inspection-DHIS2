@@ -37,9 +37,7 @@ import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import {
   daysFromToday,
-  describeWhen,
   displayDate,
-  displayWhen,
   explainProblem,
   isTimePassed,
 } from "../utils/plans";
@@ -81,15 +79,16 @@ function NextVisit({ school, today }) {
   const missed = Boolean(school.missedVisit);
   return (
     <div className={classes.cellStack}>
-      {displayWhen(visit)}
+      <span>
+        <RelativeTime value={visit.date} dateOnly time={visit.time} />
+        {visit.date !== today && visit.time && " at " + visit.time}
+      </span>
       {visit.type && <span>{visit.type}</span>}
       {!missed && <TimePassedTag plan={visit} />}
       {visit.note && <span className={classes.muted}>{visit.note}</span>}
     </div>
   );
 }
-
-const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The next planned visit (a missed one first), whatever the filters say, as a
 // card: the date, what it is, the school and the type, and the actions.
@@ -120,17 +119,17 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
     .toUpperCase();
 
   let label = "Next visit";
-  let detail = capitalise(describeWhen(visit.date, today));
-  if (visit.time) detail += " at " + visit.time;
+  let detail = (
+    <>
+      <RelativeTime value={visit.date} dateOnly time={visit.time} />
+      {days !== 0 && visit.time && " at " + visit.time}
+    </>
+  );
   if (missed) {
     label = "Missed visit";
     detail = (days === -1 ? "1 day" : -days + " days") + " overdue";
   } else if (passed) {
     label = "Time passed";
-    detail = "Today at " + visit.time;
-  } else if (days === 0) {
-    label = "Today's visit";
-    detail = visit.time ?? "";
   }
 
   return (
@@ -142,7 +141,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
       <div className={classes.visitText}>
         <span className={classes.visitLabel}>
           <span className={classes.visitTone}>{label}</span>
-          {detail && " · " + detail}
+          {detail && <> · {detail}</>}
         </span>
         <Link className={classes.visitSchool} to={"/schools/" + school.id}>
           {school.name}
