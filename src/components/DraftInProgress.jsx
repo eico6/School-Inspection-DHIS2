@@ -37,8 +37,8 @@ export function DraftInProgress({ note }) {
         </div>
         <div className={classes.rowActions + " " + classes.nextVisitActions}>
           <Button
-            icon={<IconArrowRight24 />}
             primary
+            icon={<IconArrowRight24 />}
             onClick={() =>
               navigate("/schools/" + saved.schoolId + "/inspect/form")
             }

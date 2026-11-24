@@ -12,10 +12,9 @@ import {
 import { MoreActions } from "./SchoolVisit";
 import { VisitDialog } from "./VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
-import { daysFromToday, describeWhen, isTimePassed } from "../utils/plans";
+import { daysFromToday, isTimePassed } from "../utils/plans";
+import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
-
-const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // "Friday, 27 November"
 function longDate(date) {
@@ -74,7 +73,7 @@ export function SchoolVisitBar({ schoolId }) {
     .toUpperCase();
   const timing = missed
     ? (days === -1 ? "1 day" : -days + " days") + " overdue"
-    : capitalise(describeWhen(visit.date, planner.today));
+    : <RelativeTime value={visit.date} dateOnly time={visit.time} />;
 
   return (
     <>
@@ -108,7 +107,7 @@ export function SchoolVisitBar({ schoolId }) {
           </span>
           <span className={classes.muted}>
             {longDate(visit.date) +
-              (visit.time ? " · " + visit.time : "") +
+              (days !== 0 && visit.time ? " · " + visit.time : "") +
               (visit.note ? " · " + visit.note : "")}
           </span>
         </div>
