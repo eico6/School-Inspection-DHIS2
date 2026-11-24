@@ -10,15 +10,10 @@ import {
   ModalTitle,
 } from "@dhis2/ui";
 import { usePreview } from "../preview/PreviewContext";
+import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
 
-const timeOf = (iso) =>
-  new Date(iso).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-// Save draft and Close for the steps of an inspection, with "Saved 14:05" or
+// Save draft and Close for the steps of an inspection, with relative save time or
 // "Not saved yet". Closing with unsaved changes asks first. A reload or a
 // closed tab with unsaved changes gets the browser's own warning.
 export function DraftControls({ school }) {
@@ -65,7 +60,7 @@ export function DraftControls({ school }) {
   const status = unsaved
     ? "Not saved yet"
     : saved?.schoolId === school.id
-      ? "Draft saved " + timeOf(saved.savedAt)
+      ? <>Draft saved <RelativeTime value={saved.savedAt} /></>
       : "";
 
   return (

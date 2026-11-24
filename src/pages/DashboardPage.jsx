@@ -43,6 +43,7 @@ import {
   isTimePassed,
 } from "../utils/plans";
 import { sortSchools, visitKey } from "../utils/visitPlanning";
+import { RelativeTime } from "../components/RelativeTime";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
@@ -339,13 +340,8 @@ export function DashboardPage() {
       )}
       {savedAt && (
         <p className={classes.muted}>
-          These schools are the copy saved on this device on{" "}
-          {new Date(savedAt).toLocaleString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          These schools are the copy saved on this device{" "}
+          <RelativeTime value={savedAt} />
           .
         </p>
       )}
@@ -461,7 +457,7 @@ export function DashboardPage() {
                   ),
                   last: school.date ? (
                     <div className={classes.cellStack}>
-                      {school.date}
+                      <RelativeTime value={school.lastIso} dateOnly />
                       {school.type && (
                         <span className={classes.muted}>{school.type}</span>
                       )}

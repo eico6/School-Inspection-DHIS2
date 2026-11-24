@@ -47,10 +47,10 @@ export function daysFromToday(date, today = toDateString()) {
 
 export function describeWhen(date, today = toDateString()) {
   const days = daysFromToday(date, today);
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
-  if (days === -1) return "yesterday";
-  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days === -1) return "Yesterday";
+  return days > 0 ? `In ${days} days` : `${-days} days ago`;
 }
 
 function isNewInspection(plan, inspection) {

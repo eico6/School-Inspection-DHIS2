@@ -10,6 +10,7 @@ import {
   ModalTitle,
 } from "@dhis2/ui";
 import { usePreview } from "../preview/PreviewContext";
+import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
 
 // The one saved draft on this device, with Continue and Discard. `note`
@@ -19,12 +20,6 @@ export function DraftInProgress({ note }) {
   const { saved, discardSaved } = usePreview();
   const [confirming, setConfirming] = useState(false);
   if (!saved) return null;
-  const time = new Date(saved.savedAt).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
   return (
     <>
       <div className={classes.visitCard}>
@@ -35,7 +30,7 @@ export function DraftInProgress({ note }) {
           <span className={classes.visitLabel}>Inspection in progress</span>
           <span className={classes.visitSchool}>{saved.schoolName}</span>
           <span className={classes.muted}>
-            {note ?? "Draft saved " + time}
+            {note ?? <>Draft saved <RelativeTime value={saved.savedAt} /></>}
           </span>
         </div>
         <div className={classes.rowActions + " " + classes.nextVisitActions}>
