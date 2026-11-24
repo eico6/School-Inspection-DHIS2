@@ -902,3 +902,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.relativeTime {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Linked relative dates use the link's normal underline instead. */
+a .relativeTime {
+  text-decoration: none;
+}

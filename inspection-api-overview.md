@@ -430,8 +430,8 @@ The sections are the ones in DHIS2 and their names can change there without any 
 
 | Priority | When a school gets it |
 |---|---|
-| **High** | The school has never been inspected, its last inspection was **more than 365 days ago**, or that inspection recorded a problem with **handwashing, toilets, or clean water**. |
-| **Medium** | No High rule applies, and the last inspection was **184–365 days ago** or recorded a problem with **anti-bullying policy, electricity, classroom cleanliness and security, or the computer lab**. |
+| **High** | The school has never been inspected, its last inspection was **more than 183 days ago**, or that inspection recorded a problem with **handwashing, toilets, or clean water**. |
+| **Medium** | No High rule applies, and the last inspection was below **183 days ago** or recorded a problem with **anti-bullying policy, electricity, classroom cleanliness and security, or the computer lab**. |
 | **Low** | Neither High nor Medium applies. |
 
 ## In the app

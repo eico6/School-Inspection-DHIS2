@@ -35,8 +35,8 @@ export const formatDate = (iso) =>
   });
 
 export const formatAgo = (days) => {
-  if (days < 1) return "today";
-  if (days < 7) return days === 1 ? "yesterday" : `${days} days ago`;
+  if (days < 1) return "Today";
+  if (days < 7) return days === 1 ? "Yesterday" : `${days} days ago`;
   if (days < 60) {
     const weeks = Math.floor(days / 7);
     return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;

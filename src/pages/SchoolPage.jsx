@@ -23,6 +23,7 @@ import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { summariseRecommendations } from "../utils/recommendations";
 import searchIcon from "../assets/inspection/search.svg";
+import { RelativeTime } from "../components/RelativeTime";
 import classes from "../App.module.css";
 
 function RecommendationsCell({ recommendations }) {
@@ -64,14 +65,25 @@ function SchoolLog({ school }) {
       entries.length === 1 ? "1 inspection" : entries.length + " inspections",
     );
     parts.push(
-      entries.length ? "Last inspected " + entries[0].date : "Never inspected",
+      entries.length ? (
+        <React.Fragment key="last-inspected">
+          Last inspected <RelativeTime value={entries[0].iso} dateOnly />
+        </React.Fragment>
+      ) : "Never inspected",
     );
   }
 
   return (
     <Page>
       <BackLink />
-      <Heading title={school.name} subtitle={parts.filter(Boolean).join(" · ")}>
+      <Heading
+        title={school.name}
+        subtitle={parts.filter(Boolean).map((part, index) => (
+          <React.Fragment key={index}>
+            {index > 0 && " · "}{part}
+          </React.Fragment>
+        ))}
+      >
         <ButtonStrip>
           <Button
             primary
@@ -146,10 +158,9 @@ function SchoolLog({ school }) {
               rows={matches.map((entry) => ({
                 id: entry.id,
                 date: (
-                  <div className={classes.cellStack}>
-                    <Link to={reportPath(entry)}>{entry.date}</Link>
-                    <span className={classes.muted}>{entry.ago}</span>
-                  </div>
+                  <Link to={reportPath(entry)}>
+                    <RelativeTime value={entry.iso} dateOnly />
+                  </Link>
                 ),
                 inspector: entry.inspector ?? "—",
                 type: entry.type ?? "—",

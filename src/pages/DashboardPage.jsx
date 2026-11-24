@@ -44,6 +44,7 @@ import {
   isTimePassed,
 } from "../utils/plans";
 import { sortSchools, visitKey } from "../utils/visitPlanning";
+import { RelativeTime } from "../components/RelativeTime";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
@@ -162,7 +163,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
           </Button>
         )}
         <MoreActions
-          text="More"
+          primary={false}
           label={"More actions for " + school.name}
           items={[
             ...(tablet
@@ -182,7 +183,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
   );
 }
 
-export function PlannerPage() {
+export function DashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [added] = useState(location.state);
@@ -341,13 +342,8 @@ export function PlannerPage() {
       )}
       {savedAt && (
         <p className={classes.muted}>
-          These schools are the copy saved on this device on{" "}
-          {new Date(savedAt).toLocaleString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          These schools are the copy saved on this device{" "}
+          <RelativeTime value={savedAt} />
           .
         </p>
       )}
@@ -464,7 +460,7 @@ export function PlannerPage() {
                   ),
                   last: school.date ? (
                     <div className={classes.cellStack}>
-                      {school.date}
+                      <RelativeTime value={school.lastIso} dateOnly />
                       {school.type && (
                         <span className={classes.muted}>{school.type}</span>
                       )}

@@ -13,13 +13,8 @@ import { Panel } from "./InspectionLayout";
 import { useOutbox } from "../offline/OfflineProvider";
 import { STATUS } from "../offline/outbox";
 import { displayDate } from "../preview/PreviewContext";
+import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
-
-const time = (iso) =>
-  new Date(iso).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 export function OutboxPanel() {
   const { items, retry, discard } = useOutbox();
@@ -51,7 +46,7 @@ export function OutboxPanel() {
                   <>
                     <br />
                     <span className={classes.muted}>
-                      Last try {time(item.updatedAt)}: {item.lastError}
+                      Last try <RelativeTime value={item.updatedAt} />: {item.lastError}
                     </span>
                   </>
                 )}
@@ -117,7 +112,7 @@ export function LastSent() {
   if (!lastSentAt || items.length > 0) return null;
   return (
     <p className={classes.muted}>
-      Everything is sent. Last sent {time(lastSentAt)}.
+      Everything is sent. Last sent <RelativeTime value={lastSentAt} />.
     </p>
   );
 }
