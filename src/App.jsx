@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { CssVariables } from "@dhis2/ui";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import { Navigation } from "./components/Navigation";
 import { PreviewProvider } from "./preview/PreviewContext";
 import { OfflineProvider } from "./offline/OfflineProvider";
 import { InspectionFormProvider } from "./hooks/InspectionFormProvider";
@@ -51,7 +50,6 @@ export default function MyApp() {
                   >
                     Skip to content
                   </a>
-                  <Navigation />
                   <RouteFocus />
                   <Routes>
                     <Route path="/" element={<PlannerPage />} />

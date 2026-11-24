@@ -53,9 +53,7 @@ export function PreviewProvider({ children }) {
       cancelled = true;
     };
   }, [meLoading, loaded, userId]);
-  const [currentSchoolId, setCurrentSchoolId] = useState(null);
   function updateDraft(school, changes) {
-    setCurrentSchoolId(school.id);
     setDrafts((current) => ({
       ...current,
       [school.id]: {
@@ -114,8 +112,6 @@ export function PreviewProvider({ children }) {
         saveDraft,
         discardSaved,
         isUnsaved,
-        currentSchoolId,
-        setCurrentSchoolId,
       }}
     >
       {children}
