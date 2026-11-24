@@ -180,7 +180,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
   );
 }
 
-export function PlannerPage() {
+export function DashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [added] = useState(location.state);
