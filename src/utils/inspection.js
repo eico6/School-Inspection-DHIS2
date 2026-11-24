@@ -1,4 +1,3 @@
-import { PROGRAM_ID } from "../constants";
 import { typeOptions } from "./form";
 import { addDays, toDateString } from "./plans";
 import {
@@ -8,8 +7,6 @@ import {
   updatedRecommendationEvent,
 } from "./recommendations";
 
-
-export { PROGRAM_ID };
 
 export const TYPE_CODES = Object.fromEntries(
   typeOptions.map((option) => [option.label, option.code]),
@@ -110,7 +107,7 @@ export function buildEvent(form, school, draft, eventId) {
     .map(([dataElement, value]) => ({ dataElement, value: String(value) }));
   return {
     event: eventId,
-    program: PROGRAM_ID,
+    program: form.programId,
     programStage: form.stageId,
     orgUnit: school.id,
     occurredAt: draft.date,

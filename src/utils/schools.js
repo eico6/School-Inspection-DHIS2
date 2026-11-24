@@ -7,7 +7,7 @@ import {
   suggestNextType,
 } from "./inspection";
 import { isOpenRecommendation, toRecommendation } from "./recommendations";
-import { pointsToFollowUp } from "./form";
+import { idsByCode, pointsToFollowUp } from "./form";
 import { schoolPriority } from "./schoolPriority";
 
 export const eventsOf = (result) => result?.events ?? result?.instances ?? [];
@@ -16,7 +16,7 @@ const UNKNOWN_OPENING = "1970-01-01";
 
 const dayOf = (iso) => (iso ? iso.slice(0, 10) : null);
 
-export function buildSchools(areas, data, form) {
+export function buildSchools(areas, data, form, config) {
   const units = new Map();
   const areaOf = new Map();
   const inspections = new Map();
@@ -66,7 +66,7 @@ export function buildSchools(areas, data, form) {
       );
       const latest = events[events.length - 1];
       const iso = latest?.occurredAt ?? null;
-      const priority = schoolPriority(latest);
+      const priority = schoolPriority(latest, idsByCode(form), config.priorityRules);
       const district = unit.parent?.displayName ?? "";
       const opened = dayOf(unit.openingDate);
       return {

@@ -1,16 +1,16 @@
-import { CENSUS_QUESTIONS } from "../constants";
-
-// The stored census values of one school (raw values, not analytics: we need
-// a few cells and analytics can lag behind). Filtering by data element keeps
-// the response small: about one value per question and year.
+// The stored census values of one school (raw values, not analytics: analytics
+// can lag behind). The data elements come back by code (dataElementIdScheme),
+// which is what the settings pair the inspection questions with; the app picks
+// the few it needs. Variables: { dataSet, schoolId, startDate, endDate }.
 export const CENSUS_QUERY = {
   census: {
     resource: "dataValueSets",
-    params: ({ schoolId, startDate, endDate }) => ({
+    params: ({ dataSet, schoolId, startDate, endDate }) => ({
+      dataSet,
       orgUnit: schoolId,
-      dataElement: Object.values(CENSUS_QUESTIONS).join(","),
       startDate,
       endDate,
+      dataElementIdScheme: "code",
     }),
   },
 };

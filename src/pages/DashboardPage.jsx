@@ -49,6 +49,7 @@ const PAGE_SIZE = 10;
 // Up to this width (a tablet) the bar's Start inspection moves into the menu.
 const TABLET = "(max-width: 1024px)";
 const BY_PRIORITY = { key: "priority", direction: "asc" };
+const BY_DATE = { key: "next", direction: "asc" };
 
 const SHOW = [
   { id: "all", label: "All schools", test: () => true },
@@ -209,6 +210,11 @@ export function DashboardPage() {
     (school) => area === "all" || school.areaId === area,
   );
   const shown = SHOW.find((option) => option.id === show) ?? SHOW[0];
+  // "All schools" is sorted by priority. "Planned visits" and "Missed visits"
+  // are sorted by the date of the visit, unless the inspector picked a column.
+  const byPriority = sort.key === BY_PRIORITY.key && sort.direction === "asc";
+  const activeSort =
+    byPriority && shown.id !== "all" ? BY_DATE : sort;
   const query = search.trim().toLowerCase();
   const matches = sortSchools(
     inArea.filter(
@@ -217,7 +223,7 @@ export function DashboardPage() {
         (school.name.toLowerCase().includes(query) ||
           school.code.toLowerCase().includes(query)),
     ),
-    sort,
+    activeSort,
   );
 
   const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
@@ -228,7 +234,8 @@ export function DashboardPage() {
     dialog && schools.find((school) => school.id === dialog.plan.schoolId);
 
   const sortable = (key) => ({
-    sortDirection: sort.key === key ? sort.direction : "default",
+    sortDirection:
+      activeSort.key === key ? activeSort.direction : "default",
     onSort: (direction) =>
       restart(setSort)(
         direction === "default" ? BY_PRIORITY : { key, direction },

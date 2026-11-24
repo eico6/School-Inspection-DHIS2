@@ -1,4 +1,3 @@
-import { CENSUS_DIRECTION, CENSUS_QUESTIONS } from "../constants";
 import { isAnswered } from "./form";
 
 // A number that differs from the census by at least this share (and by at
@@ -6,11 +5,13 @@ import { isAnswered } from "./form";
 const SHARE = 0.25;
 const MIN_DIFFERENCE = 2;
 
-// dataValues: the census values of one school.
-// Returns { [questionId]: { year, value } } with the latest year that has a
+// dataValues: the census values of one school, with the data elements given
+// by code (dataElementIdScheme=code). ids: { question code: question id } of
+// the form (idsByCode). comparisons: the pairs in the settings
+// ([{ inspectionCode, censusCode }]). Returns { [questionId]: { year, value } } with the latest year that has a
 // value. A value is the sum of its categories (toilets for boys, girls and
 // special needs).
-export function censusByQuestion(dataValues = []) {
+export function censusByQuestion(dataValues = [], ids = {}, comparisons = []) {
   const totals = {};
   for (const item of dataValues) {
     const number = Number(item.value);
@@ -19,9 +20,10 @@ export function censusByQuestion(dataValues = []) {
     years[item.period] = (years[item.period] ?? 0) + number;
   }
   const result = {};
-  for (const [questionId, elementId] of Object.entries(CENSUS_QUESTIONS)) {
-    const years = totals[elementId];
-    if (!years) continue;
+  for (const { inspectionCode, censusCode } of comparisons) {
+    const questionId = ids[inspectionCode];
+    const years = totals[censusCode];
+    if (!questionId || !years) continue;
     const year = Object.keys(years).sort().at(-1);
     result[questionId] = { year, value: years[year] };
   }
@@ -42,7 +44,7 @@ export const censusLabel = (field, entry) =>
 // "The school records say Yes" or "47 % fewer than the school records".
 export function censusDifference(field, answer, entry) {
   if (!entry || !isAnswered(answer)) return null;
-  const direction = CENSUS_DIRECTION[field.id];
+  const direction = field.censusDirection;
   const records = "the " + entry.year + " school records";
   if (field.kind === "boolean") {
     const censusAnswer = entry.value > 0 ? "true" : "false";

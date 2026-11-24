@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { AREA_QUERY, buildSchoolsQuery } from "../queries/schools";
+import { buildAreaQuery, buildSchoolsQuery } from "../queries/schools";
 import { buildSchools } from "../utils/schools";
+import { useConfig } from "./ConfigProvider";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
@@ -16,7 +17,8 @@ const SchoolsContext = createContext(empty);
 
 // Step 2: the area is known, so the schools query can be built.
 function SchoolsLoader({ areas, children }) {
-  const query = useMemo(() => buildSchoolsQuery(areas), [areas]);
+  const config = useConfig();
+  const query = useMemo(() => buildSchoolsQuery(areas, config), [areas, config]);
   const key = "schools:" + areas.map((area) => area.id).join(",");
   const { loading, error, data, refetch, savedAt } = useSnapshotQuery(
     key,
@@ -30,14 +32,14 @@ function SchoolsLoader({ areas, children }) {
   const waiting = inspectionForm.loading && !form;
   const value = useMemo(
     () => ({
-      schools: data && !waiting ? buildSchools(areas, data, form) : [],
+      schools: data && !waiting ? buildSchools(areas, data, form, config) : [],
       areas,
       loading: loading || waiting,
       error,
       savedAt,
       refetch,
     }),
-    [areas, data, form, waiting, loading, error, savedAt, refetch],
+    [areas, data, form, config, waiting, loading, error, savedAt, refetch],
   );
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>
@@ -45,7 +47,9 @@ function SchoolsLoader({ areas, children }) {
 }
 
 export function SchoolsProvider({ children }) {
-  const { loading, error, data, refetch } = useSnapshotQuery("area", AREA_QUERY);
+  const config = useConfig();
+  const areaQuery = useMemo(() => buildAreaQuery(config), [config]);
+  const { loading, error, data, refetch } = useSnapshotQuery("area", areaQuery);
   const areas = useMemo(() => (data?.area ? [data.area] : null), [data]);
   if (areas) return <SchoolsLoader areas={areas}>{children}</SchoolsLoader>;
   return (

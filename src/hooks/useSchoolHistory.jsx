@@ -2,16 +2,18 @@ import { useMemo } from "react";
 import { HISTORY_QUERY } from "../queries/history";
 import { toHistoryEntry } from "../utils/inspection";
 import { eventsOf } from "../utils/schools";
+import { useConfig } from "./ConfigProvider";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useSchools } from "./SchoolsProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
 export function useSchoolHistory(schoolId) {
+  const { programId } = useConfig();
   const { loading, error, data, refetch, savedAt } = useSnapshotQuery(
     "history:" + schoolId,
     HISTORY_QUERY,
     {
-      variables: { schoolId },
+      variables: { schoolId, programId },
       lazy: !schoolId,
     },
   );

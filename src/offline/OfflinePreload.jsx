@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { useDataEngine, useDhis2ConnectionStatus } from "@dhis2/app-runtime";
+import { useConfig } from "../hooks/ConfigProvider";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { censusVariables } from "../hooks/useSchoolCensus";
 import { CENSUS_QUERY } from "../queries/census";
@@ -36,6 +37,7 @@ const PreloadContext = createContext({
 export function OfflinePreloadProvider({ children }) {
   const engine = useDataEngine();
   const { isConnected } = useDhis2ConnectionStatus();
+  const config = useConfig();
   const { schools, loading, error } = useSchools();
   const ids = useMemo(() => schools.map((school) => school.id), [schools]);
   const [state, setState] = useState({
@@ -61,8 +63,8 @@ export function OfflinePreloadProvider({ children }) {
       setState({ status: "running", done: 0, total: ids.length, failed, finishedAt: null });
       for (const [index, schoolId] of ids.entries()) {
         const reads = [
-          ["history:" + schoolId, HISTORY_QUERY, { schoolId }],
-          ["census:" + schoolId, CENSUS_QUERY, censusVariables(schoolId)],
+          ["history:" + schoolId, HISTORY_QUERY, { schoolId, programId: config.programId }],
+          ["census:" + schoolId, CENSUS_QUERY, censusVariables(schoolId, config)],
         ];
         for (const [key, query, variables] of reads) {
           try {
@@ -90,7 +92,7 @@ export function OfflinePreloadProvider({ children }) {
         finishedAt: new Date().toISOString(),
       }));
     },
-    [engine, ids],
+    [engine, ids, config],
   );
 
   // Once per visit, when online and the schools are known.

@@ -1,5 +1,3 @@
-import { RECOMMENDATIONS_PROGRAM_ID } from "../constants";
-
 // Recommendations are events of their own program (School Inspection
 // Recommendations), one event per recommendation:
 //   text        long text      what should be improved
@@ -39,7 +37,7 @@ export function buildRecommendationForm(program) {
     );
   }
   return {
-    programId: program.id ?? RECOMMENDATIONS_PROGRAM_ID,
+    programId: program.id,
     stageId: stage.id,
     textId: text.id,
     statusId: status.id,

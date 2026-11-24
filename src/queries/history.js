@@ -1,10 +1,9 @@
-import { PROGRAM_ID } from "../constants";
-
+// Both queries take the inspection program: variables { schoolId, programId }.
 export const INSPECTION_DATES_QUERY = {
   events: {
     resource: "tracker/events",
-    params: ({ schoolId }) => ({
-      program: PROGRAM_ID,
+    params: ({ schoolId, programId }) => ({
+      program: programId,
       orgUnit: schoolId,
       fields: "event,occurredAt",
       paging: false,
@@ -15,8 +14,8 @@ export const INSPECTION_DATES_QUERY = {
 export const HISTORY_QUERY = {
   events: {
     resource: "tracker/events",
-    params: ({ schoolId }) => ({
-      program: PROGRAM_ID,
+    params: ({ schoolId, programId }) => ({
+      program: programId,
       orgUnit: schoolId,
       order: "occurredAt:desc",
       fields:

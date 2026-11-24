@@ -1,8 +1,8 @@
-import { QUESTION } from "../constants";
 import {
   daysSince,
   formatDate,
   FOLLOW_UP_WINDOW_DAYS,
+  followUpDeadline,
   valuesOf,
 } from "./inspection";
 
@@ -22,51 +22,75 @@ const facilityIssue = (missing, condition, name) => {
 
 // The priority of a school and the reasons for it, in words an inspector
 // uses: { level: "High" | "Medium" | "Low", reasons: [string] }.
-// Only the reasons that decide the level are listed.
-export function schoolPriority(inspection) {
+//
+// A problem found in an inspection is not High for ever: a follow-up has to
+// happen within 6 months of the inspection.
+//   High:   never inspected, or the last inspection is over a year old, or a
+//           health problem was found and the 6 months passed without a new
+//           inspection (it was not followed up in time; after 6 months only
+//           a routine inspection is possible).
+//   Medium: a health problem is still inside its 6 months (a follow-up is
+//           due), or over 6 months since the last inspection, or a lesser
+//           problem (no anti-bullying policy, electricity, computer lab,
+//           classrooms that are not clean and secure).
+//   Low:    inspected within 6 months and nothing found.
+// A health problem is no handwashing, toilets or clean water, or one of them
+// in poor condition.
+//
+// ids: { question code: question id } of the form (idsByCode); the answers of
+// an inspection are stored by id. rules: the priorityRules of the app settings,
+// which name the questions each rule reads (by code). What counts as a problem
+// is decided here.
+export function schoolPriority(inspection, ids = {}, rules = {}) {
   if (!inspection) {
     return { level: "High", reasons: ["The school has never been inspected"] };
   }
 
   const age = daysSince(inspection.occurredAt);
   const last = "Last inspected on " + formatDate(inspection.occurredAt);
-  const answers = valuesOf(inspection);
+  const deadline = formatDate(followUpDeadline(inspection.occurredAt));
+  const values = valuesOf(inspection);
+  const answer = (code) => values[ids[code]];
+  // A facility: missing (No, or a count of 0) or in poor condition.
+  const facility = (rule) =>
+    facilityIssue(
+      rule.count
+        ? answer(rule.count) === "0"
+        : answer(rule.available) === "false",
+      answer(rule.condition),
+      rule.label,
+    );
 
-  const high = [
-    age > OVERDUE_DAYS && last + ", over a year ago",
-    facilityIssue(
-      answers[QUESTION.handwashing] === "false",
-      answers[QUESTION.handwashingCondition],
-      "Handwashing facility",
-    ),
-    facilityIssue(
-      answers[QUESTION.toilets] === "0",
-      answers[QUESTION.toiletsCondition],
-      "Toilets",
-    ),
-    facilityIssue(
-      answers[QUESTION.cleanWater] === "false",
-      answers[QUESTION.cleanWaterCondition],
-      "Clean water",
-    ),
-  ].filter(Boolean);
-  if (high.length) return { level: "High", reasons: high };
+  const healthProblems = (rules.high ?? []).map(facility).filter(Boolean);
+  const windowPassed = age > FOLLOW_UP_WINDOW_DAYS;
 
-  const classrooms = answers[QUESTION.classrooms];
-  const secureClassrooms = answers[QUESTION.cleanClassrooms];
+  if (age > OVERDUE_DAYS) {
+    return {
+      level: "High",
+      reasons: [last + ", over a year ago", ...healthProblems],
+    };
+  }
+  if (healthProblems.length && windowPassed) {
+    return {
+      level: "High",
+      reasons: [
+        ...healthProblems,
+        "Not followed up within 6 months (the follow-up window closed on " +
+          deadline +
+          "). A routine inspection is needed",
+      ],
+    };
+  }
+
+  const { policy, classroomShare } = rules;
+  const classrooms = classroomShare && answer(classroomShare.total);
+  const secureClassrooms = classroomShare && answer(classroomShare.clean);
   const medium = [
-    age > FOLLOW_UP_WINDOW_DAYS && last + ", over 6 months ago",
-    answers[QUESTION.antiBullying] === "false" && "No anti-bullying policy",
-    facilityIssue(
-      answers[QUESTION.electricity] === "false",
-      answers[QUESTION.electricityCondition],
-      "Electricity",
-    ),
-    facilityIssue(
-      answers[QUESTION.computerLab] === "false",
-      answers[QUESTION.computerLabCondition],
-      "Computer lab",
-    ),
+    ...healthProblems,
+    healthProblems.length > 0 && "Follow-up due by " + deadline,
+    windowPassed && last + ", over 6 months ago",
+    policy && answer(policy.available) === "false" && policy.label,
+    ...(rules.medium ?? []).map(facility),
     answered(classrooms) &&
       answered(secureClassrooms) &&
       Number(secureClassrooms) < Number(classrooms) &&

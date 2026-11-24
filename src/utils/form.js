@@ -2,12 +2,6 @@
 // response into the shape the pages use, and formats answers for display.
 // Answers are stored and sent as DHIS2 values: booleans as "true" / "false",
 // choices as their option code, numbers as text.
-import {
-  MAX_ANSWER,
-  MAX_CHANGE,
-  NOT_MORE_THAN,
-  WARN_ABOVE,
-} from "../constants";
 
 // The two inspection types. The codes are the contract with the Inspection Type
 // option set in DHIS2 (UIDs may change, option codes must not). `label` is the
@@ -51,6 +45,7 @@ function toField({ compulsory, dataElement }) {
     : null;
   const base = {
     id: dataElement.id,
+    code: dataElement.code ?? null,
     label: labelOf(dataElement),
     required: Boolean(compulsory),
   };
@@ -198,7 +193,9 @@ export function applyAnswer(sections, answers, fieldId, value) {
   return next;
 }
 
-export function buildForm(program) {
+// config: the app settings (limits by question code, the census pairing).
+export function buildForm(program, config) {
+  const rules = config.validationRules;
   const stage = program?.programStages?.[0];
   if (!stage) {
     throw new Error("The inspection program has no questionnaire in DHIS2.");
@@ -220,20 +217,30 @@ export function buildForm(program) {
     .filter((item) => item !== typeItem)
     .map(toField);
   const fieldById = new Map(fields.map((field) => [field.id, field]));
-  // Limits for number questions, see constants.js.
+  const fieldByCode = new Map(
+    fields.filter((field) => field.code).map((field) => [field.code, field]),
+  );
+  // Limits for number questions, see the app settings (keyed by question code).
   for (const field of fields) {
-    if (field.kind !== "number") continue;
-    if (MAX_ANSWER[field.id] !== undefined) field.max = MAX_ANSWER[field.id];
-    if (WARN_ABOVE[field.id] !== undefined) {
-      field.warnAbove = WARN_ABOVE[field.id];
+    if (field.kind !== "number" || !field.code) continue;
+    if (rules.maxAnswer[field.code] !== undefined) {
+      field.max = rules.maxAnswer[field.code];
     }
-    if (MAX_CHANGE[field.id] !== undefined) {
-      field.maxChange = MAX_CHANGE[field.id];
+    if (rules.warnAbove[field.code] !== undefined) {
+      field.warnAbove = rules.warnAbove[field.code];
+    }
+    if (rules.maxChange[field.code] !== undefined) {
+      field.maxChange = rules.maxChange[field.code];
     }
   }
-  for (const [id, limitId] of Object.entries(NOT_MORE_THAN)) {
-    const field = fieldById.get(id);
-    const limit = fieldById.get(limitId);
+  // Which way a difference from the census is worth pointing out.
+  for (const item of config.censusComparisons) {
+    const field = fieldByCode.get(item.inspectionCode);
+    if (field && item.direction) field.censusDirection = item.direction;
+  }
+  for (const [code, limitCode] of Object.entries(rules.notMoreThan)) {
+    const field = fieldByCode.get(code);
+    const limit = fieldByCode.get(limitCode);
     if (field && limit) {
       field.notMoreThan = { id: limit.id, label: limit.label };
       field.dependsOn = limit.id;
@@ -266,11 +273,23 @@ export function buildForm(program) {
   }
 
   return {
+    programId: program.id,
     stageId: stage.id,
     typeElementId: typeItem.dataElement.id,
     sections,
   };
 }
+
+// { question code: question id } for every question of the form that has a
+// code. The rules in the app settings name questions by code; answers are stored
+// by id.
+export const idsByCode = (form) =>
+  Object.fromEntries(
+    (form?.sections ?? [])
+      .flatMap((section) => section.fields)
+      .filter((field) => field.code)
+      .map((field) => [field.code, field.id]),
+  );
 
 export const isAnswered = (value) =>
   value !== undefined && value !== null && value !== "";

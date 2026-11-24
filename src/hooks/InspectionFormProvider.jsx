@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { FORM_QUERY } from "../queries/form";
+import { buildFormQuery } from "../queries/form";
 import { buildForm } from "../utils/form";
 import { buildRecommendationForm } from "../utils/recommendations";
+import { useConfig } from "./ConfigProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
 const InspectionFormContext = createContext({
@@ -12,14 +13,16 @@ const InspectionFormContext = createContext({
 });
 
 export function InspectionFormProvider({ children }) {
-  const { loading, error, data, refetch } = useSnapshotQuery("form", FORM_QUERY);
+  const config = useConfig();
+  const query = useMemo(() => buildFormQuery(config), [config]);
+  const { loading, error, data, refetch } = useSnapshotQuery("form", query);
   const value = useMemo(() => {
     let form = null;
     let formError = error ?? null;
     if (data?.program) {
       try {
         form = {
-          ...buildForm(data.program),
+          ...buildForm(data.program, config),
           recommendations: buildRecommendationForm(data.recommendationProgram),
         };
       } catch (problem) {
@@ -27,7 +30,7 @@ export function InspectionFormProvider({ children }) {
       }
     }
     return { form, loading, error: formError, refetch };
-  }, [data, loading, error, refetch]);
+  }, [data, loading, error, refetch, config]);
   return (
     <InspectionFormContext.Provider value={value}>
       {children}

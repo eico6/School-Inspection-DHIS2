@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "scopeId": "RlPlK44dtoo",
+  "programId": "UxK2o06ScIe",
+  "recommendationsProgramId": "UTyQNH9E9Hy",
+  "censusDatasetId": "x0V4c4DxJHE",
+  "censusYears": 5,
+  "censusComparisons": [
+    { "inspectionCode": "SI_TOILET_COUNT", "censusCode": "EMIS_SHARED_TOILET_STANCES", "direction": "more" },
+    { "inspectionCode": "SI_ELECTRICITY_AVAILABLE", "censusCode": "EMIS_SHARED_ELECTRICITY", "direction": null },
+    { "inspectionCode": "SI_CLEAN_WATER_AVAILABLE", "censusCode": "EMIS_SHARED_DRINKING_WATER", "direction": null },
+    { "inspectionCode": "SI_HANDWASH_FACILITY_AVAILABLE", "censusCode": "EMIS_SHARED_HANDWASHING", "direction": null },
+    { "inspectionCode": "SI_COMPUTER_LAB_AVAILABLE", "censusCode": "EMIS_SHARED_COMPUTERS", "direction": "yes" }
+  ],
+  "validationRules": {
+    "notMoreThan": { "SI_CLEAN_SECURE_CLASSROOM_COUNT": "SI_CLASSROOM_COUNT" },
+    "maxAnswer": { "SI_CLASSROOM_COUNT": 100, "SI_TOILET_COUNT": 200 },
+    "warnAbove": { "SI_CLASSROOM_COUNT": 40, "SI_TOILET_COUNT": 50 },
+    "maxChange": { "SI_CLASSROOM_COUNT": 0.25 }
+  },
+  "priorityRules": {
+    "high": [
+      { "label": "Handwashing facility", "available": "SI_HANDWASH_FACILITY_AVAILABLE", "condition": "SI_HANDWASH_FACILITY_CONDITION" },
+      { "label": "Toilets", "count": "SI_TOILET_COUNT", "condition": "SI_TOILET_CONDITION" },
+      { "label": "Clean water", "available": "SI_CLEAN_WATER_AVAILABLE", "condition": "SI_CLEAN_WATER_CONDITION" }
+    ],
+    "medium": [
+      { "label": "Electricity", "available": "SI_ELECTRICITY_AVAILABLE", "condition": "SI_ELECTRICITY_CONDITION" },
+      { "label": "Computer lab", "available": "SI_COMPUTER_LAB_AVAILABLE", "condition": "SI_COMPUTER_LAB_CONDITION" }
+    ],
+    "policy": { "label": "No anti-bullying policy", "available": "SI_ANTIBULLYING_POLICIES_AVAILABLE" },
+    "classroomShare": { "total": "SI_CLASSROOM_COUNT", "clean": "SI_CLEAN_SECURE_CLASSROOM_COUNT" }
+  }
+}

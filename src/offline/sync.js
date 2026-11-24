@@ -53,7 +53,10 @@ export async function sendItem(engine, item, { keepRejected }) {
 
   try {
     const history = await engine.query(INSPECTION_DATES_QUERY, {
-      variables: { schoolId: item.school.id },
+      variables: {
+        schoolId: item.school.id,
+        programId: (item.events ?? [item.event])[0].program,
+      },
     });
     const inspections = history.events?.events ?? history.events?.instances;
     if (!Array.isArray(inspections)) {
