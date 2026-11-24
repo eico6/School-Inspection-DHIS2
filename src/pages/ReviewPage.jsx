@@ -540,7 +540,7 @@ export function ReviewPage() {
                 onClick={() => setConfirming(false)}
                 disabled={submitting}
               >
-                No, go back
+                Go back
               </Button>
               <Button
                 primary
@@ -548,7 +548,7 @@ export function ReviewPage() {
                 disabled={submitting}
                 onClick={handleSubmit}
               >
-                Yes, submit
+                Submit inspection
               </Button>
             </ButtonStrip>
           </ModalActions>
