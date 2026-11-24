@@ -1,21 +1,39 @@
 import React, { useState } from "react";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import {
   Button,
-  ButtonStrip,
   IconCalendar16,
+  IconCalendar24,
   IconCheckmark16,
+  IconDelete16,
+  IconWarning16,
   Tag,
 } from "@dhis2/ui";
+import { MoreActions } from "./SchoolVisit";
 import { VisitDialog } from "./VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
-import { describeWhen, displayWhen } from "../utils/plans";
+import { daysFromToday, describeWhen } from "../utils/plans";
 import classes from "../App.module.css";
 
-// One line on the school page: the school's planned (or missed) visit with
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// "Friday, 27 November"
+function longDate(date) {
+  const day = new Date(date + "T12:00:00");
+  return (
+    day.toLocaleString("en-GB", { weekday: "long" }) +
+    ", " +
+    day.getDate() +
+    " " +
+    day.toLocaleString("en-GB", { month: "long" })
+  );
+}
+
+// A card on the school page: the school's planned (or missed) visit with
 // Reschedule and Remove, or a note that none is planned. A school has one
 // visit at a time.
 export function SchoolVisitBar({ schoolId }) {
+  const navigate = useNavigate();
   const planner = usePlanner();
   const [dialog, setDialog] = useState(null);
   const school = planner.schools.find((item) => item.id === schoolId);
@@ -23,58 +41,91 @@ export function SchoolVisitBar({ schoolId }) {
 
   const visit = school.nextVisit ?? school.missedVisit;
   const missed = Boolean(school.missedVisit);
-  const when = visit && describeWhen(visit.date, planner.today);
+
+  if (!visit) {
+    return (
+      <div className={classes.visitCard}>
+        <div className={classes.visitDate + " " + classes.visitDateEmpty}>
+          <IconCalendar24 />
+        </div>
+        <div className={classes.visitText}>
+          <span className={classes.visitSchool}>No planned visit</span>
+          <span className={classes.muted}>
+            There are no scheduled inspections for this school.
+          </span>
+        </div>
+        {!school.closed && (
+          <Button
+            className={classes.nextVisitActions}
+            icon={<IconCalendar16 />}
+            onClick={() => navigate("/plan/new?school=" + school.id)}
+          >
+            Plan visit
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const days = daysFromToday(visit.date, planner.today);
+  const month = new Date(visit.date + "T12:00:00")
+    .toLocaleString("en-GB", { month: "short" })
+    .toUpperCase();
+  const timing = missed
+    ? (days === -1 ? "1 day" : -days + " days") + " overdue"
+    : capitalise(describeWhen(visit.date, planner.today));
 
   return (
     <>
       <div
-        className={classes.nextVisit + (missed ? " " + classes.nextMissed : "")}
+        className={classes.visitCard}
+        data-tone={missed ? "missed" : "later"}
       >
-        {visit ? (
-          <>
+        <div className={classes.visitDate} aria-hidden="true">
+          <span>{month}</span>
+          <strong>{Number(visit.date.slice(8))}</strong>
+        </div>
+        <div className={classes.visitText}>
+          <span className={classes.visitLabel}>
             {missed ? (
-              <Tag negative>Missed visit</Tag>
+              <Tag negative icon={<IconWarning16 />}>
+                Missed
+              </Tag>
             ) : (
               <Tag positive icon={<IconCheckmark16 />}>
                 Planned
               </Tag>
-            )}
-            <span>{displayWhen(visit)}</span>
-            <span className={classes.muted}>{visit.type}</span>
-            <span className={missed ? classes.missed : classes.muted}>
-              {missed ? "Missed " + when : when}
-            </span>
-            {visit.note && <span className={classes.muted}>{visit.note}</span>}
-            <ButtonStrip className={classes.nextVisitActions}>
-              <Button
-                small
-                icon={<IconCalendar16 />}
-                onClick={() => setDialog({ kind: "reschedule", plan: visit })}
-              >
-                Reschedule
-              </Button>
-              <Button
-                small
-                destructive
-                onClick={() => setDialog({ kind: "remove", plan: visit })}
-              >
-                Remove visit
-              </Button>
-            </ButtonStrip>
-          </>
-        ) : (
-          <>
-            <strong>No visit planned</strong>
-            {!school.closed && (
-              <Link
-                className={classes.nextVisitActions}
-                to={"/plan/new?school=" + school.id}
-              >
-                Plan visit
-              </Link>
-            )}
-          </>
-        )}
+            )}{" "}
+            {timing}
+          </span>
+          <span className={classes.visitSchool}>
+            {visit.type + " inspection"}
+          </span>
+          <span className={classes.muted}>
+            {longDate(visit.date) +
+              (visit.time ? " · " + visit.time : "") +
+              (visit.note ? " · " + visit.note : "")}
+          </span>
+        </div>
+        <div className={classes.rowActions + " " + classes.nextVisitActions}>
+          <Button
+            icon={<IconCalendar16 />}
+            onClick={() => setDialog({ kind: "reschedule", plan: visit })}
+          >
+            Reschedule
+          </Button>
+          <MoreActions
+            label={"More actions for " + school.name}
+            items={[
+              {
+                label: "Remove visit",
+                icon: <IconDelete16 />,
+                destructive: true,
+                onClick: () => setDialog({ kind: "remove", plan: visit }),
+              },
+            ]}
+          />
+        </div>
       </div>
       <VisitDialog
         dialog={dialog}

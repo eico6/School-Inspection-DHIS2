@@ -6,7 +6,6 @@ import {
   CircularLoader,
   IconFileDocument16,
   IconCalendar16,
-  IconCheckmark16,
   IconChevronLeft16,
   IconChevronRight16,
   IconDelete16,
@@ -15,7 +14,6 @@ import {
   NoticeBox,
   SingleSelectField,
   SingleSelectOption,
-  Tag,
 } from "@dhis2/ui";
 import {
   Page,
@@ -36,6 +34,7 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import {
+  daysFromToday,
   describeWhen,
   displayDate,
   displayWhen,
@@ -91,7 +90,10 @@ function NextVisit({ school, today }) {
   );
 }
 
-// The next planned visit (a missed one first), whatever the filters say.
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// The next planned visit (a missed one first), whatever the filters say, as a
+// card: the date, what it is, the school and the type, and the actions.
 function NextVisits({ schools, today, onStart, itemsFor }) {
   const tablet = useMediaQuery(TABLET);
   const school = schools
@@ -100,63 +102,79 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
       (a, b) =>
         visitKey(a).localeCompare(visitKey(b)) || a.name.localeCompare(b.name),
     )[0];
-  const missed = Boolean(school?.missedVisit);
-  const visit = school && (school.nextVisit ?? school.missedVisit);
-  return (
-    <div
-      className={classes.nextVisit + (missed ? " " + classes.nextMissed : "")}
-    >
-      {!visit ? (
-        <strong>Next visit</strong>
-      ) : missed ? (
-        <Tag negative>Missed visit</Tag>
-      ) : (
-        <Tag positive icon={<IconCheckmark16 />}>
-          Next visit
-        </Tag>
-      )}
-      {visit ? (
-        <>
-          <span>{displayWhen(visit)}</span>
-          <Link to={"/schools/" + school.id}>{school.name}</Link>
-          <span className={classes.muted}>{visit.type}</span>
-          <span className={missed ? classes.missed : classes.muted}>
-            {missed
-              ? "Missed " + describeWhen(visit.date, today)
-              : describeWhen(visit.date, today)}
-          </span>
-          <RowActions className={classes.nextVisitActions}>
-            {!tablet && (
-              <Button
-                primary
-                icon={<IconFileDocument16 />}
-                onClick={() => onStart(school)}
-              >
-                Start inspection
-              </Button>
-            )}
-            <MoreActions
-              label={"More actions for " + school.name}
-              items={[
-                ...(tablet
-                  ? [
-                      {
-                        label: "Start inspection",
-                        icon: <IconFileDocument16 />,
-                        onClick: () => onStart(school),
-                      },
-                    ]
-                  : []),
-                ...itemsFor(visit),
-              ]}
-            />
-          </RowActions>
-        </>
-      ) : (
+  if (!school) {
+    return (
+      <div className={classes.visitCard}>
         <span className={classes.muted}>
           No visits are planned. Use Plan visit to add one.
         </span>
-      )}
+      </div>
+    );
+  }
+  const missed = Boolean(school.missedVisit);
+  const visit = school.nextVisit ?? school.missedVisit;
+  const days = daysFromToday(visit.date, today);
+  const tone = missed ? "missed" : days === 0 ? "today" : "later";
+  const month = new Date(visit.date + "T12:00:00")
+    .toLocaleString("en-GB", { month: "short" })
+    .toUpperCase();
+
+  let label = "Next visit";
+  let detail = capitalise(describeWhen(visit.date, today));
+  if (visit.time) detail += " at " + visit.time;
+  if (missed) {
+    label = "Missed visit";
+    detail = (days === -1 ? "1 day" : -days + " days") + " overdue";
+  } else if (days === 0) {
+    label = "Today's visit";
+    detail = visit.time ?? "";
+  }
+
+  return (
+    <div className={classes.visitCard} data-tone={tone}>
+      <div className={classes.visitDate} aria-hidden="true">
+        <span>{month}</span>
+        <strong>{Number(visit.date.slice(8))}</strong>
+      </div>
+      <div className={classes.visitText}>
+        <span className={classes.visitLabel}>
+          <span className={classes.visitTone}>{label}</span>
+          {detail && " · " + detail}
+        </span>
+        <Link className={classes.visitSchool} to={"/schools/" + school.id}>
+          {school.name}
+        </Link>
+        <span className={classes.muted}>
+          {visit.type + " inspection"}
+          {visit.note && " · " + visit.note}
+        </span>
+      </div>
+      <RowActions className={classes.nextVisitActions}>
+        {!tablet && (
+          <Button
+            primary
+            icon={<IconFileDocument16 />}
+            onClick={() => onStart(school)}
+          >
+            Start inspection
+          </Button>
+        )}
+        <MoreActions
+          label={"More actions for " + school.name}
+          items={[
+            ...(tablet
+              ? [
+                  {
+                    label: "Start inspection",
+                    icon: <IconFileDocument16 />,
+                    onClick: () => onStart(school),
+                  },
+                ]
+              : []),
+            ...itemsFor(visit),
+          ]}
+        />
+      </RowActions>
     </div>
   );
 }
