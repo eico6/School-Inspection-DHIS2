@@ -121,15 +121,27 @@
 }
 .filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 240px 240px;
   gap: 16px;
   align-items: end;
 }
-.chips {
+.nextVisit {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  align-items: baseline;
+  gap: 6px 20px;
+  padding: 16px 20px;
+  font-size: 16px;
+  background: white;
+  border: 1px solid var(--colors-grey300, #e8edf2);
+  border-left: 4px solid var(--colors-blue600, #147cd7);
+  border-radius: 4px;
+}
+.nextVisitActions {
+  margin-left: auto;
+}
+.nextMissed {
+  border-left-color: var(--colors-red600, #d32f2f);
 }
 .missed {
   color: var(--colors-red700);

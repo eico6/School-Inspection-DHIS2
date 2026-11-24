@@ -4,7 +4,7 @@ import {
   Button,
   ButtonStrip,
   CircularLoader,
-  IconAdd16,
+  IconFileDocument16,
   InputField,
   NoticeBox,
   SingleSelectField,
@@ -18,6 +18,7 @@ import {
   PreviewTable,
   MissingSchool,
 } from "../components/InspectionLayout";
+import { SchoolVisitBar } from "../components/SchoolVisitBar";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { summariseRecommendations } from "../utils/recommendations";
@@ -72,18 +73,16 @@ function SchoolLog({ school }) {
       <BackLink />
       <Heading title={school.name} subtitle={parts.filter(Boolean).join(" · ")}>
         <ButtonStrip>
-          <Button onClick={() => navigate("/plan/new?school=" + school.id)}>
-            Plan visit
-          </Button>
           <Button
             primary
-            icon={<IconAdd16 />}
+            icon={<IconFileDocument16 />}
             onClick={() => navigate(base + "/inspect")}
           >
             Start inspection
           </Button>
         </ButtonStrip>
       </Heading>
+      <SchoolVisitBar schoolId={school.id} />
       {loading && <CircularLoader />}
       {error && (
         <NoticeBox error title="Could not load previous inspections">

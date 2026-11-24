@@ -121,6 +121,22 @@ export function visitsBySchool(plans) {
 }
 
 
+// Upcoming visits to other schools on the same day: { sameTime, visits }.
+// `visits` holds the visits at the same time when there are any (both need a
+// time), otherwise every visit that day.
+export function clashingVisits(plans, { schoolId, date, time }) {
+  const sameDay = plans.filter(
+    (plan) =>
+      plan.state === "upcoming" &&
+      plan.date === date &&
+      plan.schoolId !== schoolId,
+  );
+  const sameTime = sameDay.filter((plan) => time && plan.time === time);
+  return sameTime.length
+    ? { sameTime: true, visits: sameTime }
+    : { sameTime: false, visits: sameDay };
+}
+
 const TYPE_CODES = { Routine: "ROUTINE", "Follow-up": "FOLLOW_UP" };
 const TYPE_LABELS = { ROUTINE: "Routine", FOLLOW_UP: "Follow-up" };
 const STATUSES = ["PLANNED", "COMPLETED", "CANCELLED"];

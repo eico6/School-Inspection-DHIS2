@@ -201,7 +201,7 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
 const byName = (a, b) => a.name.localeCompare(b.name);
 // Missed visits (past dates) come before planned ones; schools without a visit
 // come last.
-const visitKey = (school) => {
+export const visitKey = (school) => {
   const visit = school.nextVisit ?? school.missedVisit;
   return visit ? visit.date + (visit.time ?? "") : "~";
 };

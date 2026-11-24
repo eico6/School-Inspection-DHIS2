@@ -21,13 +21,19 @@ import {
 import {
   ReasonTag,
   SchoolWarnings,
+  VisitClash,
 } from "../components/SchoolVisit";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePlans } from "../hooks/PlansProvider";
 import { useSaving } from "../hooks/useSaving";
 import { typeOptions } from "../utils/form";
 import { followUpDeadline, suggestNextType } from "../utils/inspection";
-import { addDays, displayDate, explainProblem } from "../utils/plans";
+import {
+  addDays,
+  displayDate,
+  clashingVisits,
+  explainProblem,
+} from "../utils/plans";
 import classes from "../App.module.css";
 
 const TYPES = typeOptions.map((option) => option.label);
@@ -131,11 +137,19 @@ function PlanVisitForm({ linkedSchoolId }) {
         ? "Choose today or a later date"
         : "",
   };
-  const invalid = Boolean(errors.school || errors.date);
-
+  // One visit per school: reschedule or remove the visit it has instead.
   const existing = plans.find(
-    (plan) => plan.schoolId === schoolId && plan.state === "upcoming",
+    (plan) =>
+      plan.schoolId === schoolId &&
+      (plan.state === "upcoming" || plan.state === "missed"),
   );
+  const invalid = Boolean(errors.school || errors.date || existing);
+
+  const clash = clashingVisits(plans, {
+    schoolId,
+    date: validDate ? date : "",
+    time,
+  });
 
   const cancel = () =>
     location.key === "default" ? navigate("/") : navigate(-1);
@@ -213,17 +227,23 @@ function PlanVisitForm({ linkedSchoolId }) {
             <SchoolWarnings school={school} />
             {existing && (
               <NoticeBox
-                warning
-                title="This school already has a planned visit"
+                error
+                title={
+                  existing.state === "missed"
+                    ? "This school has a missed visit"
+                    : "This school already has a planned visit"
+                }
               >
-                {school.name} is planned for {displayDate(existing.date)}. You
-                can still add another visit.
+                {school.name} was planned for {displayDate(existing.date)}. A
+                school has one visit at a time: reschedule or remove it on the
+                school's page or on the dashboard, then plan a new one.
               </NoticeBox>
             )}
           </>
         )}
       </Panel>
       <Panel title="Date and time">
+        <VisitClash clash={clash} schools={schools} date={date} />
         <div className={classes.twoColumns}>
           <InputField
             label="Date"
@@ -302,7 +322,12 @@ function PlanVisitForm({ linkedSchoolId }) {
         <Button disabled={saving} onClick={cancel}>
           Cancel
         </Button>
-        <Button primary loading={saving} onClick={save}>
+        <Button
+          primary
+          loading={saving}
+          disabled={Boolean(existing)}
+          onClick={save}
+        >
           Save visit
         </Button>
       </Actions>

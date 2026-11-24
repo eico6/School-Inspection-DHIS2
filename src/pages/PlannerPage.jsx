@@ -4,8 +4,9 @@ import {
   Button,
   ButtonStrip,
   CircularLoader,
-  IconAdd16,
+  IconFileDocument16,
   IconCalendar16,
+  IconCheckmark16,
   IconChevronLeft16,
   IconChevronRight16,
   IconDelete16,
@@ -14,6 +15,7 @@ import {
   NoticeBox,
   SingleSelectField,
   SingleSelectOption,
+  Tag,
 } from "@dhis2/ui";
 import {
   Page,
@@ -30,6 +32,7 @@ import {
   TimePassedTag,
 } from "../components/SchoolVisit";
 import { VisitDialog } from "../components/VisitDialogs";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import {
@@ -38,10 +41,12 @@ import {
   displayWhen,
   explainProblem,
 } from "../utils/plans";
-import { sortSchools } from "../utils/visitPlanning";
+import { sortSchools, visitKey } from "../utils/visitPlanning";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
+// Up to this width (a tablet) the bar's Start inspection moves into the menu.
+const TABLET = "(max-width: 1024px)";
 const BY_PRIORITY = { key: "priority", direction: "asc" };
 
 const SHOW = [
@@ -82,6 +87,76 @@ function NextVisit({ school, today }) {
       </span>
       {!missed && <TimePassedTag plan={visit} />}
       {visit.note && <span className={classes.muted}>{visit.note}</span>}
+    </div>
+  );
+}
+
+// The next planned visit (a missed one first), whatever the filters say.
+function NextVisits({ schools, today, onStart, itemsFor }) {
+  const tablet = useMediaQuery(TABLET);
+  const school = schools
+    .filter((item) => item.nextVisit || item.missedVisit)
+    .sort(
+      (a, b) =>
+        visitKey(a).localeCompare(visitKey(b)) || a.name.localeCompare(b.name),
+    )[0];
+  const missed = Boolean(school?.missedVisit);
+  const visit = school && (school.nextVisit ?? school.missedVisit);
+  return (
+    <div
+      className={classes.nextVisit + (missed ? " " + classes.nextMissed : "")}
+    >
+      {!visit ? (
+        <strong>Next visit</strong>
+      ) : missed ? (
+        <Tag negative>Missed visit</Tag>
+      ) : (
+        <Tag positive icon={<IconCheckmark16 />}>
+          Next visit
+        </Tag>
+      )}
+      {visit ? (
+        <>
+          <span>{displayWhen(visit)}</span>
+          <Link to={"/schools/" + school.id}>{school.name}</Link>
+          <span className={classes.muted}>{visit.type}</span>
+          <span className={missed ? classes.missed : classes.muted}>
+            {missed
+              ? "Missed " + describeWhen(visit.date, today)
+              : describeWhen(visit.date, today)}
+          </span>
+          <RowActions className={classes.nextVisitActions}>
+            {!tablet && (
+              <Button
+                primary
+                icon={<IconFileDocument16 />}
+                onClick={() => onStart(school)}
+              >
+                Start inspection
+              </Button>
+            )}
+            <MoreActions
+              label={"More actions for " + school.name}
+              items={[
+                ...(tablet
+                  ? [
+                      {
+                        label: "Start inspection",
+                        icon: <IconFileDocument16 />,
+                        onClick: () => onStart(school),
+                      },
+                    ]
+                  : []),
+                ...itemsFor(visit),
+              ]}
+            />
+          </RowActions>
+        </>
+      ) : (
+        <span className={classes.muted}>
+          No visits are planned. Use Plan visit to add one.
+        </span>
+      )}
     </div>
   );
 }
@@ -162,13 +237,31 @@ export function PlannerPage() {
     navigate("/schools/" + school.id + "/inspect");
   }
 
+  // Reschedule and remove, for a school that has a planned or missed visit.
+  const visitItems = (plan) =>
+    plan && !planner.plansError
+      ? [
+          {
+            label: "Reschedule",
+            icon: <IconCalendar16 />,
+            onClick: () => setDialog({ kind: "reschedule", plan }),
+          },
+          {
+            label: "Remove visit",
+            icon: <IconDelete16 />,
+            destructive: true,
+            onClick: () => setDialog({ kind: "remove", plan }),
+          },
+        ]
+      : [];
+
   // All actions of a school are in one "more" menu on its row.
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     const items = [];
     items.push({
       label: "Start inspection",
-      icon: <IconAdd16 />,
+      icon: <IconFileDocument16 />,
       onClick: () => startInspection(school),
     });
     if (!plan && !school.closed) {
@@ -181,21 +274,7 @@ export function PlannerPage() {
           }),
       });
     }
-    if (plan && !planner.plansError) {
-      items.push(
-        {
-          label: "Reschedule",
-          icon: <IconCalendar16 />,
-          onClick: () => setDialog({ kind: "reschedule", plan }),
-        },
-        {
-          label: "Remove visit",
-          icon: <IconDelete16 />,
-          destructive: true,
-          onClick: () => setDialog({ kind: "remove", plan }),
-        },
-      );
-    }
+    items.push(...visitItems(plan));
     return (
       <RowActions>
         <MoreActions label={"Actions for " + school.name} items={items} />
@@ -219,14 +298,14 @@ export function PlannerPage() {
       <Heading title="Dashboard" subtitle={subtitle}>
         <ButtonStrip>
           <Button
-            icon={<IconAdd16 />}
+            icon={<IconCalendar16 />}
             onClick={() => navigate("/plan/new", { state: { returnTo: "/" } })}
           >
             Plan visit
           </Button>
           <Button
             primary
-            icon={<IconAdd16 />}
+            icon={<IconFileDocument16 />}
             onClick={() => navigate("/inspect")}
           >
             New inspection
@@ -276,6 +355,14 @@ export function PlannerPage() {
                 </Button>
               </div>
             </NoticeBox>
+          )}
+          {!planner.plansError && (
+            <NextVisits
+              schools={schools}
+              today={today}
+              onStart={startInspection}
+              itemsFor={visitItems}
+            />
           )}
           <Panel>
             <div className={classes.filters}>

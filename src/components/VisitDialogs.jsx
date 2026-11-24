@@ -11,9 +11,11 @@ import {
   NoticeBox,
   TextAreaField,
 } from "@dhis2/ui";
+import { usePlanner } from "../hooks/usePlanner";
 import { usePlans } from "../hooks/PlansProvider";
+import { VisitClash } from "./SchoolVisit";
 import { useSaving } from "../hooks/useSaving";
-import { displayDate, explainProblem } from "../utils/plans";
+import { clashingVisits, displayDate, explainProblem } from "../utils/plans";
 import classes from "../App.module.css";
 
 
@@ -32,12 +34,15 @@ function RescheduleModal({ plan, school, today, onSave, onClose }) {
   const [time, setTime] = useState(plan.time ?? "");
   const { saving, problem, run } = useSaving();
   const invalid = !date || date < today;
+  const { schools, plans } = usePlanner();
+  const clash = clashingVisits(plans, { schoolId: school.id, date, time });
   return (
     <Modal small onClose={saving ? undefined : onClose}>
       <ModalTitle>Reschedule visit</ModalTitle>
       <ModalContent>
         <div className={classes.stack}>
           <p className={classes.muted}>{school.name}</p>
+          <VisitClash clash={clash} schools={schools} date={date} />
           <InputField
             label="New date"
             name="reschedule-date"

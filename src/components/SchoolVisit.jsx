@@ -12,7 +12,7 @@ import {
   Tag,
 } from "@dhis2/ui";
 import { isClosed, reasonLabel } from "../utils/visitPlanning";
-import { displayDate, isTimePassed } from "../utils/plans";
+import { displayDate, displayWhen, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 
 export function ReasonTag({ reason }) {
@@ -165,5 +165,34 @@ export function SchoolWarnings({ school }) {
         </NoticeBox>
       )}
     </>
+  );
+}
+
+// Warns when another school already has a visit on the chosen day or time.
+// `clash` comes from clashingVisits.
+export function VisitClash({ clash, schools, date }) {
+  if (!clash.visits.length) return null;
+  const nameOf = (plan) =>
+    schools.find((item) => item.id === plan.schoolId)?.name ?? "Another school";
+  return (
+    <NoticeBox
+      warning
+      title={
+        clash.sameTime
+          ? "You already have a visit at this time"
+          : "You already have a visit this day"
+      }
+    >
+      {clash.visits
+        .map((plan) => nameOf(plan) + (plan.time ? " at " + plan.time : ""))
+        .join(", ")}{" "}
+      {clash.sameTime
+        ? "is planned for " +
+          displayWhen(clash.visits[0]) +
+          ". You cannot be at two schools at once. Choose another time or date."
+        : "is planned for " +
+          displayDate(date) +
+          ". Check that you can do both."}
+    </NoticeBox>
   );
 }
