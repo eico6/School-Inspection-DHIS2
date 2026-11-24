@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import { useDhis2ConnectionStatus } from "@dhis2/app-runtime";
 import { Link, useNavigate } from "react-router";
 import {
   Button,
@@ -23,12 +24,21 @@ import { useFormGate } from "../hooks/useFormGate";
 import classes from "../App.module.css";
 
 export function Page({ children, size = "wide" }) {
+  const { isConnected } = useDhis2ConnectionStatus();
   return (
     <main
       id="main-content"
       tabIndex={-1}
       className={classes.page + " " + classes[size]}
     >
+      {!isConnected && (
+        <div role="status">
+          <NoticeBox warning title="You are offline">
+            Your answers are saved on this device. They will be sent to DHIS2
+            automatically when you are back online.
+          </NoticeBox>
+        </div>
+      )}
       {children}
     </main>
   );

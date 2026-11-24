@@ -337,7 +337,7 @@ export function PlannerPage() {
         </NoticeBox>
       )}
       {savedAt && (
-        <NoticeBox warning title="No connection to DHIS2">
+        <p className={classes.muted}>
           These schools are the copy saved on this device on{" "}
           {new Date(savedAt).toLocaleString("en-GB", {
             day: "2-digit",
@@ -345,8 +345,8 @@ export function PlannerPage() {
             hour: "2-digit",
             minute: "2-digit",
           })}
-          . New inspections are saved here and sent when you are back online.
-        </NoticeBox>
+          .
+        </p>
       )}
       <OutboxPanel />
       <LastSent />
