@@ -21,13 +21,11 @@ import {
   Page,
   Panel,
   CollapsiblePanel,
-  Heading,
   BackLink,
   WorkflowHeading,
   Actions,
   BackButton,
   PreviewTable,
-  TypeTag,
   StatusTag,
   MissingSchool,
 } from "../components/InspectionLayout";
@@ -59,7 +57,6 @@ import {
 import {
   censusDifference,
   censusLabel,
-  formatCensus,
 } from "../utils/census";
 import { unusualAnswers } from "../utils/warnings";
 import {
@@ -80,87 +77,6 @@ function censusDifferences(form, draft, census) {
         note: censusDifference(field, draft.answers[field.id], census[field.id]),
       }))
       .filter((item) => item.note),
-  );
-}
-
-// One section of a finished inspection: its answers, the change since the
-// inspection before it (▲/▼ for numbers) and, where the school has them, the
-// school records (census) in a column of their own.
-function ReportTable({ section, entry, earlier, census }) {
-  const answers = entry.values ?? {};
-  const years = [
-    ...new Set(
-      section.fields.map((field) => census[field.id]?.year).filter(Boolean),
-    ),
-  ].sort();
-  const columns = [
-    { key: "question", label: "Question" },
-    earlier && { key: "earlier", label: earlier.date, width: "160px" },
-    { key: "answer", label: entry.date, width: "260px" },
-    years.length > 0 && {
-      key: "records",
-      label: "School records " + years.join(", "),
-      width: "190px",
-    },
-  ].filter(Boolean);
-  const rows = section.fields.map((field) => {
-    const answer = answers[field.id];
-    const before = earlier?.values?.[field.id];
-    const record = census[field.id];
-    const notApplicable = isNotApplicable(section, field, answers);
-    const change =
-      field.kind === "number" && isAnswered(answer) && isAnswered(before)
-        ? Math.round((Number(answer) - Number(before)) * 100) / 100
-        : 0;
-    const difference =
-      !notApplicable && censusDifference(field, answer, record);
-    return {
-      id: field.id,
-      question: field.label,
-      highlight: Boolean(difference),
-      earlier: (
-        <span className={classes.muted}>{formatAnswer(field, before)}</span>
-      ),
-      answer: notApplicable ? (
-        <span className={classes.muted}>Not applicable</span>
-      ) : isAnswered(answer) ? (
-        <>
-          <span>
-            {formatAnswer(field, answer)}
-            {change !== 0 && (
-              <span
-                className={classes.delta}
-                aria-label={
-                  (change > 0 ? "up " : "down ") +
-                  Math.abs(change) +
-                  " since the inspection before"
-                }
-              >
-                {change > 0 ? "▲ " : "▼ "}
-                {Math.abs(change)}
-              </span>
-            )}
-          </span>
-          {difference && (
-            <span className={classes.censusDifference}>{difference}</span>
-          )}
-        </>
-      ) : (
-        <span className={classes.muted}>Not answered</span>
-      ),
-      records: record ? (
-        formatCensus(field, record)
-      ) : (
-        <span className={classes.muted}>—</span>
-      ),
-    };
-  });
-  return (
-    <PreviewTable
-      label={section.label + " answers"}
-      columns={columns}
-      rows={rows}
-    />
   );
 }
 
@@ -631,85 +547,6 @@ export function ReviewPage() {
           </ModalActions>
         </Modal>
       )}
-    </Page>
-  );
-}
-
-export function ReportPage() {
-  const { school, draft } = useSchoolPreview();
-  const { entries } = useSchoolHistory(school?.id);
-  const { census } = useSchoolCensus(school?.id);
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  if (!school) return <MissingSchool />;
-  // The inspection chosen in the school log (?event=), or the latest.
-  const entry =
-    entries.find((item) => item.id === params.get("event")) ?? entries[0];
-  const recommendations = entry?.recommendations ?? [];
-  const base = "/schools/" + school.id;
-  return (
-    <Page>
-      <BackLink to={base}>{school.name}</BackLink>
-      <Heading
-        title="Inspection report"
-        subtitle={
-          school.name +
-          (entry
-            ? " · " + entry.date + (entry.inspector ? " · " + entry.inspector : "")
-            : " · No previous inspection")
-        }
-      >
-        {entry?.type && <TypeTag type={entry.type} />}
-      </Heading>
-      {entry ? (
-        <>
-          <Panel>
-            <div className={classes.summary}>
-              <div>
-                <span className={classes.muted}>Recommendations</span>
-                <p>
-                  {recommendations.filter(isOpenRecommendation).length} open ·{" "}
-                  {recommendations.filter((item) => item.status === DONE).length}{" "}
-                  done
-                </p>
-              </div>
-              <div>
-                <span className={classes.muted}>Inspection</span>
-                <p>{entry?.type ?? "Inspection"} · {entry?.date}</p>
-              </div>
-            </div>
-          </Panel>
-          <AnswerSections school={school} draft={draft} report census={census} />
-          <Panel
-            title={
-              "Recommendations from this inspection (" +
-              recommendations.length +
-              ")"
-            }
-          >
-            {recommendations.length === 0 ? (
-              <p className={classes.muted}>No recommendations.</p>
-            ) : (
-              <RecommendationList items={recommendations} />
-            )}
-          </Panel>
-        </>
-      ) : (
-        <NoticeBox title="No report available">
-          This school has no previous inspection.
-        </NoticeBox>
-      )}
-      <Actions
-        back={
-          <BackButton onClick={() => navigate(base)}>
-            Back to {school.name}
-          </BackButton>
-        }
-      >
-        <Button primary onClick={() => navigate(base + "/inspect")}>
-          Start inspection
-        </Button>
-      </Actions>
     </Page>
   );
 }

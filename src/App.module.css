@@ -785,3 +785,200 @@
 .fieldWarning::before {
   content: "⚠ ";
 }
+
+/* Inspection report: summary, toolbar and assessment cards */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.linkButton {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--colors-blue700, #0d47a1);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.reportSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.reportSummaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 24px;
+  background: white;
+  border: 1px solid var(--colors-grey300, #e8edf2);
+  border-radius: 8px;
+}
+.reportSummaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--colors-grey700, #4a5768);
+}
+.reportSummaryTitle svg {
+  fill: currentColor;
+}
+.reportSummaryValue {
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.reportSummaryCard[data-tone="good"] .reportSummaryTitle,
+.reportSummaryCard[data-tone="good"] .reportSummaryValue {
+  color: #2e7d46;
+}
+.reportSummaryCard[data-tone="bad"] .reportSummaryTitle,
+.reportSummaryCard[data-tone="bad"] .reportSummaryValue {
+  color: #b3261e;
+}
+.reportSummaryCard[data-tone="warn"] .reportSummaryTitle,
+.reportSummaryCard[data-tone="warn"] .reportSummaryValue {
+  color: #8a5a00;
+}
+.reportToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.reportToolbarRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.reportToolbarRow p {
+  margin-top: 4px;
+}
+.assessGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.assessCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--colors-grey300, #e8edf2);
+  border-radius: 8px;
+}
+.assessWide {
+  grid-column: 1 / -1;
+}
+.assessTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.assessCurrent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.assessValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  font-weight: 500;
+}
+.assessValue[data-tone="good"] {
+  color: #2e7d46;
+}
+.assessValue[data-tone="bad"] {
+  color: #b3261e;
+}
+.assessValue svg,
+.assessLine svg,
+.assessHistoryRow svg {
+  flex: none;
+  fill: currentColor;
+}
+.assessLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.assessLine[data-tone="good"] {
+  color: #2e7d46;
+}
+.assessLine[data-tone="bad"] {
+  color: #b3261e;
+}
+.assessLine[data-tone="warn"] {
+  color: #8a5a00;
+}
+.assessLine[data-tone="neutral"] {
+  color: var(--colors-grey700, #4a5768);
+}
+.assessHistory {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--colors-grey300, #e8edf2);
+  color: var(--colors-grey700, #4a5768);
+  font-size: 14px;
+}
+.assessHistoryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.assessHistoryRow > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.assessHistoryRow > span:last-child {
+  text-align: right;
+}
+.assessBar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.assessBarText {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.assessBar[data-muted="true"] .assessBarText {
+  color: var(--colors-grey700, #4a5768);
+}
+.assessBarTrack {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #e8edf2;
+}
+.assessBarTrack > span {
+  display: block;
+  height: 100%;
+  background: #2e7d46;
+}
+.assessBar[data-muted="true"] .assessBarTrack > span {
+  background: #a0adc2;
+}
+@media (max-width: 1024px) {
+  .assessGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .assessGrid,
+  .reportSummary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

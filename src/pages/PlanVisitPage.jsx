@@ -39,7 +39,17 @@ import classes from "../App.module.css";
 const TYPES = typeOptions.map((option) => option.label);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function typeAdvice(school, date, type) {
+// A follow-up needs an earlier inspection of the school, at most six months
+// before the visit. Otherwise only Routine can be chosen.
+function canFollowUpOn(school, date) {
+  return (
+    Boolean(school?.lastIso) &&
+    date >= school.lastIso.slice(0, 10) &&
+    date <= followUpDeadline(school.lastIso)
+  );
+}
+
+function typeAdvice(school, date) {
   if (!school) {
     return {
       title: "Select a school first",
@@ -47,35 +57,23 @@ function typeAdvice(school, date, type) {
     };
   }
   if (!school.lastIso) {
-    return type === "Follow-up"
-      ? {
-          warning: true,
-          title: "No previous inspection to follow up",
-          text: `${school.name} has not been inspected yet. Routine is suggested for a first inspection.`,
-        }
-      : {
-          title: "No previous inspection",
-          text: "Routine is suggested for a first inspection. You can change it.",
-        };
+    return {
+      title: "No previous inspection",
+      text: `${school.name} has not been inspected yet, so only a routine inspection can be planned.`,
+    };
   }
   const deadline = displayDate(followUpDeadline(school.lastIso));
   const last = `${school.name} was last inspected on ${school.date}.`;
-  if (suggestNextType(school.lastIso, date) === "Follow-up") {
+  if (canFollowUpOn(school, date)) {
     return {
       title: "Inspected less than 6 months before this visit",
       text: `${last} A follow-up is possible until ${deadline}. Follow-up is suggested. You can change it.`,
     };
   }
-  return type === "Follow-up"
-    ? {
-        warning: true,
-        title: "Too late for a follow-up on this date",
-        text: `${last} A follow-up has to take place by ${deadline}. Choose an earlier date, or plan a routine inspection.`,
-      }
-    : {
-        title: "More than 6 months since the last inspection",
-        text: `${last} A follow-up was possible until ${deadline}, so Routine is suggested. You can change it.`,
-      };
+  return {
+    title: "More than 6 months since the last inspection",
+    text: `${last} A follow-up was possible until ${deadline}, so only a routine inspection can be planned. Choose an earlier date to plan a follow-up.`,
+  };
 }
 
 export function PlanVisitPage() {
@@ -125,9 +123,14 @@ function PlanVisitForm({ linkedSchoolId }) {
 
   const school = schools.find((item) => item.id === schoolId);
   const validDate = DATE.test(date);
-  const suggested = suggestNextType(school?.lastIso, validDate ? date : today);
-  const type = chosenType ?? suggested;
-  const advice = typeAdvice(school, validDate ? date : today, type);
+  const on = validDate ? date : today;
+  const canFollowUp = canFollowUpOn(school, on);
+  const suggested = suggestNextType(school?.lastIso, on);
+  const type = canFollowUp ? (chosenType ?? suggested) : "Routine";
+  const advice = typeAdvice(school, on);
+  const choices = TYPES.filter(
+    (choice) => choice !== "Follow-up" || canFollowUp,
+  );
 
   const errors = {
     school: school ? "" : "Select a school",
@@ -272,7 +275,7 @@ function PlanVisitForm({ linkedSchoolId }) {
         </NoticeBox>
         <fieldset className={classes.typeChoices} disabled={!school}>
           <legend>Type</legend>
-          {TYPES.map((choice) => (
+          {choices.map((choice) => (
             <div
               key={choice}
               className={

@@ -16,7 +16,8 @@ import {
   PreviousRecommendationsPage,
   RecommendationsPage,
 } from "./pages/RecommendationsPage";
-import { ReviewPage, ReportPage, ConfirmationPage } from "./pages/ReviewPage";
+import { ReviewPage, ConfirmationPage } from "./pages/ReviewPage";
+import { ReportPage } from "./pages/ReportPage";
 import classes from "./App.module.css";
 
 function RouteFocus() {
