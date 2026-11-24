@@ -80,11 +80,6 @@ function NextVisit({ school, today }) {
     <div className={classes.cellStack}>
       {displayWhen(visit)}
       {visit.type && <span>{visit.type}</span>}
-      <span className={missed ? classes.missed : classes.muted}>
-        {missed
-          ? "Missed " + describeWhen(visit.date, today)
-          : describeWhen(visit.date, today)}
-      </span>
       {!missed && <TimePassedTag plan={visit} />}
       {visit.note && <span className={classes.muted}>{visit.note}</span>}
     </div>
