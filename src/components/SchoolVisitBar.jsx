@@ -12,7 +12,7 @@ import {
 import { MoreActions } from "./SchoolVisit";
 import { VisitDialog } from "./VisitDialogs";
 import { usePlanner } from "../hooks/usePlanner";
-import { daysFromToday, describeWhen } from "../utils/plans";
+import { daysFromToday, describeWhen, isTimePassed } from "../utils/plans";
 import classes from "../App.module.css";
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -41,6 +41,7 @@ export function SchoolVisitBar({ schoolId }) {
 
   const visit = school.nextVisit ?? school.missedVisit;
   const missed = Boolean(school.missedVisit);
+  const passed = !missed && isTimePassed(visit);
 
   if (!visit) {
     return (
@@ -79,7 +80,7 @@ export function SchoolVisitBar({ schoolId }) {
     <>
       <div
         className={classes.visitCard}
-        data-tone={missed ? "missed" : "later"}
+        data-tone={missed || passed ? "missed" : "later"}
       >
         <div className={classes.visitDate} aria-hidden="true">
           <span>{month}</span>
@@ -90,6 +91,10 @@ export function SchoolVisitBar({ schoolId }) {
             {missed ? (
               <Tag negative icon={<IconWarning16 />}>
                 Missed
+              </Tag>
+            ) : passed ? (
+              <Tag negative icon={<IconWarning16 />}>
+                Time passed
               </Tag>
             ) : (
               <Tag positive icon={<IconCheckmark16 />}>

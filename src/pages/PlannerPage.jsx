@@ -39,6 +39,7 @@ import {
   displayDate,
   displayWhen,
   explainProblem,
+  isTimePassed,
 } from "../utils/plans";
 import { sortSchools, visitKey } from "../utils/visitPlanning";
 import classes from "../App.module.css";
@@ -114,7 +115,8 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
   const missed = Boolean(school.missedVisit);
   const visit = school.nextVisit ?? school.missedVisit;
   const days = daysFromToday(visit.date, today);
-  const tone = missed ? "missed" : days === 0 ? "today" : "later";
+  const passed = !missed && isTimePassed(visit);
+  const tone = missed || passed ? "missed" : days === 0 ? "today" : "later";
   const month = new Date(visit.date + "T12:00:00")
     .toLocaleString("en-GB", { month: "short" })
     .toUpperCase();
@@ -125,6 +127,9 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
   if (missed) {
     label = "Missed visit";
     detail = (days === -1 ? "1 day" : -days + " days") + " overdue";
+  } else if (passed) {
+    label = "Time passed";
+    detail = "Today at " + visit.time;
   } else if (days === 0) {
     label = "Today's visit";
     detail = visit.time ?? "";
