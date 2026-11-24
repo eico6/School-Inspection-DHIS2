@@ -43,8 +43,8 @@ export function DraftInProgress({ note }) {
             Discard
           </Button>
           <Button
-            icon={<IconArrowRight24 />}
             primary
+            icon={<IconArrowRight24 />}
             onClick={() =>
               navigate("/schools/" + saved.schoolId + "/inspect/form")
             }

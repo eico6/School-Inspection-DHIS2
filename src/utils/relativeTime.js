@@ -29,6 +29,7 @@ export function timeLabels(value, dateOnly = false, now = new Date()) {
   let amount;
   let unit;
   if (dateOnly && days === 0) return { label: "Today", exact };
+  if (dateOnly && days === 1) return { label: "Tomorrow", exact };
   if (!dateOnly && Math.abs(seconds) < 45) {
     return { label: "Just now", exact };
   }
