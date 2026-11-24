@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
@@ -37,7 +37,6 @@ import { usePlanner } from "../hooks/usePlanner";
 import { usePreview } from "../preview/PreviewContext";
 import {
   daysFromToday,
-  displayDate,
   explainProblem,
   isTimePassed,
 } from "../utils/plans";
@@ -153,15 +152,6 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
         </span>
       </div>
       <RowActions className={classes.nextVisitActions}>
-        {!tablet && (
-          <Button
-            primary
-            icon={<IconFileDocument16 />}
-            onClick={() => onStart(school)}
-          >
-            Start inspection
-          </Button>
-        )}
         <MoreActions
           primary={false}
           text="More"
@@ -179,6 +169,15 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
             ...itemsFor(visit),
           ]}
         />
+        {!tablet && (
+          <Button
+            primary
+            icon={<IconFileDocument16 />}
+            onClick={() => onStart(school)}
+          >
+            Start inspection
+          </Button>
+        )}
       </RowActions>
     </div>
   );
@@ -186,11 +185,6 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [added] = useState(location.state);
-  useEffect(() => {
-    if (location.state) navigate(location.pathname, { replace: true });
-  }, [location, navigate]);
   const planner = usePlanner();
   const { schools, areas, today, loading, error, savedAt, refetch } = planner;
   const preview = usePreview();
@@ -243,21 +237,21 @@ export function DashboardPage() {
   });
 
   const columns = [
-    { key: "school", label: "School", ...sortable("school") },
+    { key: "school", label: "School", width: "30%", ...sortable("school") },
     {
       key: "priority",
       label: "Priority",
-      width: "100px",
+      width: "14%",
       ...sortable("priority"),
     },
     {
       key: "last",
       label: "Last inspection",
-      width: "150px",
+      width: "18%",
       ...sortable("last"),
     },
-    { key: "next", label: "Next visit", width: "190px", ...sortable("next") },
-    { key: "action", label: "Action", width: "90px", align: "right" },
+    { key: "next", label: "Next visit", width: "24%", ...sortable("next") },
+    { key: "action", label: "Action", width: "14%" },
   ];
 
   function startInspection(school) {
@@ -305,7 +299,7 @@ export function DashboardPage() {
     }
     items.push(...visitItems(plan));
     return (
-      <RowActions>
+      <RowActions className={classes.alignStart}>
         <MoreActions
           primary={false}
           label={"Actions for " + school.name}
@@ -345,12 +339,6 @@ export function DashboardPage() {
           </Button>
         </ButtonStrip>
       </Heading>
-      {added?.added && (
-        <NoticeBox valid title="Visit planned">
-          {added.added} on {displayDate(added.date)} is saved in your inspection
-          plan.
-        </NoticeBox>
-      )}
       {savedAt && (
         <p className={classes.muted}>
           These schools are the copy saved on this device{" "}

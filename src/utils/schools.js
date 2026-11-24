@@ -66,7 +66,16 @@ export function buildSchools(areas, data, form, config) {
       );
       const latest = events[events.length - 1];
       const iso = latest?.occurredAt ?? null;
-      const priority = schoolPriority(latest, idsByCode(form), config.priorityRules);
+      const priority = schoolPriority(
+        latest,
+        idsByCode(form),
+        config.priorityRules,
+        {
+          type: latest ? inspectionTypeOf(latest, form?.typeElementId) : null,
+          recommendations: recommendations.get(unit.id) ?? [],
+          previous: events[events.length - 2] ?? null,
+        },
+      );
       const district = unit.parent?.displayName ?? "";
       const opened = dayOf(unit.openingDate);
       return {
@@ -83,6 +92,7 @@ export function buildSchools(areas, data, form, config) {
         canInspect: Boolean(assigned),
         priority: priority.level,
         priorityReasons: priority.reasons,
+        healthProblem: priority.healthProblem,
         lastIso: iso,
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,

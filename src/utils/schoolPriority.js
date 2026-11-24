@@ -1,3 +1,4 @@
+import { isOpenRecommendation } from "./recommendations";
 import {
   daysSince,
   formatDate,
@@ -21,14 +22,19 @@ const facilityIssue = (missing, condition, name) => {
 };
 
 // The priority of a school and the reasons for it, in words an inspector
-// uses: { level: "High" | "Medium" | "Low", reasons: [string] }.
+// uses: { level: "High" | "Medium" | "Low", reasons: [string],
+// healthProblem: boolean }. The reasons start with what decides the level (a
+// follow-up due or overdue, or the age), then the problems found.
 //
 // A problem found in an inspection is not High for ever: a follow-up has to
 // happen within 6 months of the inspection.
 //   High:   never inspected, or the last inspection is over a year old, or a
 //           health problem was found and the 6 months passed without a new
 //           inspection (it was not followed up in time; after 6 months only
-//           a routine inspection is possible).
+//           a routine inspection is possible), or a health problem is still
+//           there after a follow-up inspection (it was also found in the
+//           inspection before), or a recommendation is still
+//           open 6 months after the inspection it came from.
 //   Medium: a health problem is still inside its 6 months (a follow-up is
 //           due), or over 6 months since the last inspection, or a lesser
 //           problem (no anti-bullying policy, electricity, computer lab,
@@ -40,10 +46,22 @@ const facilityIssue = (missing, condition, name) => {
 // ids: { question code: question id } of the form (idsByCode); the answers of
 // an inspection are stored by id. rules: the priorityRules of the app settings,
 // which name the questions each rule reads (by code). What counts as a problem
-// is decided here.
-export function schoolPriority(inspection, ids = {}, rules = {}) {
+// is decided here. type: the type of the last inspection ("Routine" or
+// "Follow-up"); recommendations: the school's recommendations, with their
+// status and the date of the inspection they came from; previous: the
+// inspection before the last one (or null).
+export function schoolPriority(
+  inspection,
+  ids = {},
+  rules = {},
+  { type = null, recommendations = [], previous = null } = {},
+) {
   if (!inspection) {
-    return { level: "High", reasons: ["The school has never been inspected"] };
+    return {
+      level: "High",
+      reasons: ["The school has never been inspected"],
+      healthProblem: false,
+    };
   }
 
   const age = daysSince(inspection.occurredAt);
@@ -52,33 +70,60 @@ export function schoolPriority(inspection, ids = {}, rules = {}) {
   const values = valuesOf(inspection);
   const answer = (code) => values[ids[code]];
   // A facility: missing (No, or a count of 0) or in poor condition.
-  const facility = (rule) =>
+  const facilityIn = (get, rule) =>
     facilityIssue(
-      rule.count
-        ? answer(rule.count) === "0"
-        : answer(rule.available) === "false",
-      answer(rule.condition),
+      rule.count ? get(rule.count) === "0" : get(rule.available) === "false",
+      get(rule.condition),
       rule.label,
     );
+  const facility = (rule) => facilityIn(answer, rule);
 
   const healthProblems = (rules.high ?? []).map(facility).filter(Boolean);
+  // The health problems (by facility) that were already in the inspection
+  // before this one. A problem there and still there after a follow-up is not
+  // fixed.
+  const earlierValues = previous ? valuesOf(previous) : {};
+  const stillProblems = (rules.high ?? []).filter(
+    (rule) =>
+      previous &&
+      facility(rule) &&
+      facilityIn((code) => earlierValues[ids[code]], rule),
+  );
   const windowPassed = age > FOLLOW_UP_WINDOW_DAYS;
+  // Recommendations still open although 6 months have passed since the
+  // inspection they came from (oldest first).
+  const staleRecommendations = recommendations
+    .filter(
+      (item) =>
+        isOpenRecommendation(item) &&
+        daysSince(item.occurredAt) > FOLLOW_UP_WINDOW_DAYS,
+    )
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  const stale = staleRecommendations.length;
 
-  if (age > OVERDUE_DAYS) {
+  const high = [
+    age > OVERDUE_DAYS && last + ", over a year ago",
+    type === "Follow-up" &&
+      stillProblems.length > 0 &&
+      "Not fixed after the follow-up inspection: " +
+        stillProblems.map((rule) => rule.label.toLowerCase()).join(", "),
+    healthProblems.length > 0 &&
+      windowPassed &&
+      "Not followed up within 6 months (the follow-up window closed on " +
+        deadline +
+        "). A routine inspection is needed",
+    stale > 0 &&
+      (stale === 1
+        ? "A recommendation from "
+        : stale + " recommendations are still open, the oldest from ") +
+        formatDate(staleRecommendations[0].occurredAt) +
+        (stale === 1 ? " is still open" : ""),
+  ].filter(Boolean);
+  if (high.length) {
     return {
       level: "High",
-      reasons: [last + ", over a year ago", ...healthProblems],
-    };
-  }
-  if (healthProblems.length && windowPassed) {
-    return {
-      level: "High",
-      reasons: [
-        ...healthProblems,
-        "Not followed up within 6 months (the follow-up window closed on " +
-          deadline +
-          "). A routine inspection is needed",
-      ],
+      reasons: [...high, ...healthProblems],
+      healthProblem: healthProblems.length > 0,
     };
   }
 
@@ -86,8 +131,8 @@ export function schoolPriority(inspection, ids = {}, rules = {}) {
   const classrooms = classroomShare && answer(classroomShare.total);
   const secureClassrooms = classroomShare && answer(classroomShare.clean);
   const medium = [
-    ...healthProblems,
     healthProblems.length > 0 && "Follow-up due by " + deadline,
+    ...healthProblems,
     windowPassed && last + ", over 6 months ago",
     policy && answer(policy.available) === "false" && policy.label,
     ...(rules.medium ?? []).map(facility),
@@ -100,7 +145,8 @@ export function schoolPriority(inspection, ids = {}, rules = {}) {
         classrooms +
         " classrooms are clean and secure",
   ].filter(Boolean);
-  if (medium.length) return { level: "Medium", reasons: medium };
+  const healthProblem = healthProblems.length > 0;
+  if (medium.length) return { level: "Medium", reasons: medium, healthProblem };
 
   return {
     level: "Low",
@@ -108,12 +154,14 @@ export function schoolPriority(inspection, ids = {}, rules = {}) {
       last + ", within the last 6 months",
       "No problems found in the last inspection",
     ],
+    healthProblem: false,
   };
 }
 
 export function bySchoolPriority(a, b) {
   return (
     RANK[a.priority] - RANK[b.priority] ||
+    Number(b.healthProblem) - Number(a.healthProblem) ||
     (a.lastIso ?? "").localeCompare(b.lastIso ?? "") ||
     a.name.localeCompare(b.name)
   );

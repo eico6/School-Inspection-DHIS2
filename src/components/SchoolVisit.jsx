@@ -45,8 +45,8 @@ export function PriorityBadge({ level, reasons = [] }) {
         onClick={() => setOpen(!open)}
         onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       >
-        {level}
         <IconInfo16 />
+        {level}
       </button>
       {open && (
         <Popover

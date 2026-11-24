@@ -5,6 +5,7 @@ import {
   ButtonStrip,
   CircularLoader,
   IconFileDocument16,
+  IconView16,
   InputField,
   NoticeBox,
   SingleSelectField,
@@ -140,19 +141,18 @@ function SchoolLog({ school }) {
             <PreviewTable
               label="Inspection history"
               columns={[
-                { key: "date", label: "Date" },
-                { key: "inspector", label: "Inspector", width: "190px" },
-                { key: "type", label: "Type", width: "150px" },
+                { key: "date", label: "Date", width: "20%" },
+                { key: "inspector", label: "Inspector", width: "22%" },
+                { key: "type", label: "Type", width: "16%" },
                 {
                   key: "recommendations",
                   label: "Recommendations",
-                  width: "170px",
+                  width: "26%",
                 },
                 {
                   key: "action",
                   label: "Action",
-                  width: "180px",
-                  align: "right",
+                  width: "16%",
                 },
               ]}
               rows={matches.map((entry) => ({
@@ -170,8 +170,12 @@ function SchoolLog({ school }) {
                   />
                 ),
                 action: (
-                  <Button small onClick={() => navigate(reportPath(entry))}>
-                    View report
+                  <Button
+                    small
+                    icon={<IconView16 />}
+                    onClick={() => navigate(reportPath(entry))}
+                  >
+                    View
                   </Button>
                 ),
               }))}

@@ -202,11 +202,9 @@
   overflow-x: auto;
   background: white;
 }
-.wideTable {
-  min-width: 960px;
-}
+.wideTable,
 .compactTable {
-  min-width: 640px;
+  min-width: 0;
 }
 .assignedSchoolsTable {
   container: assigned-schools / inline-size;
@@ -272,6 +270,9 @@
   justify-content: flex-end;
   gap: var(--spacers-dp8);
   white-space: nowrap;
+}
+.alignStart {
+  justify-content: flex-start;
 }
 .cellStack {
   display: flex;

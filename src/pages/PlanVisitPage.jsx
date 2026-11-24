@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useAlert } from "@dhis2/app-runtime";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
@@ -113,6 +114,10 @@ function PlanVisitForm({ linkedSchoolId }) {
   const { schools, plans, today } = usePlanner();
   const { addPlan } = usePlans();
   const { saving, problem, run } = useSaving();
+  const { show: showSaved } = useAlert(({ message }) => message, {
+    success: true,
+    duration: 4000,
+  });
 
   const [schoolId, setSchoolId] = useState(linkedSchoolId);
   const [date, setDate] = useState(addDays(1));
@@ -172,7 +177,12 @@ function PlanVisitForm({ linkedSchoolId }) {
         knownInspectionIds: school.inspections.map((item) => item.id),
       }),
     );
-    if (saved) navigate(returnTo, { state: { added: school.name, date } });
+    if (saved) {
+      showSaved({
+        message: `Visit to ${school.name} planned for ${displayDate(date)}`,
+      });
+      navigate(returnTo);
+    }
   }
 
   return (
