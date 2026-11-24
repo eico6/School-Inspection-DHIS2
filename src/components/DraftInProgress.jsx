@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
+  IconArrowRight24,
+  IconDelete24,
   IconFileDocument24,
   Modal,
   ModalActions,
@@ -35,6 +37,7 @@ export function DraftInProgress({ note }) {
         </div>
         <div className={classes.rowActions + " " + classes.nextVisitActions}>
           <Button
+            icon={<IconArrowRight24 />}
             primary
             onClick={() =>
               navigate("/schools/" + saved.schoolId + "/inspect/form")
@@ -42,7 +45,11 @@ export function DraftInProgress({ note }) {
           >
             Continue
           </Button>
-          <Button destructive onClick={() => setConfirming(true)}>
+          <Button
+            destructive
+            icon={<IconDelete24 />}
+            onClick={() => setConfirming(true)}
+          >
             Discard
           </Button>
         </div>

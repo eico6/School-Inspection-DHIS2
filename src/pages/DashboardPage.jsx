@@ -162,6 +162,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
           </Button>
         )}
         <MoreActions
+          primary={false}
           label={"More actions for " + school.name}
           items={[
             ...(tablet

@@ -74,7 +74,7 @@ export function RowActions({ children, className = "" }) {
 
 // A "…" button that opens a dropdown of actions:
 // items = [{ label, icon, onClick, destructive }].
-export function MoreActions({ label, items }) {
+export function MoreActions({ label, items, primary = true }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
   if (items.length === 0) return null;
@@ -82,7 +82,7 @@ export function MoreActions({ label, items }) {
     <>
       <span ref={anchor}>
         <Button
-          primary
+          primary={primary}
           icon={<IconMore24 />}
           ariaLabel={label}
           title="More actions"
