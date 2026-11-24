@@ -222,7 +222,6 @@ export function RecommendationsPage() {
                   </Button>
                   <Button
                     small
-                    destructive
                     icon={<IconDelete16 />}
                     onClick={() => setRemoving(item)}
                   >
@@ -286,7 +285,7 @@ export function RecommendationsPage() {
           </ModalContent>
           <ModalActions>
             <ButtonStrip end>
-              <Button onClick={() => setRemoving(null)}>No, keep it</Button>
+              <Button onClick={() => setRemoving(null)}>Keep recommendation</Button>
               <Button
                 destructive
                 onClick={() => {
@@ -296,7 +295,7 @@ export function RecommendationsPage() {
                   setRemoving(null);
                 }}
               >
-                Yes, remove
+                Remove recommendation
               </Button>
             </ButtonStrip>
           </ModalActions>

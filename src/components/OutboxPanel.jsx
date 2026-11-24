@@ -61,7 +61,7 @@ export function OutboxPanel() {
                     <Button small onClick={() => retry(item.id)}>
                       Try again
                     </Button>
-                    <Button small destructive onClick={() => setDeleting(item)}>
+                    <Button small onClick={() => setDeleting(item)}>
                       Delete
                     </Button>
                   </>
@@ -89,7 +89,7 @@ export function OutboxPanel() {
           </ModalContent>
           <ModalActions>
             <ButtonStrip end>
-              <Button onClick={() => setDeleting(null)}>No, keep it</Button>
+              <Button onClick={() => setDeleting(null)}>Keep inspection</Button>
               <Button
                 destructive
                 onClick={() => {
@@ -97,7 +97,7 @@ export function OutboxPanel() {
                   setDeleting(null);
                 }}
               >
-                Yes, delete
+                Delete inspection
               </Button>
             </ButtonStrip>
           </ModalActions>

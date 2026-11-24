@@ -164,6 +164,7 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
         )}
         <MoreActions
           primary={false}
+          text="More"
           label={"More actions for " + school.name}
           items={[
             ...(tablet
@@ -299,7 +300,11 @@ export function DashboardPage() {
     items.push(...visitItems(plan));
     return (
       <RowActions>
-        <MoreActions label={"Actions for " + school.name} items={items} />
+        <MoreActions
+          primary={false}
+          label={"Actions for " + school.name}
+          items={items}
+        />
       </RowActions>
     );
   };
@@ -347,7 +352,6 @@ export function DashboardPage() {
           .
         </p>
       )}
-      <DraftInProgress />
       <OutboxPanel />
       <LastSent />
       <OfflineSave />
@@ -383,6 +387,7 @@ export function DashboardPage() {
               itemsFor={visitItems}
             />
           )}
+          <DraftInProgress />
           <Panel>
             <div className={classes.filters}>
               <InputField

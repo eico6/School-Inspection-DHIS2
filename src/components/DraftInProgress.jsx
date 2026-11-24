@@ -37,6 +37,12 @@ export function DraftInProgress({ note }) {
         </div>
         <div className={classes.rowActions + " " + classes.nextVisitActions}>
           <Button
+            icon={<IconDelete24 />}
+            onClick={() => setConfirming(true)}
+          >
+            Discard
+          </Button>
+          <Button
             icon={<IconArrowRight24 />}
             primary
             onClick={() =>
@@ -44,13 +50,6 @@ export function DraftInProgress({ note }) {
             }
           >
             Continue
-          </Button>
-          <Button
-            destructive
-            icon={<IconDelete24 />}
-            onClick={() => setConfirming(true)}
-          >
-            Discard
           </Button>
         </div>
       </div>
