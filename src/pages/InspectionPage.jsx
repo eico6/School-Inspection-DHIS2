@@ -18,7 +18,8 @@ import {
   BackButton,
   MissingSchool,
 } from "../components/InspectionLayout";
-import { useSchoolPreview } from "../preview/PreviewContext";
+import { DraftControls } from "../components/DraftControls";
+import { usePreview, useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
@@ -142,6 +143,7 @@ function PreviewField({ field, value, reference, error, warnings, onChange }) {
 
 export function InspectionPage() {
   const { school, draft, update } = useSchoolPreview();
+  const { loaded: draftsLoaded } = usePreview();
   const { form, loading, error, refetch } = useInspectionForm();
   const isFollowUp = draft?.type === "Follow-up";
   // The last inspection, in both types: answers are checked against it.
@@ -155,7 +157,7 @@ export function InspectionPage() {
   const showErrors = triedToGoOn || Boolean(location.state?.showErrors);
 
   if (!school) return <MissingSchool />;
-  if (loading) {
+  if (loading || !draftsLoaded) {
     return (
       <Page>
         <CircularLoader />
@@ -330,6 +332,7 @@ export function InspectionPage() {
               </BackButton>
             }
           >
+            <DraftControls school={school} />
             <Button
               primary
               onClick={() => goTo(index + 1)}

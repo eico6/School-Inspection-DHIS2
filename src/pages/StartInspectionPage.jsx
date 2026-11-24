@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate, useParams } from "react-router";
 import {
   Button,
+  CircularLoader,
   InputField,
   Radio,
   NoticeBox,
@@ -18,6 +19,7 @@ import {
   Actions,
   MissingSchool,
 } from "../components/InspectionLayout";
+import { DraftInProgress } from "../components/DraftInProgress";
 import { usePreview } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { typeOptions } from "../utils/form";
@@ -60,6 +62,26 @@ export function StartInspectionPage() {
         ? DUPLICATE_INSPECTION_DATE
         : "";
   if (schoolId && !school) return <MissingSchool />;
+  if (!preview.loaded) {
+    return (
+      <Page size="narrow">
+        <CircularLoader />
+      </Page>
+    );
+  }
+  // One draft at a time: finish or discard it before another school.
+  if (preview.saved && preview.saved.schoolId !== schoolId) {
+    return (
+      <Page size="narrow">
+        <BackLink />
+        <Heading
+          title="Finish your draft first"
+          subtitle="Only one inspection can be in progress on this device."
+        />
+        <DraftInProgress note="Continue this inspection, or discard it to start another." />
+      </Page>
+    );
+  }
   const update = (changes) => preview.updateDraft(school, changes);
   return (
     <Page size="narrow">

@@ -2,7 +2,7 @@ import { openDB } from "idb";
 
 // IndexedDB database name and version.
 const DB_NAME = "school-inspection";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 // Finished inspections waiting to be sent to DHIS2, keyed by event UID.
 export const OUTBOX = "outbox";
@@ -11,6 +11,9 @@ export const OUTBOX = "outbox";
 export const EVENT_IDS = "eventIds";
 
 export const SNAPSHOT = "snapshot";
+
+// The one inspection draft on this device. { id: "current", ... }
+export const DRAFTS = "drafts";
 
 let opening = null;
 
@@ -27,6 +30,9 @@ export function getDb() {
         }
         if (!db.objectStoreNames.contains(SNAPSHOT)) {
           db.createObjectStore(SNAPSHOT, { keyPath: "key" });
+        }
+        if (!db.objectStoreNames.contains(DRAFTS)) {
+          db.createObjectStore(DRAFTS, { keyPath: "id" });
         }
       },
     }).catch((error) => {

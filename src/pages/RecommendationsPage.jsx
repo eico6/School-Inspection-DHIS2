@@ -10,6 +10,7 @@ import {
   ModalTitle,
   NoticeBox,
   TextAreaField,
+  CircularLoader,
   IconAdd16,
   IconEdit16,
   IconDelete16,
@@ -23,6 +24,7 @@ import {
   MissingSchool,
 } from "../components/InspectionLayout";
 import { useSchoolPreview } from "../preview/PreviewContext";
+import { DraftControls } from "../components/DraftControls";
 import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { formatDate } from "../utils/inspection";
@@ -138,6 +140,7 @@ export function RecommendationsPage() {
   const [tried, setTried] = useState(false); // Save was pressed
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
+  if (!gate.loaded) return <CircularLoader />;
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   if (gate.ready && !gate.complete) {
     return (
@@ -240,6 +243,7 @@ export function RecommendationsPage() {
           </BackButton>
         }
       >
+        <DraftControls school={school} />
         <Button primary onClick={() => navigate(base + "/review")}>
           Review inspection
         </Button>

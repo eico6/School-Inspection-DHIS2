@@ -36,6 +36,7 @@ import {
 } from "../preview/PreviewContext";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
+import { DraftControls } from "../components/DraftControls";
 import { useFormGate } from "../hooks/useFormGate";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
@@ -243,6 +244,7 @@ function RecommendationList({ items, showStatus = true }) {
 
 export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
+  const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
@@ -256,6 +258,7 @@ export function ReviewPage() {
   const navigate = useNavigate();
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
+  if (!gate.loaded) return <CircularLoader />;
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   if (gate.ready && !gate.complete) {
     return (
@@ -348,6 +351,9 @@ export function ReviewPage() {
     navigate(base + "/confirmation-preview", {
       state: { submitted: draft, queued: result.status === "queued" },
     });
+    // Sent, or saved in the outbox: the draft, also the saved copy on the
+    // device, is done with. A refused or failed submit keeps it.
+    clearDraft(school.id);
     refetch();
   }
   return (
@@ -508,6 +514,7 @@ export function ReviewPage() {
           </BackButton>
         }
       >
+        <DraftControls school={school} />
         <Button
           primary
           loading={submitting}

@@ -21,6 +21,7 @@ import {
   Panel,
   PreviewTable,
 } from "../components/InspectionLayout";
+import { DraftInProgress } from "../components/DraftInProgress";
 import { OutboxPanel, LastSent } from "../components/OutboxPanel";
 import {
   MoreActions,
@@ -353,6 +354,7 @@ export function PlannerPage() {
           . New inspections are saved here and sent when you are back online.
         </NoticeBox>
       )}
+      <DraftInProgress />
       <OutboxPanel />
       <LastSent />
       {loading && <CircularLoader />}
