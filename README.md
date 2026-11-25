@@ -36,6 +36,7 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 - Follow-up means within 6 months. A Follow-up is only possible within 6 months of the last inspection. After that, a Routine inspection is needed.
 - Schools must be assigned to both programs. A school only shows in the app if it's assigned to the inspection program and the recommendations program (custom made by us). Unassigned schools are hidden. Schools are expected at organisation unit level 4.
 - Submitted inspections are final. The app has no way to edit or delete an inspection after it's sent. Corrections would be made in DHIS2.
+- A school's priority is based on the inspection data: how long since the last inspection, problems found in basic facilities, and recommendations that are still open. We did not use other factors, such as exam results, requests from schools or accessibility, because the app only works with the inspection program.
 
 ## Missing functionality and limitations
 
@@ -43,4 +44,6 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 - Drafts are stored only on the device, so they cannot be continued on another device. They are removed after seven days.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
 - The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
+- Offline, the app shows the data from the last online visit. Inspections made by others, or changes in DHIS2 since then, are not visible until the inspector is back online.
+- There are no reminders or notifications for planned visits. The inspector sees them on the dashboard.
 - Schools, inspections and recommendations are fetched using paging: false to simplify client-side priority calculations. This is sufficient for the current cluster size, but larger datasets would require server-side pagination and more targeted queries. Tables currently use client-side pagination.
