@@ -22,10 +22,6 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 **Offline work and drafts.** The App Platform's PWA support caches the app itself. IndexedDB stores the data that was loaded while online (schools, inspection history and census data), saved drafts and the inspections waiting to be sent. Once back online, IndexedDB queue automatic sync.
 
-**Errors.** Failed requests are shown with a clear message (no connection, logged out, no access, not found, conflict) and a way to try again.
-
-The DHIS2 settings and program setup the app depends on are described in [docs/setup.md](docs/setup.md).
-
 ## Assumptions
 
 - A school inspector is responsible for five schools, within the Banjul region.
