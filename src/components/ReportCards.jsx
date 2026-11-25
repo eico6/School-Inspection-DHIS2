@@ -83,7 +83,7 @@ export function SummaryCards({ assessment, hasPrevious, recommendations }) {
       />
       <SummaryCard
         icon={IconArrowDown24}
-        title="Deteriorations"
+        title="Declines"
         value={worsened}
         note={worsenedNote}
         tone="bad"
