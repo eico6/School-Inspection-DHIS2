@@ -8,6 +8,8 @@ import {
 } from "./inspection";
 
 const OVERDUE_DAYS = 365;
+// How many lesser problems it takes to make a school Medium.
+const LESSER_FOR_MEDIUM = 2;
 const RANK = { High: 0, Medium: 1, Low: 2 };
 
 const poorCondition = (value) => [1, 2].includes(Number(value));
@@ -36,10 +38,11 @@ const facilityIssue = (missing, condition, name) => {
 //           inspection before), or a recommendation is still
 //           open 6 months after the inspection it came from.
 //   Medium: a health problem is still inside its 6 months (a follow-up is
-//           due), or over 6 months since the last inspection, or a lesser
-//           problem (no anti-bullying policy, electricity, computer lab,
-//           classrooms that are not clean and secure).
-//   Low:    inspected within 6 months and nothing found.
+//           due), or over 6 months since the last inspection, or two or more
+//           lesser problems (no anti-bullying policy, electricity, computer
+//           lab, classrooms that are not clean and secure).
+//   Low:    inspected within 6 months and nothing found, or only one lesser
+//           problem (listed as a minor point).
 // A health problem is no handwashing, toilets or clean water, or one of them
 // in poor condition.
 //
@@ -130,10 +133,11 @@ export function schoolPriority(
   const { policy, classroomShare } = rules;
   const classrooms = classroomShare && answer(classroomShare.total);
   const secureClassrooms = classroomShare && answer(classroomShare.clean);
-  const medium = [
-    healthProblems.length > 0 && "Follow-up due by " + deadline,
-    ...healthProblems,
-    windowPassed && last + ", over 6 months ago",
+  // Lesser problems: no anti-bullying policy, electricity or computer lab
+  // missing or poor, classrooms that are not all clean and secure. They count
+  // for less: one alone does not make a school Medium (it is listed as a minor
+  // point), LESSER_FOR_MEDIUM or more do.
+  const lesser = [
     policy && answer(policy.available) === "false" && policy.label,
     ...(rules.medium ?? []).map(facility),
     answered(classrooms) &&
@@ -146,13 +150,26 @@ export function schoolPriority(
         " classrooms are clean and secure",
   ].filter(Boolean);
   const healthProblem = healthProblems.length > 0;
-  if (medium.length) return { level: "Medium", reasons: medium, healthProblem };
+  const deciding = [
+    healthProblem && "Follow-up due by " + deadline,
+    ...healthProblems,
+    windowPassed && last + ", over 6 months ago",
+  ].filter(Boolean);
+  if (deciding.length > 0 || lesser.length >= LESSER_FOR_MEDIUM) {
+    return {
+      level: "Medium",
+      reasons: [...deciding, ...lesser],
+      healthProblem,
+    };
+  }
 
   return {
     level: "Low",
     reasons: [
       last + ", within the last 6 months",
-      "No problems found in the last inspection",
+      ...(lesser.length > 0
+        ? lesser.map((reason) => "Minor point: " + reason)
+        : ["No problems found in the last inspection"]),
     ],
     healthProblem: false,
   };

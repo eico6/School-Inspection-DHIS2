@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
@@ -25,7 +20,6 @@ import {
   WorkflowHeading,
   Actions,
   BackButton,
-  PreviewTable,
   StatusTag,
   MissingSchool,
 } from "../components/InspectionLayout";
@@ -34,6 +28,7 @@ import {
   usePreview,
   displayDate,
 } from "../preview/PreviewContext";
+import { ReviewTable } from "../components/ReviewTable";
 import { useSchools } from "../hooks/SchoolsProvider";
 import { useSubmitInspection } from "../hooks/useSubmitInspection";
 import { DraftControls } from "../components/DraftControls";
@@ -49,15 +44,11 @@ import {
 } from "../utils/inspectionDates";
 import {
   changesSinceLastVisit,
-  formatAnswer,
-  isAnswered,
-  isNotApplicable,
   missingAnswers,
   visibleFields,
 } from "../utils/form";
 import {
   censusDifference,
-  censusLabel,
 } from "../utils/census";
 import { unusualAnswers } from "../utils/warnings";
 import {
@@ -84,27 +75,14 @@ function censusDifferences(form, draft, census) {
 function AnswerSections({
   school,
   draft,
-  report = false,
   census = {},
   openSections = {},
   onToggleSection,
 }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
-  const showComparison =
-    !report && draft?.type === "Follow-up" && Boolean(school.date);
-  const { entries } = useSchoolHistory(
-    report || showComparison ? school.id : undefined,
-  );
-  const entry =
-    (report && entries.find((item) => item.id === params.get("event"))) ||
-    entries[0];
-  const previousValues = entry?.values ?? {};
-  // In the report: the inspection before the one shown (entries are newest
-  // first), to compare with.
-  const reportIndex = report && entry ? entries.indexOf(entry) : -1;
-  const earlier = reportIndex >= 0 ? entries[reportIndex + 1] : undefined;
+  // The latest earlier inspection, to put next to the new answers.
+  const { entries } = useSchoolHistory(school.id);
   if (loading) return <CircularLoader />;
   if (!form) {
     return (
@@ -113,129 +91,35 @@ function AnswerSections({
       </NoticeBox>
     );
   }
-  return form.sections.map((section, index) => {
-    if (report) {
-      return (
-        <CollapsiblePanel
-          key={section.id}
-          title={index + 1 + ". " + section.label}
+  return form.sections.map((section, index) => (
+    <CollapsiblePanel
+      key={section.id}
+      title={index + 1 + ". " + section.label}
+      open={openSections[section.id] ?? true}
+      onToggle={(open) => onToggleSection?.(section.id, open)}
+      action={
+        <Button
+          small
+          icon={<IconEdit16 />}
+          onClick={() =>
+            navigate(
+              "/schools/" + school.id + "/inspect/form?section=" + section.id,
+            )
+          }
         >
-          {entry && (
-            <ReportTable
-              section={section}
-              entry={entry}
-              earlier={earlier}
-              census={census}
-            />
-          )}
-        </CollapsiblePanel>
-      );
-    }
-    return (
-      <CollapsiblePanel
-        key={section.id}
-        title={index + 1 + ". " + section.label}
-        open={openSections[section.id] ?? true}
-        onToggle={(open) => onToggleSection?.(section.id, open)}
-        action={
-          !report && (
-            <Button
-              small
-              icon={<IconEdit16 />}
-              onClick={() =>
-                navigate(
-                  "/schools/" + school.id + "/inspect/form?section=" + section.id
-                )
-              }
-            >
-              Edit
-            </Button>
-          )
-        }
-      >
-        <PreviewTable
-          label={section.label + " answers"}
-          columns={[
-            { key: "question", label: "Question" },
-            {
-              key: "current",
-              label: report ? school.date : "This visit",
-              width: "340px",
-            },
-          ]}
-          rows={section.fields.map((field) => {
-            const notApplicable = isNotApplicable(section, field, draft.answers);
-            const answer = draft.answers[field.id];
-            const difference =
-              !report &&
-              !notApplicable &&
-              censusDifference(field, answer, census[field.id]);
-            const before = previousValues[field.id];
-            // Up or down since the last visit, for numbers.
-            const change =
-              showComparison &&
-              !notApplicable &&
-              field.kind === "number" &&
-              isAnswered(answer) &&
-              isAnswered(before)
-                ? Math.round((Number(answer) - Number(before)) * 100) / 100
-                : 0;
-            // What the answer can be compared with, in small print.
-            const context = [
-              showComparison && isAnswered(before)
-                ? "Last visit: " + formatAnswer(field, before)
-                : null,
-              !report && census[field.id]
-                ? censusLabel(field, census[field.id])
-                : null,
-            ].filter(Boolean);
-            return {
-              id: field.id,
-              anchor: "answer-" + field.id, // the check list scrolls to it
-              question: field.label,
-              highlight: Boolean(difference),
-              current: report ? (
-                formatAnswer(field, before)
-              ) : notApplicable ? (
-                <span className={classes.muted}>Not applicable</span>
-              ) : isAnswered(answer) ? (
-                <>
-                  <span>
-                    <strong>{formatAnswer(field, answer)}</strong>
-                    {change !== 0 && (
-                      <span
-                        className={classes.delta}
-                        aria-label={
-                          (change > 0 ? "up " : "down ") +
-                          Math.abs(change) +
-                          " since last visit"
-                        }
-                      >
-                        {change > 0 ? "▲ " : "▼ "}
-                        {Math.abs(change)}
-                      </span>
-                    )}
-                  </span>
-                  {context.length > 0 && (
-                    <span className={classes.cellContext}>
-                      {context.join(" · ")}
-                    </span>
-                  )}
-                  {difference && (
-                    <span className={classes.censusDifference}>
-                      {difference}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className={classes.muted}>Not answered</span>
-              ),
-            };
-          })}
-        />
-      </CollapsiblePanel>
-    );
-  });
+          Edit
+        </Button>
+      }
+    >
+      <ReviewTable
+        label={section.label + " answers"}
+        section={section}
+        answers={draft.answers}
+        previous={entries[0]}
+        census={census}
+      />
+    </CollapsiblePanel>
+  ));
 }
 
 function RecommendationList({ items, showStatus = true }) {
