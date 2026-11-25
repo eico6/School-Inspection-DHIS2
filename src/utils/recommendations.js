@@ -1,9 +1,5 @@
-// Recommendations are events of their own program (School Inspection
-// Recommendations), one event per recommendation:
-//   text        long text      what should be improved
-//   status      option set     DONE or NOT_DONE
-//   inspection  plain text     the UID of the inspection it came from
-// The three questions are found by their type, not by UID.
+// Recommendations are events of their own program, one event per
+// recommendation (see docs/setup.md).
 
 export const DONE = "DONE";
 export const NOT_DONE = "NOT_DONE";

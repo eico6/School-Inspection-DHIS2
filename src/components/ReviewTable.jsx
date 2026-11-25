@@ -53,11 +53,8 @@ function change(field, answer, before) {
   return { direction, amount: amount === null ? null : Math.abs(amount) };
 }
 
-// The answers of one section of the inspection before it is submitted:
-//   Question | This inspection | Last inspection | School records <year>
-// The question and its condition are grouped on the left. The last inspection
-// column is there when the school has one, the school records column when the
-// census has a value for a question of the section.
+// The answers of one section before submitting, next to the last inspection
+// and the school records.
 export function ReviewTable({ section, answers, previous, census, label }) {
   const before = previous?.values ?? {};
   const years = [
