@@ -10,6 +10,31 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 - **Validation and review:** Validate answers, flag unusual values, and review all answers before submission. Compare with available school census data and, in follow-ups, the latest inspection.
 - **Drafts and offline work:** Save and resume a draft on the device. Use previously loaded data offline and submit inspections without a connection. Queued inspections are sent automatically when DHIS2 is reachable again, with feedback on pending, successful and failed submissions. Saved drafts are per-account to ensure data integrity.
 
+## Priority system
+
+### The idea
+
+A problem found in an inspection starts as **follow-up due** (Medium). If nobody follows up within **6 months**, it becomes **High**.
+
+### What counts as a problem
+
+- **Basic needs:** handwashing, toilets and clean water. A problem means it is **missing**, or in **poor condition** (rated Inadequate or Needs improvement).
+- **Lesser problems:** no anti-bullying policy, electricity or computer lab missing or poor, or fewer clean and secure classrooms than classrooms.
+
+### The three levels
+
+| Level | The school is here when… |
+| --- | --- |
+| 🔴 **High** | It has **never been inspected**. |
+| | The last inspection is **over a year old**. |
+| | A basic need is a problem and **6 months passed** with no new inspection. |
+| | A **recommendation** has been open for **over 6 months**. |
+| | **Two or more basic needs** are missing at once. |
+| 🟠 **Medium** | A basic need is a problem and the follow-up is **still due** (inside 6 months). |
+| | The last inspection is **over 6 months old**. |
+| | There are **two or more lesser problems**. |
+| 🟢 **Low** | Inspected within 6 months and nothing found, or only **one** lesser problem (shown as a "minor point"). |
+
 ## Implementation
 
 Built with React, the DHIS2 App Platform, JavaScript, and CSS. API requests use `@dhis2/app-runtime`. The inspection questions are loaded from DHIS2. Inspections and their recommendations are saved in DHIS2. Personal visit plans use DHIS2's user data store.
