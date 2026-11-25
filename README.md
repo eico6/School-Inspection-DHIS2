@@ -21,6 +21,7 @@ Offline support uses the App Platform's PWA caching and IndexedDB. Drafts and qu
 - The app is for a single school inspector with a set of assigned schools. The cluster is the assigned schools within the inspector's organisation units.
 - Offline use requires an initial online visit. We assume that the inspector will load the entire app with wifi/data before leaving.
 - One draft is kept per user, on the device. The inspector needs to complete one draft, to be able to begin another inspeciton.
+- The webapplication is only optimized for desktop and tablet. Tested primarly on surafe pro 10
 
 ## Missing functionality and limitations
 
