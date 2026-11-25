@@ -29,6 +29,7 @@ Offline support uses the App Platform's PWA caching to make the app available wi
 - One inspection per school per day, and one planned visit per school. A second inspection on the same date is rejected, and a second planned visit for the same school is blocked.
 - Follow-up means within 6 months. A Follow-up is only possible within 6 months of the last inspection. After that, a Routine inspection is needed.
 - Schools must be assigned to both programs. A school only shows in the app if it's assigned to the inspection program and the recommendations program (custom made by us). Unassigned schools are hidden. Schools are expected at organisation unit level 4.
+- Submitted inspections are final. The app has no way to edit or delete an inspection after it's sent. Corrections would be made in DHIS2.
 
 ## Missing functionality and limitations
 
