@@ -12,9 +12,11 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 ## Implementation
 
-Built with React and the DHIS2 App Platform, using `@dhis2/app-runtime` and the DHIS2 UI library. The inspection form is built from the program in DHIS2, and inspections and recommendations are saved there as events. Visit plans are stored in DHIS2's user data store, and school priority is calculated from the inspection history ([details](docs/priority.md)).
+Built with React and the DHIS2 App Platform. The app uses `@dhis2/app-runtime` to communicate with DHIS2 and the DHIS2 UI library for interface components. Inspection questions, answer types and options are loaded from the configured DHIS2 program.
 
-Offline support uses the App Platform's PWA caching and IndexedDB. Drafts and queued inspections are stored on the device. The app needs a settings entry and a program setup in DHIS2, which is described in [docs/setup.md](docs/setup.md).
+Inspections and recommendations are saved as events in DHIS2. Personal visit plans are stored in DHIS2's user data store. School priority is calculated from inspection history, recorded problems and unresolved recommendations ([details](docs/priority.md)).
+
+Offline support uses the App Platform's PWA caching to make the app available without a connection. IndexedDB stores previously loaded data, saved drafts and inspections waiting to be sent. Queued inspections are sent when DHIS2 is reachable again, and the app checks the submission response before reporting success. The required DHIS2 settings and program setup are described in [docs/setup.md](docs/setup.md).
 
 ## Assumptions
 
