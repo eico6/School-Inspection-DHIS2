@@ -363,7 +363,7 @@ export function DashboardPage() {
       {loading && <CircularLoader aria-label="Loading" />}
       {error && (
         <NoticeBox error title="Could not load your schools">
-          {error.message}
+          {explainProblem(error)}
           <div>
             <Button small onClick={() => refetch()}>
               Try again

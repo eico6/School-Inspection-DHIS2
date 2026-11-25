@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { explainProblem } from "../utils/plans";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   Button,
@@ -31,7 +32,7 @@ import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
-import { FILTERS, buildAssessment } from "../utils/assessment";
+import { buildAssessment } from "../utils/assessment";
 import classes from "../App.module.css";
 
 const SECTION_ICONS = {
@@ -55,8 +56,6 @@ function SchoolReport({ school }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
-  const [filter, setFilter] = useState("all");
-  const [showComparison, setShowComparison] = useState(true);
 
   // The inspection chosen in the school log (?event=), or the latest; the
   // one before it (entries are newest first) is what it is compared with.
@@ -76,12 +75,6 @@ function SchoolReport({ school }) {
   const cards = (
     sectionTab ? [sectionTab] : assessment.sections
   ).flatMap((item) => item.cards);
-  const counts = Object.fromEntries(
-    FILTERS.map((item) => [item.id, cards.filter(item.test).length]),
-  );
-  const shown = cards.filter(
-    FILTERS.find((item) => item.id === filter).test,
-  );
   const title = sectionTab ? sectionTab.label + " findings" : "Inspection findings";
   const tabLabel =
     tab === "recommendations"
@@ -96,7 +89,7 @@ function SchoolReport({ school }) {
   } else if (error) {
     body = (
       <NoticeBox error title="Could not load previous inspections">
-        {error.message}
+        {explainProblem(error)}
         <div>
           <Button small onClick={() => refetch()}>
             Try again
@@ -113,7 +106,7 @@ function SchoolReport({ school }) {
   } else if (!form) {
     body = (
       <NoticeBox error title="Could not load the inspection form">
-        {formError?.message}
+        {explainProblem(formError)}
       </NoticeBox>
     );
   } else {
@@ -124,7 +117,7 @@ function SchoolReport({ school }) {
           hasPrevious={Boolean(previous)}
           recommendations={recommendations}
         />
-        <TabBar>
+        <TabBar scrollable>
           <Tab
             selected={tab === "overview"}
             icon={<IconDashboardWindow24 />}
@@ -159,15 +152,9 @@ function SchoolReport({ school }) {
               title={title}
               previous={previous}
               recordYears={assessment.recordYears}
-              showComparison={showComparison}
-              onShowComparison={setShowComparison}
-              filter={filter}
-              onFilter={setFilter}
-              counts={counts}
             />
             <AssessmentGrid
-              cards={shown}
-              showComparison={showComparison}
+              cards={cards}
               recordYears={assessment.recordYears}
             />
             {tab === "overview" && (

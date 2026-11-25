@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { explainProblem } from "../utils/plans";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   Button,
@@ -88,7 +89,7 @@ function AnswerSections({
   if (!form) {
     return (
       <NoticeBox error title="Could not load the inspection form">
-        {error?.message}
+        {explainProblem(error)}
       </NoticeBox>
     );
   }

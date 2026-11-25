@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from "react";
+import { explainProblem } from "../utils/plans";
 import { useDhis2ConnectionStatus } from "@dhis2/app-runtime";
 import { Link, useNavigate } from "react-router";
 import {
@@ -321,7 +322,7 @@ export function MissingSchool() {
       <Page>
         <BackLink />
         <NoticeBox error title="Could not load your schools">
-          {error.message}
+          {explainProblem(error)}
           <div>
             <Button small onClick={() => refetch()}>
               Try again

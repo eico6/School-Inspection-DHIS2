@@ -203,16 +203,52 @@ export function fromDocument(document) {
     }));
 }
 
+// The HTTP status of a failed DHIS2 request, or null. The App Runtime gives it
+// in the answer from DHIS2 (details.httpStatusCode); without an answer body it
+// only leaves "Unauthorized" / "Forbidden" or "(404)" in the message.
+export function statusOf(error) {
+  const code = Number(error?.details?.httpStatusCode);
+  if (Number.isFinite(code)) return code;
+  if (error?.message === "Unauthorized") return 401;
+  if (error?.message === "Forbidden") return 403;
+  const match = /\((\d{3})\)\s*$/.exec(error?.message ?? "");
+  return match ? Number(match[1]) : null;
+}
+
+const withoutEndPunctuation = (text) => String(text).replace(/[.\s]+$/, "");
+
+// A message for the user from an error of the App Runtime: what happened and
+// what to do about it. Other errors keep their own message.
 export function explainProblem(error) {
   if (error?.type === "network") {
     return "No connection to DHIS2. Check your internet connection and try again.";
+  }
+  const status = statusOf(error);
+  const reason = error?.details?.message ?? error?.message;
+  if (status === 401) {
+    return "Your session in DHIS2 has ended. Log in to DHIS2 again, then try again.";
+  }
+  if (status === 403) {
+    return "You do not have access to this in DHIS2. Ask an administrator if you need it.";
+  }
+  // What DHIS2 itself said, when it said something.
+  const said = error?.details?.message
+    ? ` (${withoutEndPunctuation(error.details.message)})`
+    : "";
+  if (status === 404) {
+    return `DHIS2 could not find what the app asked for${said}. Reload the app, and ask an administrator if it keeps happening.`;
+  }
+  if (status === 409) {
+    return `DHIS2 did not accept this because of a conflict${said}. Check the values and try again.`;
+  }
+  if (status >= 500) {
+    return "DHIS2 had a problem on the server. Try again in a moment.";
   }
   if (error?.type === "access") {
     return "DHIS2 did not accept this. You may have been logged out, or you do not have access.";
   }
   if (error?.type === "unknown") {
-    const reason = String(error.details?.message ?? error.message);
-    return `DHIS2 reported a problem: ${reason.replace(/[.\s]+$/, "")}. Try again in a moment.`;
+    return `DHIS2 reported a problem: ${withoutEndPunctuation(reason)}. Try again in a moment.`;
   }
   return error?.message ?? "Something went wrong. Try again.";
 }

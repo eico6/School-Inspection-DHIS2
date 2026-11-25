@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { explainProblem } from "../utils/plans";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
@@ -223,7 +224,7 @@ export function InspectionPage() {
     return (
       <Page>
         <NoticeBox error title="Could not load the inspection form">
-          {error?.message}
+          {explainProblem(error)}
           <div>
             <Button small onClick={() => refetch()}>
               Try again

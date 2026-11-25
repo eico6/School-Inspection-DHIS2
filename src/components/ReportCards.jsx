@@ -1,7 +1,5 @@
 import React from "react";
 import {
-  Checkbox,
-  Chip,
   IconArrowDown16,
   IconArrowDown24,
   IconArrowUp16,
@@ -18,7 +16,6 @@ import {
   IconThumbUp16,
   IconWarning16,
 } from "@dhis2/ui";
-import { FILTERS } from "../utils/assessment";
 import { Panel, StatusTag } from "./InspectionLayout";
 import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
@@ -101,50 +98,19 @@ export function SummaryCards({ assessment, hasPrevious, recommendations }) {
 
 // Toolbar
 
-export function FindingsToolbar({
-  title,
-  previous,
-  recordYears,
-  showComparison,
-  onShowComparison,
-  filter,
-  onFilter,
-  counts,
-}) {
+export function FindingsToolbar({ title, previous, recordYears }) {
   return (
     <div className={classes.reportToolbar}>
-      <div className={classes.reportToolbarRow}>
-        <div>
-          <h2>{title}</h2>
-          {previous && (
-            <p className={classes.muted}>Previous inspection: {previous.date}</p>
-          )}
-          {recordYears.length > 0 && (
-            <p className={classes.muted}>
-              Annual baseline: School records {recordYears.join(", ")}
-            </p>
-          )}
-        </div>
-        <Checkbox
-          label="Show comparisons"
-          checked={showComparison}
-          onChange={({ checked }) => onShowComparison(checked)}
-        />
-      </div>
-      <div
-        className={classes.chips}
-        role="group"
-        aria-label="Filter findings"
-      >
-        {FILTERS.map((item) => (
-          <Chip
-            key={item.id}
-            selected={filter === item.id}
-            onClick={() => onFilter(item.id)}
-          >
-            {item.label + " (" + counts[item.id] + ")"}
-          </Chip>
-        ))}
+      <div>
+        <h2>{title}</h2>
+        {previous && (
+          <p className={classes.muted}>Previous inspection: {previous.date}</p>
+        )}
+        {recordYears.length > 0 && (
+          <p className={classes.muted}>
+            Annual baseline: School records {recordYears.join(", ")}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -259,7 +225,7 @@ function Current({ card }) {
   return <strong className={classes.assessValue}>{current.display}</strong>;
 }
 
-export function AssessmentCard({ card, showComparison, recordYears }) {
+export function AssessmentCard({ card, recordYears }) {
   const ratio = card.variant === "ratio";
   const hasRecords = recordYears.length > 0;
   return (
@@ -278,7 +244,7 @@ export function AssessmentCard({ card, showComparison, recordYears }) {
             value={card.current.display}
             percent={card.current.percent}
           />
-          {showComparison && card.previous?.valid && (
+          {card.previous?.valid && (
             <Bar
               muted
               label={"Previous inspection · " + card.previous.display}
@@ -289,34 +255,32 @@ export function AssessmentCard({ card, showComparison, recordYears }) {
         </>
       )}
       <Condition card={card} />
-      {showComparison && <Changes card={card} />}
-      {showComparison && (
-        <div className={classes.assessHistory}>
+      <Changes card={card} />
+      <div className={classes.assessHistory}>
+        <span className={classes.assessHistoryRow}>
+          <span>
+            <IconClockHistory16 aria-hidden="true" /> Previous inspection
+          </span>
+          <span>
+            {card.previousSummary ??
+              (card.previous ? "No comparison available" : "None")}
+          </span>
+        </span>
+        {hasRecords && (
           <span className={classes.assessHistoryRow}>
             <span>
-              <IconClockHistory16 aria-hidden="true" /> Previous inspection
+              <IconCalendar16 aria-hidden="true" /> School records{" "}
+              {recordYears.join(", ")}
             </span>
-            <span>
-              {card.previousSummary ??
-                (card.previous ? "No comparison available" : "None")}
-            </span>
+            <span>{card.record?.display ?? "No data"}</span>
           </span>
-          {hasRecords && (
-            <span className={classes.assessHistoryRow}>
-              <span>
-                <IconCalendar16 aria-hidden="true" /> School records{" "}
-                {recordYears.join(", ")}
-              </span>
-              <span>{card.record?.display ?? "No data"}</span>
-            </span>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }
 
-export function AssessmentGrid({ cards, showComparison, recordYears }) {
+export function AssessmentGrid({ cards, recordYears }) {
   if (cards.length === 0) {
     return <p className={classes.muted}>No findings match this filter.</p>;
   }
@@ -326,7 +290,6 @@ export function AssessmentGrid({ cards, showComparison, recordYears }) {
         <AssessmentCard
           key={card.id}
           card={card}
-          showComparison={showComparison}
           recordYears={recordYears}
         />
       ))}

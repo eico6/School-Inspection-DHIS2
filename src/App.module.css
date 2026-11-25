@@ -302,6 +302,17 @@
   gap: 16px;
   flex-wrap: wrap;
 }
+/* A back button and a pagination on one row; the pagination takes the rest. */
+.listFooter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.listFooterPager {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 .backLink {
   display: inline-flex;
   align-items: center;

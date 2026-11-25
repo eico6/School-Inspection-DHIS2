@@ -96,7 +96,7 @@ export function PlanVisitPage() {
       <Page size="narrow">
         <BackLink />
         <NoticeBox error title="Could not load your schools">
-          {error.message}
+          {explainProblem(error)}
           <div>
             <Button small onClick={() => refetch()}>
               Try again

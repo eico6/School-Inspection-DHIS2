@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAlert, useDataEngine } from "@dhis2/app-runtime";
 import { buildSubmission } from "../utils/inspection";
+import { explainProblem } from "../utils/plans";
 import {
   DUPLICATE_INSPECTION_DATE,
   hasInspectionOnDate,
@@ -9,7 +10,6 @@ import { addToOutbox, claimOutboxItem } from "../offline/outbox";
 import { takeEventId } from "../offline/eventIds";
 import { sendItem } from "../offline/sync";
 import { useInspectionForm } from "./InspectionFormProvider";
-import { useErrorAlert } from "./useErrorAlert";
 
 
 export function useSubmitInspection() {
@@ -22,15 +22,16 @@ export function useSubmitInspection() {
     success: true,
     duration: 6000,
   });
+  // Saved on the device but not sent yet: a warning, not a success or an error.
   const { show: showQueued } = useAlert(({ message }) => message, {
+    warning: true,
     duration: 10000,
   });
-  const showFailed = useErrorAlert(10000);
 
+  // A failed save is shown in the box on the review page (errors), not as a pop-up.
   function fail(messages) {
     setSubmissionId(null);
     setErrors(messages);
-    showFailed("Inspection not saved. " + messages[0]);
     return null;
   }
 
@@ -64,15 +65,20 @@ export function useSubmitInspection() {
       if (result.outcome === "rejected") return fail(result.messages);
       if (result.outcome === "queued") {
         showQueued({
-          message:
-            "Saved on this device. It will be sent when you are back online.",
+          message: result.offline
+            ? "Saved on this device. It will be sent when you are back online."
+            : "Saved on this device, but not sent yet. " + result.message,
         });
         return { status: "queued" };
       }
       showSaved({ message: "Inspection saved to DHIS2 for " + school.name });
       return { status: "sent" };
     } catch (error) {
-      return fail([error.message || "The inspection could not be saved."]);
+      return fail([
+        error.message
+          ? explainProblem(error)
+          : "The inspection could not be saved.",
+      ]);
     } finally {
       setSubmitting(false);
     }

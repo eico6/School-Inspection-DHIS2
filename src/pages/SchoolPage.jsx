@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { explainProblem } from "../utils/plans";
 import { Link, useNavigate } from "react-router";
 import {
   Button,
   ButtonStrip,
   CircularLoader,
+  IconChevronLeft16,
   IconFileDocument16,
   IconView16,
   NoticeBox,
@@ -103,7 +105,7 @@ function SchoolLog({ school }) {
       {loading && <CircularLoader aria-label="Loading" />}
       {error && (
         <NoticeBox error title="Could not load previous inspections">
-          {error.message}
+          {explainProblem(error)}
           <div>
             <Button small onClick={() => refetch()}>
               Try again
@@ -189,7 +191,19 @@ function SchoolLog({ school }) {
               Try another inspection type.
             </NoticeBox>
           )}
-          {matches.length > 0 && (
+        </>
+      )}
+      {/* The back button and the pagination share one row. */}
+      <div className={classes.listFooter}>
+        <Button
+          small
+          icon={<IconChevronLeft16 />}
+          onClick={() => navigate("/")}
+        >
+          Back to assigned schools
+        </Button>
+        {!loading && !error && matches.length > 0 && (
+          <div className={classes.listFooterPager}>
             <Pagination
               page={currentPage}
               pageCount={pageCount}
@@ -207,9 +221,9 @@ function SchoolLog({ school }) {
                 " inspections"
               }
             />
-          )}
-        </>
-      )}
+          </div>
+        )}
+      </div>
     </Page>
   );
 }

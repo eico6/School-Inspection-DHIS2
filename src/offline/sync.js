@@ -1,5 +1,6 @@
 import { SUBMIT_INSPECTION } from "../queries/inspection";
 import { INSPECTION_DATES_QUERY } from "../queries/history";
+import { explainProblem } from "../utils/plans";
 import {
   DUPLICATE_INSPECTION_DATE,
   hasInspectionOnDate,
@@ -74,15 +75,17 @@ export async function sendItem(engine, item, { keepRejected }) {
     return { outcome: "sent", report };
   } catch (error) {
     if (isRejection(error)) return refused(messagesFrom(error.details));
-    const message =
-      error?.type === "network"
-        ? "No connection to DHIS2."
-        : (error?.message ?? FALLBACK);
+    const offline = error?.type === "network";
+    const message = offline
+      ? "No connection to DHIS2."
+      : error?.message
+        ? explainProblem(error)
+        : FALLBACK;
     await updateOutboxItem(item.id, {
       status: STATUS.WAITING,
       lastError: message,
     });
-    return { outcome: "queued", message };
+    return { outcome: "queued", message, offline };
   }
 }
 
