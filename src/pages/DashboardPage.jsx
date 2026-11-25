@@ -321,8 +321,16 @@ export function DashboardPage() {
 
   let subtitle = "Loading schools…";
   if (!loading && !error) {
+    // The districts the schools are in ("Banjul"); the area names when there
+    // are no schools.
+    const places = [...new Set(schools.map((school) => school.path))].filter(
+      Boolean,
+    );
     subtitle =
-      areas.map((item) => item.displayName).join(", ") +
+      (places.length > 0
+        ? places
+        : areas.map((item) => item.displayName)
+      ).join(", ") +
       " · " +
       schools.length +
       " schools";

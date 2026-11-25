@@ -27,7 +27,7 @@ const facilityIssue = (missing, condition, name) => {
 // A school's priority: { level: "High" | "Medium" | "Low", reasons, healthProblem }.
 // Reasons list what decides the level first, then the problems found.
 // Follow-ups are due within 6 months of an inspection.
-//   High:   never inspected, last one over a year ago, a health problem overdue
+//   High:   never inspected, last one a year ago or more, a health problem overdue
 //           for follow-up or still there after one, or a recommendation open 6+ months.
 //   Medium: a follow-up due, over 6 months since the last inspection, or a lesser
 //           problem (anti-bullying policy, electricity, computer lab, classrooms).
@@ -81,7 +81,7 @@ export function schoolPriority(
   const stale = staleRecommendations.length;
 
   const high = [
-    age > OVERDUE_DAYS && last + ", over a year ago",
+    age >= OVERDUE_DAYS && last + ", a year ago or more",
     healthProblems.length >= SEVERAL_BASIC_NEEDS &&
       "Several basic needs are not met at the same time",
     hasHealthProblem &&

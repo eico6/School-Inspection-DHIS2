@@ -5,7 +5,11 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { buildAreaQuery, buildSchoolsQuery } from "../queries/schools";
+import {
+  areasFrom,
+  buildAreaQuery,
+  buildSchoolsQuery,
+} from "../queries/schools";
 import { buildSchools } from "../utils/schools";
 import { eventsOf } from "../utils/schools";
 import { useConfig } from "./ConfigProvider";
@@ -94,8 +98,11 @@ function SchoolsLoader({ areas, children }) {
 export function SchoolsProvider({ children }) {
   const config = useConfig();
   const areaQuery = useMemo(() => buildAreaQuery(config), [config]);
-  const { loading, error, data, refetch } = useSnapshotQuery("area", areaQuery);
-  const areas = useMemo(() => (data?.area ? [data.area] : null), [data]);
+  const { loading, error, data, refetch } = useSnapshotQuery(
+    config.scopeId ? "area" : "areas:me",
+    areaQuery,
+  );
+  const areas = useMemo(() => areasFrom(data), [data]);
   if (areas) return <SchoolsLoader areas={areas}>{children}</SchoolsLoader>;
   return (
     <SchoolsContext.Provider value={{ ...empty, loading, error, refetch }}>

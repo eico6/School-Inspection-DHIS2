@@ -25,6 +25,6 @@ export function ConfigProvider({ children }) {
   );
 }
 
-// { scopeId, programId, recommendationsProgramId, censusDatasetId,
+// { scopeId (optional: without it the user's own org units are used), programId, recommendationsProgramId, censusDatasetId,
 //   censusYears, censusComparisons, validationRules, priorityRules }
 export const useConfig = () => useContext(ConfigContext);
