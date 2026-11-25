@@ -80,8 +80,11 @@ export function CollapsiblePanel({
   action,
   children,
   defaultOpen = true,
+  open: controlledOpen,
+  onToggle,
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? localOpen;
   const bodyId = useId();
   return (
     <Card className={classes.card}>
@@ -93,7 +96,10 @@ export function CollapsiblePanel({
               className={classes.collapseButton}
               aria-expanded={open}
               aria-controls={bodyId}
-              onClick={() => setOpen(!open)}
+              onClick={() => {
+                setLocalOpen(!open);
+                onToggle?.(!open);
+              }}
             >
               {open ? <IconChevronUp16 /> : <IconChevronDown16 />}
               {title}

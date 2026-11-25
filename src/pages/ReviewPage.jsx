@@ -81,7 +81,14 @@ function censusDifferences(form, draft, census) {
   );
 }
 
-function AnswerSections({ school, draft, report = false, census = {} }) {
+function AnswerSections({
+  school,
+  draft,
+  report = false,
+  census = {},
+  openSections = {},
+  onToggleSection,
+}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { form, loading, error } = useInspectionForm();
@@ -128,6 +135,8 @@ function AnswerSections({ school, draft, report = false, census = {} }) {
       <CollapsiblePanel
         key={section.id}
         title={index + 1 + ". " + section.label}
+        open={openSections[section.id] ?? true}
+        onToggle={(open) => onToggleSection?.(section.id, open)}
         action={
           !report && (
             <Button
@@ -244,20 +253,34 @@ function RecommendationList({ items, showStatus = true }) {
 
 export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
+  const { loaded } = usePreview();
+  if (!school) return <MissingSchool />;
+  if (!loaded) return <CircularLoader />;
+  return <SchoolReview key={school.id} school={school} draft={draft} />;
+}
+
+function SchoolReview({ school, draft }) {
   const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
   const { submit, submitting, errors } = useSubmitInspection();
   const { items } = useOutbox();
-  const { census } = useSchoolCensus(school?.id);
+  const { census, loading: censusLoading } = useSchoolCensus(school.id);
   const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
-  const { entries: history } = useSchoolHistory(
+  const { entries: history, loading: historyLoading } = useSchoolHistory(
     followUpVisit ? school.id : undefined,
   );
   const [confirming, setConfirming] = useState(false);
+  const [openSections, setOpenSections] = useState({});
+  const [answerToShow, setAnswerToShow] = useState(null);
+  useEffect(() => {
+    if (!answerToShow) return;
+    document
+      .getElementById("answer-" + answerToShow.id)
+      ?.scrollIntoView({ block: "center" });
+  }, [answerToShow]);
   const navigate = useNavigate();
   const gate = useFormGate(school);
-  if (!school) return <MissingSchool />;
   if (!gate.loaded) return <CircularLoader />;
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   if (gate.ready && !gate.complete) {
@@ -268,6 +291,9 @@ export function ReviewPage() {
         replace
       />
     );
+  }
+  if (censusLoading || (followUpVisit && historyLoading)) {
+    return <CircularLoader />;
   }
   const base = "/schools/" + school.id;
   const duplicateDate =
@@ -316,10 +342,18 @@ export function ReviewPage() {
     },
   ].filter((group) => group.items.length > 0);
   const checkCount = checks.reduce((sum, group) => sum + group.items.length, 0);
-  const showAnswer = (id) =>
-    document
-      .getElementById("answer-" + id)
-      ?.scrollIntoView({ block: "center" });
+  const toggleSection = (id, open) =>
+    setOpenSections((current) => ({ ...current, [id]: open }));
+  const showAnswer = (id) => {
+    const section = form?.sections.find((item) =>
+      item.fields.some((field) => field.id === id),
+    );
+    if (!section) return;
+    toggleSection(section.id, true);
+    // Scroll after React has rendered the expanded section. Use a new object
+    // so clicking the same warning again still scrolls to its answer.
+    setAnswerToShow({ id });
+  };
   const censusYears = [
     ...new Set(Object.values(census).map((item) => item.year)),
   ].sort();
@@ -436,7 +470,13 @@ export function ReviewPage() {
           </>
         )}
       </NoticeBox>
-      <AnswerSections school={school} draft={draft} census={census} />
+      <AnswerSections
+        school={school}
+        draft={draft}
+        census={census}
+        openSections={openSections}
+        onToggleSection={toggleSection}
+      />
       <Panel title="Recommendations">
         {isFollowUp && previousOpen.length > 0 && (
           <div className={classes.stack}>
