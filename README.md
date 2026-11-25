@@ -12,11 +12,21 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 ## Implementation
 
-Built with React and the DHIS2 App Platform. The app uses `@dhis2/app-runtime` to communicate with DHIS2 and the DHIS2 UI library for interface components. Inspection questions, answer types and options are loaded from the configured DHIS2 program.
+**Technology.** The app is built with React and JavaScript on the DHIS2 App Platform, with React Router for navigation and CSS Modules for styling. It talks to DHIS2 through `@dhis2/app-runtime` and uses the DHIS2 UI library for components, so it works with the logged-in session and needs no credentials of its own.
 
-Inspections and recommendations are saved as events in DHIS2. Personal visit plans are stored in DHIS2's user data store. School priority is calculated from inspection history, recorded problems and unresolved recommendations ([details](docs/priority.md)).
+**Configuration and data.** The app takes its settings (program, census data set, validation limits and priority rules) from an entry in the DHIS2 data store, so no IDs are hard-coded. The inspection form is built from the DHIS2 program: sections, questions, answer types and options all come from DHIS2, and questions are found by their data element code. The inspector's cluster is the schools assigned to the program inside the inspector's own organisation units. Inspections and recommendations are read from the Tracker API as events.
 
-Offline support uses the App Platform's PWA caching to make the app available without a connection. IndexedDB stores previously loaded data, saved drafts and inspections waiting to be sent. Queued inspections are sent when DHIS2 is reachable again, and the app checks the submission response before reporting success. The required DHIS2 settings and program setup are described in [docs/setup.md](docs/setup.md).
+**What we set up in DHIS2.** We edited the School Inspection event program, and the form follows it: when a question or a section is added or changed in DHIS2, the form changes with it, without any change to the app. A new question is shown and saved straight away. Limits, priority and census comparisons for it are added in the settings entry. We also added our own data element for the inspection type (Routine or Follow-up), since the app needs to tell the two apart. Recommendations live in a separate School Inspection Recommendations event program without registration, with its own data elements and an option set for the status (done or not done). The app keeps two kinds of data store entries: a global one for the settings (validation rules, priority rules and the comparison with school records), and a user data store entry for each inspector's visit plans.
+
+**Inspections and review.** Answers are validated in the form against the question types and the configured limits. Yearly school records (the census data set) and the last inspection are fetched as a baseline, and the review step shows the new answers next to them, so unusual values stand out. A submission is one Tracker import with the inspection, its new recommendations and the status updates of earlier recommendations, so it is saved all or nothing. The app reads the import report before it tells the inspector that the inspection was saved.
+
+**Visit planning and priority.** Planned visits are stored per user in DHIS2's user data store, and the app warns about date and time clashes. The priority of each school (High, Medium or Low) is calculated in the app from the inspection history, the problems recorded in the last inspection and unresolved recommendations. The reasons are shown next to the priority ([details](docs/priority.md)).
+
+**Offline work and drafts.** The App Platform's PWA support caches the app itself. IndexedDB stores the data that was loaded while online (schools, inspection history and census data), saved drafts and the inspections waiting to be sent. A new inspection gets its DHIS2 ID before it is queued, so a retry after a failure refers to the same event instead of creating a second one. Waiting inspections are sent automatically when DHIS2 is reachable again, and the inspector sees what is pending, sent or failed. **Save for offline use** refreshes the stored copies on demand.
+
+**Errors.** Failed requests are shown with a clear message (no connection, logged out, no access, not found, conflict) and a way to try again.
+
+The DHIS2 settings and program setup the app depends on are described in [docs/setup.md](docs/setup.md).
 
 ## Assumptions
 
