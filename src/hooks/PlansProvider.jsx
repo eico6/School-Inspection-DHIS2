@@ -93,8 +93,8 @@ export function PlansProvider({ children }) {
           time,
           rescheduleCount: plan.rescheduleCount + 1,
         })),
-      cancel: (id, reason) =>
-        changeOne(id, () => ({ status: "CANCELLED", cancelReason: reason })),
+      cancel: (id) =>
+        changeOne(id, () => ({ status: "CANCELLED" })),
       complete: (id, eventId) =>
         changeOne(id, () => ({ status: "COMPLETED", eventId })),
     };
