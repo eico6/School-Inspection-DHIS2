@@ -10,30 +10,11 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 - **Validation and review:** Validate answers, flag unusual values, and review all answers before submission. Compare with available school census data and, in follow-ups, the latest inspection.
 - **Drafts and offline work:** Save and resume a draft on the device. Use previously loaded data offline and submit inspections without a connection. Queued inspections are sent automatically when DHIS2 is reachable again, with feedback on pending, successful and failed submissions. Saved drafts are per-account to ensure data integrity.
 
-## Priority system
+## Assumptions
 
-### The idea
-
-A problem found in an inspection starts as **follow-up due** (Medium). If nobody follows up within **6 months**, it becomes **High**.
-
-### What counts as a problem
-
-- **Basic needs:** handwashing, toilets and clean water. A problem means it is **missing**, or in **poor condition** (rated Inadequate or Needs improvement).
-- **Lesser problems:** no anti-bullying policy, electricity or computer lab missing or poor, or fewer clean and secure classrooms than classrooms.
-
-### The three levels
-
-| Level | The school is here when… |
-| --- | --- |
-| 🔴 **High** | It has **never been inspected**. |
-| | The last inspection is **over a year old**. |
-| | A basic need is a problem and **6 months passed** with no new inspection. |
-| | A **recommendation** has been open for **over 6 months**. |
-| | **Two or more basic needs** are missing at once. |
-| 🟠 **Medium** | A basic need is a problem and the follow-up is **still due** (inside 6 months). |
-| | The last inspection is **over 6 months old**. |
-| | There are **two or more lesser problems**. |
-| 🟢 **Low** | Inspected within 6 months and nothing found, or only **one** lesser problem (shown as a "minor point"). |
+- The app's scope is revolved around a single school inspector who is given a set of schools to inspect. The school cluster is fixed to Banjul district.
+- Offline use requires an initial online visit and previously loaded data. Visit plans cannot be changed offline.
+- Only one draft is kept per device. The school inspector is assumed to complete the current inspection before moving on to a new school.
 
 ## Implementation
 
@@ -41,7 +22,7 @@ Built with React, the DHIS2 App Platform, JavaScript, and CSS. API requests use 
 
 Offline support uses the DHIS2 App Platform's PWA to cache the app in the browser. Data is stored separately in IndexedDB. While online, the app also preloads inspection history and census data for the assigned schools. Inspectors can refresh these copies with **Save for offline use**.
 
-**Save draft** stores the current inspection's answers on the device so it can be resumed later. The app keeps one draft, linked to the signed-in user. Drafts older than seven days are removed when loaded. Every submitted inspection is first saved in locally before the app attempts to send it to DHIS2. Queued inspections are sent when the app is online again.
+**Save draft** stores the current inspection's answers on the device so it can be resumed later. The app keeps one draft, linked to the signed-in user. Drafts older than seven days are removed when loaded. Every submitted inspection is first saved locally before the app attempts to send it to DHIS2. Queued inspections are sent when the app is online again.
 
 ## Running the app locally
 
@@ -67,8 +48,29 @@ Open [http://localhost:3000](http://localhost:3000). Enter `http://localhost:999
 - Username: in5320  
 - Password: P1@tform
 
-## Assumptions
+## Priority system
 
-- The app's scope is revolved around a single school inspector who is given a set of schools to inspect. The school cluster is fixed to Banjul district.
-- Offline use requires an initial online visit and previously loaded data. Visit plans cannot be changed offline.
-- Only one draft is kept per device. The school inspector is assumed to complete the current inspection before moving on to a new school.
+### The idea
+
+A school is marked with one of the three priority levels: Low, Medium, High. A school is assigned a priority level based on three factors. The three factors are based on the previous inspection of a given school. The three factors are: date, problems, recommendations. How these work together is explained in detail in the table below.
+
+### What counts as a problem
+
+- **Major problem:** handwashing, toilets and clean water. A major problem means one is **missing**, or in **poor condition** (rated Inadequate or Needs improvement).
+- **Lesser problem:** no anti-bullying policy, missing electricity or computer lab, or dirty/unsecure classroms.
+
+### The three levels
+
+| Level | Requirement  |
+| --- | --- |
+| 🔴 **High** | 2 major problems |
+| | 1 major problem and **6 months passed** since last inspection |
+| | It has **never been inspected** |
+| | A **recommendation** has been open for **over 6 months** |
+| | The last inspection is **over a year old**  |
+| 🟠 **Medium** | 2 lesser problems  |
+| | 1 major problem  and **within 6 months** |
+| | The last inspection is **over 6 months old** |
+| 🟢 **Low** | 1 lesser problem |
+|            |                           No problems found                                                   |
+
