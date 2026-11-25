@@ -5,6 +5,7 @@ import {
   ButtonStrip,
   CircularLoader,
   IconFileDocument16,
+  IconSearch16,
   IconView16,
   InputField,
   NoticeBox,
@@ -23,7 +24,6 @@ import { SchoolVisitBar } from "../components/SchoolVisitBar";
 import { useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { summariseRecommendations } from "../utils/recommendations";
-import searchIcon from "../assets/inspection/search.svg";
 import { RelativeTime } from "../components/RelativeTime";
 import classes from "../App.module.css";
 
@@ -123,7 +123,7 @@ function SchoolLog({ school }) {
                 value={search}
                 onChange={({ value }) => setSearch(value)}
                 placeholder="Comment or recommendation contains…"
-                prefixIcon={<img src={searchIcon} alt="" />}
+                prefixIcon={<IconSearch16 />}
               />
               <SingleSelectField
                 label="Inspection type"

@@ -3,6 +3,7 @@ import { useDhis2ConnectionStatus } from "@dhis2/app-runtime";
 import { Link, useNavigate } from "react-router";
 import {
   Button,
+  Card,
   CircularLoader,
   colors,
   DataTable,
@@ -55,17 +56,21 @@ export function Heading({ title, subtitle, children }) {
     </header>
   );
 }
+// A DHIS2 Card with an optional heading. `flush` drops the padding, for
+// panels that hold a table.
 export function Panel({ title, children, action, flush = false }) {
   return (
-    <section className={classes.panel + (flush ? " " + classes.flush : "")}>
-      {title && (
-        <div className={classes.panelHeading}>
-          <h2>{title}</h2>
-          {action}
-        </div>
-      )}
-      {children}
-    </section>
+    <Card className={classes.card}>
+      <section className={classes.panel + (flush ? " " + classes.flush : "")}>
+        {title && (
+          <div className={classes.panelHeading}>
+            <h2>{title}</h2>
+            {action}
+          </div>
+        )}
+        {children}
+      </section>
+    </Card>
   );
 }
 // A flush panel whose body the user can open and close. @dhis2/ui has no
@@ -79,26 +84,28 @@ export function CollapsiblePanel({
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
   return (
-    <section className={classes.panel + " " + classes.flush}>
-      <div className={classes.panelHeading}>
-        <h2>
-          <button
-            type="button"
-            className={classes.collapseButton}
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <IconChevronUp16 /> : <IconChevronDown16 />}
-            {title}
-          </button>
-        </h2>
-        {action}
-      </div>
-      <div id={bodyId} hidden={!open}>
-        {children}
-      </div>
-    </section>
+    <Card className={classes.card}>
+      <section className={classes.panel + " " + classes.flush}>
+        <div className={classes.panelHeading}>
+          <h2>
+            <button
+              type="button"
+              className={classes.collapseButton}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <IconChevronUp16 /> : <IconChevronDown16 />}
+              {title}
+            </button>
+          </h2>
+          {action}
+        </div>
+        <div id={bodyId} hidden={!open}>
+          {children}
+        </div>
+      </section>
+    </Card>
   );
 }
 export function BackLink({ to = "/", children = "Assigned schools" }) {

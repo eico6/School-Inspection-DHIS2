@@ -19,7 +19,7 @@ import {
   IconWarning16,
 } from "@dhis2/ui";
 import { FILTERS } from "../utils/assessment";
-import { StatusTag } from "./InspectionLayout";
+import { Panel, StatusTag } from "./InspectionLayout";
 import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
 
@@ -344,15 +344,17 @@ export function RecommendationsPanel({ recommendations, full = false, onOpen }) 
   const open = total - resolved;
   const shown = full ? recommendations : recommendations.slice(0, 3);
   return (
-    <section className={classes.panel}>
-      <div className={classes.panelHeading}>
-        <h2>Recommendations</h2>
-        {!full && total > shown.length && (
+    <Panel
+      title="Recommendations"
+      action={
+        !full &&
+        total > shown.length && (
           <button type="button" className={classes.linkButton} onClick={onOpen}>
             Show all {total}
           </button>
-        )}
-      </div>
+        )
+      }
+    >
       {total === 0 ? (
         <p className={classes.muted}>No recommendations from this inspection.</p>
       ) : (
@@ -387,7 +389,7 @@ export function RecommendationsPanel({ recommendations, full = false, onOpen }) 
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }
 

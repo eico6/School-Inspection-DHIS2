@@ -5,6 +5,8 @@ import {
   CircularLoader,
   IconCheckmark16,
   InputField,
+  Menu,
+  MenuItem,
   NoticeBox,
   Radio,
   SingleSelectField,
@@ -224,29 +226,43 @@ export function InspectionPage() {
       <div className={classes.formLayout}>
         <nav className={classes.sectionNav} aria-label="Form sections">
           <p>Sections</p>
-          {sections.map((item, itemIndex) => (
-            <button
-              key={item.id}
-              className={index === itemIndex ? classes.activeSection : ""}
-              aria-current={index === itemIndex ? "step" : undefined}
-              onClick={() => goTo(itemIndex)}
-            >
-              <span>
-                {itemIndex + 1}. {item.label}
-              </span>
-              {/* "Done" only once the section is complete and the inspector has moved on */}
-              {itemIndex !== index &&
-              doneCount(item, draft.answers) === item.fields.length ? (
-                <span className={classes.sectionDone}>
-                  <IconCheckmark16 /> Done
-                </span>
-              ) : (
-                <span className={classes.muted}>
-                  {doneCount(item, draft.answers)} of {item.fields.length}
-                </span>
-              )}
-            </button>
-          ))}
+          <Menu>
+            {sections.map((item, itemIndex) => {
+              const current = index === itemIndex;
+              const answered = doneCount(item, draft.answers);
+              // "Done" only once the section is complete and the inspector
+              // has moved on.
+              const done = !current && answered === item.fields.length;
+              const label = itemIndex + 1 + ". " + item.label;
+              return (
+                <MenuItem
+                  key={item.id}
+                  active={current}
+                  className={current ? classes.activeSection : undefined}
+                  label={label}
+                  ariaLabel={
+                    label +
+                    (done
+                      ? ", done"
+                      : ", " + answered + " of " + item.fields.length) +
+                    (current ? ", current section" : "")
+                  }
+                  suffix={
+                    done ? (
+                      <span className={classes.sectionDone}>
+                        <IconCheckmark16 /> Done
+                      </span>
+                    ) : (
+                      <span className={classes.muted}>
+                        {answered} of {item.fields.length}
+                      </span>
+                    )
+                  }
+                  onClick={() => goTo(itemIndex)}
+                />
+              );
+            })}
+          </Menu>
         </nav>
         <div className={classes.sectionContent} id="form-section">
           {missingIds.size > 0 && (

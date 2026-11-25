@@ -6,12 +6,11 @@ import {
   CircularLoader,
   IconFileDocument16,
   IconCalendar16,
-  IconChevronLeft16,
-  IconChevronRight16,
   IconDelete16,
   IconSearch16,
   InputField,
   NoticeBox,
+  Pagination,
   SingleSelectField,
   SingleSelectOption,
 } from "@dhis2/ui";
@@ -471,33 +470,17 @@ export function DashboardPage() {
                   action: actionsFor(school),
                 }))}
               />
-              <div className={classes.actions}>
-                <span className={classes.muted}>
-                  Showing {first + 1}–{first + visible.length} of{" "}
-                  {matches.length} schools
-                </span>
-                <div className={classes.inline}>
-                  <Button
-                    small
-                    disabled={currentPage === 1}
-                    icon={<IconChevronLeft16 />}
-                    onClick={() => setPage(currentPage - 1)}
-                  >
-                    Previous page
-                  </Button>
-                  <span>
-                    Page {currentPage} of {pageCount}
-                  </span>
-                  <Button
-                    small
-                    disabled={currentPage === pageCount}
-                    icon={<IconChevronRight16 />}
-                    onClick={() => setPage(currentPage + 1)}
-                  >
-                    Next page
-                  </Button>
-                </div>
-              </div>
+              <Pagination
+                page={currentPage}
+                pageCount={pageCount}
+                pageSize={PAGE_SIZE}
+                total={matches.length}
+                onPageChange={setPage}
+                hidePageSizeSelect
+                pageSummaryText={({ firstItem, lastItem, total }) =>
+                  "Showing " + firstItem + "–" + lastItem + " of " + total + " schools"
+                }
+              />
             </>
           ) : (
             <NoticeBox title="No matching schools">

@@ -74,11 +74,16 @@
 .muted {
   color: var(--colors-grey700, #4a5768);
 }
+/* The DHIS2 Card gives the white box, corners and shadow. Card sets
+   inline-block and height: 100%, which do not suit a stack of panels, so
+   they are reset here (.app raises the specificity above the Card's own). */
+.app .card {
+  display: block;
+  height: auto;
+  min-width: 0;
+}
 .panel {
-  background: white;
-  border: 1px solid var(--colors-grey300, #e8edf2);
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(33, 41, 51, 0.06);
+  border-radius: inherit;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -143,8 +148,8 @@
   width: 64px;
   height: 72px;
   border-radius: 8px;
-  background: #ebf3fc;
-  color: #1c5bb0;
+  background: var(--colors-blue100, #e3f2fd);
+  color: var(--colors-blue800, #0d47a1);
   line-height: 1.1;
 }
 .visitDate span {
@@ -156,11 +161,11 @@
   font-weight: 500;
 }
 .visitCard[data-tone="missed"] .visitDate {
-  background: #fce8e6;
-  color: #8c2520;
+  background: var(--colors-red100, #ffe5e8);
+  color: var(--colors-red800, #891515);
 }
 .visitDateEmpty {
-  background: #f1f4f7;
+  background: var(--colors-grey200, #f3f5f7);
   color: var(--colors-grey700, #4a5768);
 }
 .visitText {
@@ -173,10 +178,10 @@
   color: var(--colors-grey700, #4a5768);
 }
 .visitCard[data-tone="today"] .visitTone {
-  color: #1c5bb0;
+  color: var(--colors-blue800, #0d47a1);
 }
 .visitCard[data-tone="missed"] .visitTone {
-  color: #8c2520;
+  color: var(--colors-red800, #891515);
 }
 .visitSchool {
   font-size: 20px;
@@ -221,16 +226,16 @@
   border-radius: 3px;
 }
 .priorityBadge[data-priority="High"] {
-  background: #fce8e6;
-  color: #8c2520;
+  background: var(--colors-red100, #ffe5e8);
+  color: var(--colors-red800, #891515);
 }
 .priorityBadge[data-priority="Medium"] {
-  background: #fff1d6;
-  color: #744600;
+  background: var(--colors-yellow100, #ffecb3);
+  color: var(--colors-yellow900, #6f3205);
 }
 .priorityBadge[data-priority="Low"] {
-  background: #e4f4e9;
-  color: #205b38;
+  background: var(--colors-green100, #e8f5e9);
+  color: var(--colors-green800, #1b5e20);
 }
 .priorityButton {
   display: inline-flex;
@@ -427,26 +432,15 @@
   padding: 8px 16px;
   color: var(--colors-grey700);
 }
-.sectionNav button {
-  width: 100%;
-  border: 0;
-  border-left: 4px solid transparent;
-  background: white;
-  padding: 14px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+/* The items are DHIS2 MenuItems (`active` gives the grey highlight); the
+   current one also gets a teal edge so it stands out on a tablet. */
+/* MenuItems render as <a>; keep them out of the blue link colour. */
+.app .sectionNav a {
+  color: var(--colors-grey900, #212934);
 }
 .sectionNav .activeSection {
-  background: var(--colors-teal050);
-  border-left-color: var(--colors-teal700);
+  box-shadow: inset 4px 0 0 var(--colors-teal700);
   font-weight: 500;
-  color: var(--colors-teal900);
 }
 .fieldError {
   color: var(--colors-red700, #b71c1c);
@@ -752,15 +746,15 @@
 }
 .reportSummaryCard[data-tone="good"] .reportSummaryTitle,
 .reportSummaryCard[data-tone="good"] .reportSummaryValue {
-  color: #2e7d46;
+  color: var(--colors-green700, #2e7d32);
 }
 .reportSummaryCard[data-tone="bad"] .reportSummaryTitle,
 .reportSummaryCard[data-tone="bad"] .reportSummaryValue {
-  color: #b3261e;
+  color: var(--colors-red700, #b71c1c);
 }
 .reportSummaryCard[data-tone="warn"] .reportSummaryTitle,
 .reportSummaryCard[data-tone="warn"] .reportSummaryValue {
-  color: #8a5a00;
+  color: var(--colors-yellow900, #6f3205);
 }
 .reportToolbar {
   display: flex;
@@ -813,10 +807,10 @@
   font-weight: 500;
 }
 .assessValue[data-tone="good"] {
-  color: #2e7d46;
+  color: var(--colors-green700, #2e7d32);
 }
 .assessValue[data-tone="bad"] {
-  color: #b3261e;
+  color: var(--colors-red700, #b71c1c);
 }
 .assessValue svg,
 .assessLine svg,
@@ -830,13 +824,13 @@
   gap: 6px;
 }
 .assessLine[data-tone="good"] {
-  color: #2e7d46;
+  color: var(--colors-green700, #2e7d32);
 }
 .assessLine[data-tone="bad"] {
-  color: #b3261e;
+  color: var(--colors-red700, #b71c1c);
 }
 .assessLine[data-tone="warn"] {
-  color: #8a5a00;
+  color: var(--colors-yellow900, #6f3205);
 }
 .assessLine[data-tone="neutral"] {
   color: var(--colors-grey700, #4a5768);
@@ -882,15 +876,15 @@
   height: 10px;
   overflow: hidden;
   border-radius: 5px;
-  background: #e8edf2;
+  background: var(--colors-grey300, #e8edf2);
 }
 .assessBarTrack > span {
   display: block;
   height: 100%;
-  background: #2e7d46;
+  background: var(--colors-green700, #2e7d32);
 }
 .assessBar[data-muted="true"] .assessBarTrack > span {
-  background: #a0adc2;
+  background: var(--colors-grey500, #a0adba);
 }
 @media (max-width: 1024px) {
   .assessGrid {
