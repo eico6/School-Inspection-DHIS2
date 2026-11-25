@@ -263,7 +263,7 @@ function SchoolReview({ school, draft }) {
   const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
-  const { submit, submitting, errors } = useSubmitInspection();
+  const { submit, submitting, errors, submissionId } = useSubmitInspection();
   const { items } = useOutbox();
   const { census, loading: censusLoading } = useSchoolCensus(school.id);
   const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
@@ -297,8 +297,8 @@ function SchoolReview({ school, draft }) {
   }
   const base = "/schools/" + school.id;
   const duplicateDate =
-    hasInspectionOnDate(school.inspections, draft.date) ||
-    hasQueuedInspectionOnDate(items, school.id, draft.date);
+    hasInspectionOnDate(school.inspections, draft.date, submissionId) ||
+    hasQueuedInspectionOnDate(items, school.id, draft.date, submissionId);
   const isFollowUp = draft.type === "Follow-up";
   // Earlier recommendations are ticked in a Follow-up, and in any inspection of
   // a school that still has open ones.
@@ -391,7 +391,7 @@ function SchoolReview({ school, draft }) {
     // Sent, or saved in the outbox: the draft, also the saved copy on the
     // device, is done with. A refused or failed submit keeps it.
     clearDraft(school.id);
-    refetch();
+    if (result.status === "sent") refetch();
   }
   return (
     <Page>
