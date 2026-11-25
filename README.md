@@ -20,7 +20,9 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 **Visit planning and priority.** Planned visits are stored per user in DHIS2's userDataStore, and the app warns about date and time clashes. The priority of each school (High, Medium or Low) is calculated in the app from the inspection history, the problems recorded in the last inspection and unresolved recommendations.
 
-**Offline work and drafts.** The App Platform's PWA support caches the app itself. IndexedDB stores the data that was loaded while online (schools, inspection history and census data), saved drafts and the inspections waiting to be sent. Once back online, IndexedDB queue automatic sync.
+**Validation, review and submit.** Answers are validated in the form against the question types and the limits in the settings. The review step shows the new answers next to the last inspection and the school's census records, so unusual values stand out. A submission is one Tracker import with the inspection and its recommendations, and the app checks the import report before it tells the inspector that the inspection was saved.
+
+**Offline work and drafts.** The App Platform's PWA support caches the app itself. IndexedDB stores the data that was loaded while online (schools, inspection history and census data), saved drafts and the inspections waiting to be sent. Queued inspections are sent automatically when DHIS2 is reachable again, and the inspector can see what is pending, sent or failed.
 
 ## Assumptions
 
@@ -38,7 +40,7 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 ## Missing functionality and limitations
 
 - Visit plans cannot be changed or added offline.
-- Drafts stay on the device if not pushed to DHIS2 and are removed after seven days by default.
+- Drafts are stored only on the device, so they cannot be continued on another device. They are removed after seven days.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
 - The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
 - Schools, inspections and recommendations are fetched using paging: false to simplify client-side priority calculations. This is sufficient for the current cluster size, but larger datasets would require server-side pagination and more targeted queries. Tables currently use client-side pagination.
