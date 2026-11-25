@@ -88,22 +88,26 @@ export async function sendItem(engine, item, { keepRejected }) {
 
 export async function retryItem(engine, id) {
   await updateOutboxItem(id, { status: STATUS.WAITING, lastError: null });
-  await sendAll(engine);
+  return sendAll(engine);
 }
 
 let running = false;
 
+// Sends the waiting inspections in order. Returns how many reached DHIS2.
 export async function sendAll(engine) {
-  if (running) return;
+  if (running) return 0;
   running = true;
+  let sent = 0;
   try {
     for (const { id, status } of await listOutbox()) {
       if (status !== STATUS.WAITING) continue;
       const item = await claimOutboxItem(id);
       if (!item) continue;
       const result = await sendItem(engine, item, { keepRejected: true });
+      if (result.outcome === "sent") sent += 1;
       if (result.outcome === "queued") break;
     }
+    return sent;
   } finally {
     running = false;
   }
