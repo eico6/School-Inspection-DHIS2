@@ -37,8 +37,9 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 ## Missing functionality and limitations
 
-- Visit plans cannot be changed offline.
-- Drafts stay on the device and are removed after seven days.
-- There is no map. Schools are shown on a landing page.
+- Visit plans cannot be changed or added offline.
+- Drafts stay on the device if not pushed to DHIS2 and are removed after seven days by default.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
 - The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
+- Schools, inspections and recommendations are loaded without server-side paging (`paging: false`), because the priority list needs every school in the cluster. This is fine for our cluster size, but a larger cluster would need paging on the server. The tables are paged in the browser.
+
