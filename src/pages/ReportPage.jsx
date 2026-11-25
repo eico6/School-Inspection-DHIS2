@@ -45,8 +45,13 @@ const iconFor = (label) => SECTION_ICONS[label.toLowerCase()];
 
 export function ReportPage() {
   const { school } = useSchoolPreview();
-  const { entries, loading } = useSchoolHistory(school?.id);
-  const { census } = useSchoolCensus(school?.id);
+  if (!school) return <MissingSchool />;
+  return <SchoolReport key={school.id} school={school} />;
+}
+
+function SchoolReport({ school }) {
+  const { entries, loading, error, refetch } = useSchoolHistory(school.id);
+  const { census } = useSchoolCensus(school.id);
   const { form, loading: formLoading, error: formError } = useInspectionForm();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -66,7 +71,6 @@ export function ReportPage() {
     [form, entry, previous, census],
   );
 
-  if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
 
   const sectionTab = assessment.sections.find((item) => item.id === tab);
@@ -84,6 +88,17 @@ export function ReportPage() {
   let body;
   if (loading || formLoading) {
     body = <CircularLoader />;
+  } else if (error) {
+    body = (
+      <NoticeBox error title="Could not load previous inspections">
+        {error.message}
+        <div>
+          <Button small onClick={() => refetch()}>
+            Try again
+          </Button>
+        </div>
+      </NoticeBox>
+    );
   } else if (!entry) {
     body = (
       <NoticeBox title="No report available">
@@ -170,7 +185,7 @@ export function ReportPage() {
           school.name +
           (entry
             ? " · " + entry.date + (entry.inspector ? " · " + entry.inspector : "")
-            : " · No previous inspection")
+            : loading || formLoading || error ? "" : " · No previous inspection")
         }
       >
         {entry?.type && <TypeTag type={entry.type} />}
