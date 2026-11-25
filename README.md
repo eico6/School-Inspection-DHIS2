@@ -31,6 +31,7 @@ Offline support uses the App Platform's PWA caching to make the app available wi
 - Drafts stay on the device and are removed after seven days.
 - There is no map. Schools are shown on a landing page.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
+- The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
 
 ## Running the app locally
 
