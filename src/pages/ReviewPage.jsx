@@ -388,7 +388,7 @@ function SchoolReview({ school, draft }) {
     // Sent, or saved in the outbox: the draft, also the saved copy on the
     // device, is done with. A refused or failed submit keeps it.
     clearDraft(school.id);
-    refetch();
+    if (result.status === "sent") refetch();
   }
   return (
     <Page>
