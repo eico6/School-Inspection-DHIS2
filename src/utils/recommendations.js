@@ -45,7 +45,6 @@ export function buildRecommendationForm(program) {
   };
 }
 
-// A recommendation event as the pages use it.
 export function toRecommendation(event, recForm) {
   const value = (id) =>
     event.dataValues?.find((item) => item.dataElement === id)?.value;
@@ -66,7 +65,6 @@ const dataValues = (recForm, text, status, inspectionId) => [
   { dataElement: recForm.inspectionId, value: inspectionId },
 ];
 
-// The event of a recommendation written on this inspection.
 export function newRecommendationEvent(recForm, school, draft, inspectionId, eventId, text) {
   return {
     event: eventId,

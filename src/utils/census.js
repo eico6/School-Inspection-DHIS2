@@ -5,12 +5,8 @@ import { isAnswered } from "./form";
 const SHARE = 0.25;
 const MIN_DIFFERENCE = 2;
 
-// dataValues: the census values of one school, with the data elements given
-// by code (dataElementIdScheme=code). ids: { question code: question id } of
-// the form (idsByCode). comparisons: the pairs in the settings
-// ([{ inspectionCode, censusCode }]). Returns { [questionId]: { year, value } } with the latest year that has a
-// value. A value is the sum of its categories (toilets for boys, girls and
-// special needs).
+// Maps census values (by code) to question ids via the settings pairs.
+// Returns { [questionId]: { year, value } }: latest year, summed over categories.
 export function censusByQuestion(dataValues = [], ids = {}, comparisons = []) {
   const totals = {};
   for (const item of dataValues) {
@@ -36,12 +32,9 @@ export function formatCensus(field, entry) {
   return String(entry.value);
 }
 
-// "School records 2025: 38"
 export const censusLabel = (field, entry) =>
   "School records " + entry.year + ": " + formatCensus(field, entry);
 
-// How the answer differs from the census, or null when it is close enough:
-// "The school records say Yes" or "47 % fewer than the school records".
 export function censusDifference(field, answer, entry) {
   if (!entry || !isAnswered(answer)) return null;
   const direction = field.censusDirection;

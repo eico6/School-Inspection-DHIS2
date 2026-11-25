@@ -23,9 +23,7 @@ const ME_QUERY = { me: { resource: "me", params: { fields: "id" } } };
 
 export function PreviewProvider({ children }) {
   const [drafts, setDrafts] = useState({});
-  // The draft saved on this device ({ schoolId, schoolName, savedAt }) and
-  // whether it has been looked up yet. Pages that send the inspector away when
-  // there is no draft must wait for `loaded`, or a reload would bounce them.
+// Saved draft ({ schoolId, schoolName, savedAt }), wait for `loaded` before redirecting on no draft.
   const [saved, setSaved] = useState(null);
   const [loaded, setLoaded] = useState(false);
   // The draft as last saved (JSON), to see whether there is anything new.

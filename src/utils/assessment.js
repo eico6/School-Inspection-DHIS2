@@ -1,20 +1,9 @@
-// The inspection report as assessment cards. The form (utils/form.js) lists
-// questions one by one; a report reads better with the questions that belong
-// together on one card: "Electricity" and its condition, "Classrooms" and the
-// classrooms that are clean and secure.
-//
-// Grouping: a question that another question points to (`dependsOn`: a
-// condition rating that follows a Yes/No or a number, or "clean and secure
-// classrooms" that depends on "classrooms") is shown on the card of that
-// question. Every other question starts a card.
-//
-// Variants: "ratio" (a number and the part of it that is fine), "number"
-// (a count, with a condition when there is one), "category" (Yes/No or a
-// choice, with a condition when there is one) and "text".
-//
-// Comparison (see compareAnswers): availability, condition and the clean and
-// secure share are judged better or worse; plain counts only "changed", since
-// more or fewer classrooms or toilets is not good or bad by itself.
+// The inspection report as assessment cards. Related questions from the form
+// (utils/form.js) share a card: a question with `dependsOn` joins the card of
+// the one it points to, and every other question starts a card.
+// Variants: "ratio", "number", "category" (Yes/No or choice), "text".
+// Comparison (compareAnswers): availability, condition and the clean/secure
+// share are better/worse; plain counts are only "changed".
 import {
   formatAnswer,
   isAnswered,
@@ -248,9 +237,7 @@ function cardOf(section, group, answers, previous, census) {
     }
   }
 
-  // "Needs attention": what the app already treats as a point to follow up
-  // (not available, a poor condition), a count of 0 with a condition (no
-  // such facility) and classrooms that are not all clean and secure.
+  // "Needs attention": follow-up points, missing facilities, or not all classrooms clean and secure.
   const attention =
     (main.kind === "boolean" && needsFollowUp(main, answers[main.id])) ||
     Boolean(current.condition?.poor) ||
@@ -281,12 +268,9 @@ function cardOf(section, group, answers, previous, census) {
   };
 }
 
-// form: the inspection form; entry: the inspection shown; previous: the
-// inspection before it (or undefined); census: { questionId: { year, value } }.
-// Returns { sections: [{ id, label, cards }], improvements, deteriorations,
-// recordYears }. The counts are the better and worse changes on the cards, so
-// the summary and the cards always agree. A facility can add to both (it is
-// now available, but its condition got worse).
+// form, entry (this inspection), previous (or undefined), census: { questionId: { year, value } }.
+// Returns { sections, improvements, deteriorations, recordYears }. Counts come
+// from the cards, so they always match; one facility can count as both.
 export function buildAssessment(form, entry, previous, census = {}) {
   const answers = entry?.values ?? {};
   const sections = (form?.sections ?? []).map((section) => ({

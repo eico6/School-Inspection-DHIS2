@@ -1,7 +1,5 @@
-// The stored census values of one school (raw values, not analytics: analytics
-// can lag behind). The data elements come back by code (dataElementIdScheme),
-// which is what the settings pair the inspection questions with; the app picks
-// the few it needs. Variables: { dataSet, schoolId, startDate, endDate }.
+// One school's raw census values, keyed by data element code.
+// Variables: { dataSet, schoolId, startDate, endDate }.
 export const CENSUS_QUERY = {
   census: {
     resource: "dataValueSets",

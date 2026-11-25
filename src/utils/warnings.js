@@ -1,7 +1,4 @@
-// Answers the inspector should check before going on: unusually high, much
-// changed since the last inspection, or different from the school census.
-// Warnings never block; answers that are not possible are errors instead
-// (answerProblem in form.js).
+// Non-blocking warnings: unusually high, big change, or census mismatch (errors: answerProblem).
 import { censusDifference } from "./census";
 import { formatAnswer, isAnswered, visibleFields } from "./form";
 
@@ -33,9 +30,8 @@ function numberChange(field, number, previous) {
   );
 }
 
-// [{ level, text }] for one answer. level "warning": check the answer;
-// "note": a Yes/No answer changed since last time, which may well be right.
-// previous: the answer at the last inspection. census: { year, value }.
+// [{ level, text }] for one answer: "warning" (check it) or "note" (a Yes/No
+// changed, likely fine). previous: last inspection's answer; census: { year, value }.
 export function answerWarnings(field, answer, { previous, census } = {}) {
   if (!isAnswered(answer)) return [];
   const warnings = [];

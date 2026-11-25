@@ -100,7 +100,6 @@ export function useEventDetails(key, programId, lists) {
 
   const details = useMemo(
     () => new Map(cache.current),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.version],
   );
   const ready = ids.every((id) => tried.current.has(id));

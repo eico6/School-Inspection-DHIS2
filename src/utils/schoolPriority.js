@@ -20,36 +20,19 @@ const facilityIssue = (missing, condition, name) => {
   if (poorCondition(condition)) return name + " in poor condition";
   return null;
 };
-
-// The priority of a school and the reasons for it, in words an inspector
-// uses: { level: "High" | "Medium" | "Low", reasons: [string],
-// healthProblem: boolean }. The reasons start with what decides the level (a
-// follow-up due or overdue, or the age), then the problems found.
+// A school's priority: { level: "High" | "Medium" | "Low", reasons, healthProblem }.
+// Reasons list what decides the level first, then the problems found.
+// Follow-ups are due within 6 months of an inspection.
+//   High:   never inspected, last one over a year ago, a health problem overdue
+//           for follow-up or still there after one, or a recommendation open 6+ months.
+//   Medium: a follow-up due, over 6 months since the last inspection, or a lesser
+//           problem (anti-bullying policy, electricity, computer lab, classrooms).
+//   Low:    inspected within 6 months, nothing found.
+// Health problem: handwashing, toilets or clean water missing or in poor condition.
 //
-// A problem found in an inspection is not High for ever: a follow-up has to
-// happen within 6 months of the inspection.
-//   High:   never inspected, or the last inspection is over a year old, or a
-//           health problem was found and the 6 months passed without a new
-//           inspection (it was not followed up in time; after 6 months only
-//           a routine inspection is possible), or a health problem is still
-//           there after a follow-up inspection (it was also found in the
-//           inspection before), or a recommendation is still
-//           open 6 months after the inspection it came from.
-//   Medium: a health problem is still inside its 6 months (a follow-up is
-//           due), or over 6 months since the last inspection, or a lesser
-//           problem (no anti-bullying policy, electricity, computer lab,
-//           classrooms that are not clean and secure).
-//   Low:    inspected within 6 months and nothing found.
-// A health problem is no handwashing, toilets or clean water, or one of them
-// in poor condition.
-//
-// ids: { question code: question id } of the form (idsByCode); the answers of
-// an inspection are stored by id. rules: the priorityRules of the app settings,
-// which name the questions each rule reads (by code). What counts as a problem
-// is decided here. type: the type of the last inspection ("Routine" or
-// "Follow-up"); recommendations: the school's recommendations, with their
-// status and the date of the inspection they came from; previous: the
-// inspection before the last one (or null).
+// ids: { questionCode: questionId }; rules: settings priorityRules (by code);
+// type: last inspection's type; recommendations: with status and source date;
+// previous: the inspection before the last (or null).
 export function schoolPriority(
   inspection,
   ids = {},

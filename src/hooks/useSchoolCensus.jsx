@@ -18,9 +18,7 @@ export function censusVariables(schoolId, config) {
   };
 }
 
-// The latest school census values for the questions in the settings
-// (censusComparisons):
-// { [questionId]: { year, value } }. Kept on the device like the history.
+// The latest school census values for the questions
 export function useSchoolCensus(schoolId) {
   const config = useConfig();
   const { form } = useInspectionForm();
