@@ -14,7 +14,9 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 Built with React, the DHIS2 App Platform, JavaScript, and CSS. API requests use `@dhis2/app-runtime`. The inspection questions are loaded from DHIS2. Inspections and their recommendations are saved in DHIS2. Personal visit plans use DHIS2's user data store.
 
-The browser saves a copy of the app, while IndexedDB stores previously loaded data, drafts and inspections waiting to be sent. Each inspection keeps the same ID when it is resent to avoid duplicates. The app checks that DHIS2 accepted the data before showing a success message.
+Offline support uses the DHIS2 App Platform's PWA to cache the app in the browser. Data is stored separately in IndexedDB. While online, the app also preloads inspection history and census data for the assigned schools. Inspectors can refresh these copies with **Save for offline use**.
+
+**Save draft** stores the current inspection's answers on the device so it can be resumed later. The app keeps one draft, linked to the signed-in user. Drafts older than seven days are removed when loaded. Every submitted inspection is first saved in locally before the app attempts to send it to DHIS2. Queued inspections are sent when the app is online again.
 
 ## Running the app locally
 
@@ -40,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000). Enter `http://localhost:999
 - Username: in5320  
 - Password: P1@tform
 
-## Missing functionality and limitations
+## Assumptions
 
 - The app's scope is revolved around a single school inspector who is given a set of schools to inspect. The school cluster is fixed to Banjul district.
 - Offline use requires an initial online visit and previously loaded data. Visit plans cannot be changed offline.
