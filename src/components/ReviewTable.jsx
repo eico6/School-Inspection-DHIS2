@@ -138,19 +138,25 @@ export function ReviewTable({ section, answers, previous, census, label }) {
                                 " " +
                                 (moved.direction > 0 ? classes.up : classes.down)
                               }
-                              aria-label={
-                                (moved.direction > 0 ? "up" : "down") +
-                                (moved.amount !== null ? " " + moved.amount : "") +
-                                " since the last inspection"
-                              }
                             >
-                              {moved.direction > 0 ? (
-                                <IconArrowUp16 />
-                              ) : (
-                                <IconArrowDown16 />
-                              )}
-                              {moved.amount !== null &&
-                                (moved.direction > 0 ? "+" : "−") + moved.amount}
+                              <span aria-hidden="true">
+                                {moved.direction > 0 ? (
+                                  <IconArrowUp16 />
+                                ) : (
+                                  <IconArrowDown16 />
+                                )}
+                                {moved.amount !== null &&
+                                  (moved.direction > 0 ? "+" : "−") +
+                                    moved.amount}
+                              </span>
+                              <span className={classes.visuallyHidden}>
+                                {", " +
+                                  (moved.direction > 0 ? "up" : "down") +
+                                  (moved.amount !== null
+                                    ? " " + moved.amount
+                                    : "") +
+                                  " since the last inspection"}
+                              </span>
                             </span>
                           )}
                         </span>
