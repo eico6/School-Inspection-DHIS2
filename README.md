@@ -41,5 +41,4 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 - Drafts stay on the device if not pushed to DHIS2 and are removed after seven days by default.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
 - The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
-- Schools, inspections and recommendations are loaded without server-side paging (`paging: false`), because the priority list needs every school in the cluster. This is fine for our cluster size, but a larger cluster would need paging on the server. The tables are paged in the browser.
-
+- Schools, inspections and recommendations are fetched using paging: false to simplify client-side priority calculations. This is sufficient for the current cluster size, but larger datasets would require server-side pagination and more targeted queries. Tables currently use client-side pagination.
