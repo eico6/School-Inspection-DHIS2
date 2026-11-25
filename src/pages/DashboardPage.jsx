@@ -170,7 +170,6 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
         />
         {!tablet && (
           <Button
-            primary
             icon={<IconFileDocument16 />}
             onClick={() => onStart(school)}
           >
@@ -187,6 +186,18 @@ export function DashboardPage() {
   const planner = usePlanner();
   const { schools, areas, today, loading, error, savedAt, refetch } = planner;
   const preview = usePreview();
+  // One blue button per page: New inspection, unless a draft is waiting. Then
+  // Continue on the draft card is the blue one. New inspection still works: it
+  // opens the "Finish your draft first" page.
+  const newInspection = (
+    <Button
+      primary={!preview.saved}
+      icon={<IconFileDocument16 />}
+      onClick={() => navigate("/inspect")}
+    >
+      New inspection
+    </Button>
+  );
   const [search, setSearch] = useLastUsed("search");
   const [area, setArea] = useLastUsed("area");
   const [show, setShow] = useLastUsed("show");
@@ -329,13 +340,7 @@ export function DashboardPage() {
           >
             Plan visit
           </Button>
-          <Button
-            primary
-            icon={<IconFileDocument16 />}
-            onClick={() => navigate("/inspect")}
-          >
-            New inspection
-          </Button>
+          {newInspection}
         </ButtonStrip>
       </Heading>
       {savedAt && (

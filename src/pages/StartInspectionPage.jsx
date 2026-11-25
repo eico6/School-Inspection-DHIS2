@@ -182,6 +182,8 @@ export function StartInspectionPage() {
                 classes.typeChoice +
                 (type === choice && school ? " " + classes.selectedChoice : "")
               }
+              // The whole box selects the type, not only the radio button.
+              onClick={() => school && update({ type: choice })}
             >
               <Radio
                 name="inspection-type"
@@ -201,7 +203,9 @@ export function StartInspectionPage() {
               <p>
                 {choice === "Follow-up"
                   ? "Tick the previous recommendations that are done, then fill in the form."
-                  : "Standard inspection: administration, infrastructure and resources."}
+                  : school?.openRecommendations > 0
+                    ? "Standard inspection. You can tick the earlier recommendations that are done first."
+                    : "Standard inspection: administration, infrastructure and resources."}
               </p>
             </div>
           ))}
@@ -218,7 +222,9 @@ export function StartInspectionPage() {
               "/schools/" +
                 school.id +
                 "/inspect/" +
-                (type === "Follow-up" ? "previous" : "form"),
+                (type === "Follow-up" || school.openRecommendations > 0
+                  ? "previous"
+                  : "form"),
             );
           }}
         >

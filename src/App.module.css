@@ -390,6 +390,10 @@
   padding: 16px;
   border: 1px solid var(--colors-grey600);
   border-radius: 4px;
+  cursor: pointer;
+}
+.typeChoices:disabled .typeChoice {
+  cursor: default;
 }
 .typeChoice p {
   padding-left: 32px;

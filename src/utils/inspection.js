@@ -46,8 +46,17 @@ export const formatAgo = (days) => {
 export const followUpDeadline = (iso) =>
   addDays(FOLLOW_UP_WINDOW_DAYS, new Date(iso.slice(0, 10) + "T12:00:00"));
 
-export const suggestNextType = (iso, on = toDateString()) =>
-  iso && on <= followUpDeadline(iso) ? "Follow-up" : "Routine";
+// Follow-up when the school was inspected within the last 6 months of `on`
+// AND the last inspection left something to follow up (a problem or an open
+// recommendation). Otherwise Routine.
+export const suggestNextType = (
+  iso,
+  on = toDateString(),
+  somethingToFollowUp = true,
+) =>
+  iso && somethingToFollowUp && on <= followUpDeadline(iso)
+    ? "Follow-up"
+    : "Routine";
 
 export const formatValue = (value) => {
   if (value === "true") return "Yes";
@@ -136,10 +145,13 @@ export function buildSubmission(form, school, draft, ids) {
       item.text,
     ),
   );
-  const done = draft.type === "Follow-up"
-    ? (school.recommendations ?? [])
-        .filter((item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE)
-        .map((item) => updatedRecommendationEvent(form.recommendations, item, DONE))
-    : [];
+  // Earlier recommendations the inspector ticked as done (in any inspection).
+  const done = (school.recommendations ?? [])
+    .filter(
+      (item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE,
+    )
+    .map((item) =>
+      updatedRecommendationEvent(form.recommendations, item, DONE),
+    );
   return [inspection, ...recommendations, ...done];
 }

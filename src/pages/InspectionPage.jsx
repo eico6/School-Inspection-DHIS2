@@ -343,7 +343,9 @@ export function InspectionPage() {
                     : navigate(
                         base +
                           "/inspect" +
-                          (draft.type === "Follow-up" ? "/previous" : ""),
+                          (draft.type === "Follow-up" || school.openRecommendations > 0
+                            ? "/previous"
+                            : ""),
                       )
                 }
               >
