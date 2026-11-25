@@ -252,7 +252,6 @@ function SchoolReview({ school, draft }) {
     isFollowUp && school.date ? "Latest inspection" : null,
     censusYears.length ? "School records " + censusYears.join(", ") : null,
   ].filter(Boolean);
-  // What "Nothing to check" was checked against.
   const comparedTo = [
     censusYears.length ? "the school records" : null,
     isFollowUp && history.length ? "the last visit" : null,

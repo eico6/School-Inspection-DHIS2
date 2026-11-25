@@ -28,8 +28,7 @@ export function ReasonTag({ reason }) {
   );
 }
 
-// The priority badge of a school. Clicking it (or tapping it on a tablet)
-// opens a popover with the reasons for the priority.
+// The priority badge of a school. Clicking it opens a popover with the reasons for the priority.
 export function PriorityBadge({ level, reasons = [] }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
@@ -75,9 +74,6 @@ export function RowActions({ children, className = "" }) {
 }
 
 // A "…" button that opens a dropdown of actions:
-// items = [{ label, icon, onClick, destructive }]. With `text` the button
-// shows that word next to the dots ("More"), for places without a column
-// header that names it.
 export function MoreActions({ label, items, text, primary = true }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);

@@ -124,8 +124,6 @@ function PreviewField({
           selected={value}
           onChange={({ selected }) => onChange(selected)}
           placeholder="Select an answer"
-          // Same width as the number inputs, so the dropdown stays clear of
-          // the "Last time" chip on the right.
           inputWidth="280px"
           error={Boolean(error)}
           clearable

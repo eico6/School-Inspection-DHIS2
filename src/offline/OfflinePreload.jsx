@@ -27,13 +27,9 @@ const PreloadContext = createContext({
   run: () => {},
 });
 
-// Keeps a copy of every school's past inspections and census values on the
-// device (the same copies a school page saves when it is opened), so reports
-// can be read offline for schools the inspector has not opened yet. It runs
-// by itself once per visit while online, and the inspector can run it again
-// with "Save for offline use" (useOfflinePreload().run), which reads
-// everything again. One school at a time, in the background; a failed read is
-// counted and skipped.
+// Saves all schools' inspections and census values on the device for offline
+// reports. Runs once per online visit, or again via "Save for offline use"
+// (useOfflinePreload().run). Loads one school at a time and skips failures.
 export function OfflinePreloadProvider({ children }) {
   const engine = useDataEngine();
   const { isConnected } = useDhis2ConnectionStatus();

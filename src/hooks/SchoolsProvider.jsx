@@ -69,9 +69,8 @@ function SchoolsLoader({ areas, children }) {
     },
     [refetchSchools, resetDetails],
   );
-  // The form tells the inspection type and the points to follow up. While it
-  // loads the schools wait for it, so their priority does not jump; when it
-  // cannot be loaded the schools are shown without them.
+// The form gives the inspection type and the follow-up points. Wait for it
+// so school priorities don't jump; if it fails, show the schools without it.
   const inspectionForm = useInspectionForm();
   const form = inspectionForm.form;
   const waiting = inspectionForm.loading && !form;

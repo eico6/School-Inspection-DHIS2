@@ -1,11 +1,8 @@
-// The inspection form is read from DHIS2 (queries/form.js). This file turns the
-// response into the shape the pages use, and formats answers for display.
-// Answers are stored and sent as DHIS2 values: booleans as "true" / "false",
-// choices as their option code, numbers as text.
+// Shapes the DHIS2 form (queries/form.js) for the pages and formats answers.
+// Values are DHIS2 strings: "true"/"false", option codes, numbers as text.
 
-// The two inspection types. The codes are the contract with the Inspection Type
-// option set in DHIS2 (UIDs may change, option codes must not). `label` is the
-// short name the app shows. Follow-up first, as the start page lists them.
+// Inspection types. Codes must match the DHIS2 option set; `label` is the
+// display name. Follow-up first, as on the start page.
 export const typeOptions = [
   { code: "FOLLOWUP_INSPECTION", label: "Follow-up" },
   { code: "ROUTINE_INSPECTION", label: "Routine" },
@@ -63,11 +60,9 @@ function toField({ compulsory, dataElement }) {
   return { ...base, kind: "text" };
 }
 
-// A choice question (a condition rating) that directly follows a Yes/No or a
-// number question in its section belongs to it: it is asked only when that
-// question says the thing exists (Yes, or a number above 0). `dependsOn` is the
-// id of that question. When it does not exist, the condition stays empty and is
-// not sent to DHIS2.
+// A choice question (condition rating) right after a Yes/No or number question
+// depends on it (`dependsOn`): it's asked only if the answer is Yes or above 0.
+// Otherwise it stays empty and isn't sent to DHIS2.
 function linkConditions(fields) {
   return fields.map((field, index) => {
     const before = fields[index - 1];
@@ -104,11 +99,6 @@ export function isNotApplicable(section, field, answers) {
 
 const isBlank = (answer) => answer === undefined || answer === "";
 
-// Why an answer is not acceptable ("" = fine). A blank is a problem for any
-// question that must be answered; numbers must be 0 or more (whole numbers
-// where the question counts things like toilets), and not more than their
-// limit when they have one (classrooms clean and secure ≤ classrooms), and
-// not above the highest possible answer (field.max, against typing mistakes).
 export function answerProblem(field, value, answers = {}) {
   if (isBlank(value)) return "Answer this question";
   if (field.kind === "number") {
@@ -137,8 +127,7 @@ export function answerProblem(field, value, answers = {}) {
 }
 
 // Must this question be answered now? Questions marked compulsory in DHIS2 are
-// required, and so is a condition dropdown that is shown (its parent says the
-// thing exists). A condition that does not apply is never required.
+// required, and so is a condition dropdown that is shown
 export function isRequired(section, field, answers) {
   if (isHidden(section, field, answers)) return false;
   return field.required || Boolean(field.dependsOn);

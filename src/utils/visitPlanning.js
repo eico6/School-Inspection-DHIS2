@@ -84,10 +84,9 @@ const monthYear = (day) =>
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Why (and how urgently) a school needs a visit.
-// missedVisit = a planned visit to this school whose date passed, if any.
-// nextVisit = the next upcoming planned visit to this school, if any.
-// Returns { reason, detail, note, order }: `detail` and `note` explain the
-// reason to the inspector, `order` sorts schools that share a reason.
+// missedVisit: a past planned visit, if any; nextVisit: the next one, if any.
+// Returns { reason, detail, note, order }: detail and note explain the reason,
+// order sorts schools with the same reason.
 export function visitNeed(
   school,
   missedVisit = null,

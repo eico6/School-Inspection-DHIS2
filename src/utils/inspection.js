@@ -98,7 +98,6 @@ export function toHistoryEntry(event, typeElementId) {
     ago: formatAgo(daysSince(event.occurredAt)),
     type: inspectionTypeOf(event, typeElementId),
     inspector: inspectorName(event),
-    // Filled in by useSchoolHistory: the recommendation events of this inspection.
     recommendations: [],
     values: valuesOf(event),
   };
@@ -127,7 +126,6 @@ export function buildEvent(form, school, draft, eventId) {
 // Everything one submit sends, in one import: the inspection, a recommendation
 // event for each new recommendation, and the earlier recommendations the
 // inspector ticked as done (their events, updated). All or nothing.
-// ids: one event UID for the inspection, then one per new recommendation.
 export function buildSubmission(form, school, draft, ids) {
   const [inspectionId, ...recommendationIds] = ids;
   const inspection = buildEvent(form, school, draft, inspectionId);

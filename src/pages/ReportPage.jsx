@@ -34,7 +34,6 @@ import { useInspectionForm } from "../hooks/InspectionFormProvider";
 import { FILTERS, buildAssessment } from "../utils/assessment";
 import classes from "../App.module.css";
 
-// Tab icons by section name; a section with another name has no icon.
 const SECTION_ICONS = {
   administration: <IconUserGroup24 />,
   infrastructure: <IconDimensionOrgUnit16 />,
