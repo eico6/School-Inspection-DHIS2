@@ -30,10 +30,16 @@ The DHIS2 settings and program setup the app depends on are described in [docs/s
 
 ## Assumptions
 
+- A school inspector is responsible for five schools, within the Banjul region.
 - The app is for a single school inspector with a set of assigned schools. The cluster is the assigned schools within the inspector's organisation units.
 - Offline use requires an initial online visit. We assume that the inspector will load the entire app with wifi/data before leaving.
 - One draft is kept per user, on the device. The inspector needs to complete one draft, to be able to begin another inspeciton.
 - The webapplication is only optimized for desktop and tablet. Tested primarly on surafe pro 10
+- We assume that planned visits will not be shared across inspectors and are private for each inspector.
+- One inspection per school per day, and one planned visit per school. A second inspection on the same date is rejected, and a second planned visit for the same school is blocked.
+- Follow-up means within 6 months. A Follow-up is only possible within 6 months of the last inspection. After that, a Routine inspection is needed.
+- Schools must be assigned to both programs. A school only shows in the app if it's assigned to the inspection program and the recommendations program (custom made by us). Unassigned schools are hidden. Schools are expected at organisation unit level 4.
+- Submitted inspections are final. The app has no way to edit or delete an inspection after it's sent. Corrections would be made in DHIS2.
 
 ## Missing functionality and limitations
 
@@ -41,25 +47,4 @@ The DHIS2 settings and program setup the app depends on are described in [docs/s
 - Drafts stay on the device and are removed after seven days.
 - There is no map. Schools are shown on a landing page.
 - The app needs the DHIS2 setup (settings entry and programs) to work.
-
-## Running the app locally
-
-Requires Node.js 22 or newer, npm and Git.
-
-```bash
-git clone git@github.uio.no:eivinhn/School-Inspection-DHIS2.git
-cd School-Inspection-DHIS2
-npm install
-```
-
-Run these commands in separate terminals from the project folder:
-
-```bash
-npm run portal
-```
-
-```bash
-npm start
-```
-
-Open [http://localhost:3000](http://localhost:3000). Enter `http://localhost:9999` as the server and log in with the group account from the technical starting point.
+- The app does not support a PDF export functionality for school inspection reports. This was a planned functionality, but was scrapped due to limited time.
