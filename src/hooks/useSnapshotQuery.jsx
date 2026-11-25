@@ -8,13 +8,13 @@ export function useSnapshotQuery(key, query, options) {
   const [lookup, setLookup] = useState({ key: null, saved: null });
 
   useEffect(() => {
-    if (!data || loading) return;
+    if (!data || loading || error) return;
     saveSnapshot(key, data).catch(() => {});
     setLookup({ key: null, saved: null });
-  }, [data, loading, key]);
+  }, [data, loading, error, key]);
 
   useEffect(() => {
-    if (!error || data) return;
+    if (!error) return;
     let cancelled = false;
     loadSnapshot(key)
       .then((saved) => !cancelled && setLookup({ key, saved }))
@@ -24,7 +24,7 @@ export function useSnapshotQuery(key, query, options) {
     };
   }, [error, data, key]);
 
-  if (data || !error) return { ...result, savedAt: null };
+  if (!error) return { ...result, savedAt: null };
   if (lookup.key !== key) {
     return { ...result, loading: true, error: undefined, savedAt: null };
   }

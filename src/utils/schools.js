@@ -76,6 +76,10 @@ export function buildSchools(areas, data, form, config) {
           previous: events[events.length - 2] ?? null,
         },
       );
+      // Problems found and recommendations still open: what a follow-up checks.
+      const followUpPoints =
+        (latest ? pointsToFollowUp(form, valuesOf(latest)).length : 0) +
+        (recommendations.get(unit.id) ?? []).filter(isOpenRecommendation).length;
       const district = unit.parent?.displayName ?? "";
       const opened = dayOf(unit.openingDate);
       return {
@@ -97,7 +101,7 @@ export function buildSchools(areas, data, form, config) {
         date: iso ? formatDate(iso) : null,
         ago: iso ? formatAgo(daysSince(iso)) : null,
         type: latest ? inspectionTypeOf(latest, form?.typeElementId) : null,
-        suggested: suggestNextType(iso),
+        suggested: suggestNextType(iso, undefined, followUpPoints > 0),
         inspectionCount: events.length,
         points: latest ? pointsToFollowUp(form, valuesOf(latest)) : [],
         // Every recommendation of the school, newest first.

@@ -267,7 +267,7 @@ function SchoolReview({ school, draft }) {
   const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
-  const { submit, submitting, errors } = useSubmitInspection();
+  const { submit, submitting, errors, submissionId } = useSubmitInspection();
   const { items } = useOutbox();
   const { census, loading: censusLoading } = useSchoolCensus(school.id);
   const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
@@ -303,10 +303,13 @@ function SchoolReview({ school, draft }) {
   }
   const base = "/schools/" + school.id;
   const duplicateDate =
-    hasInspectionOnDate(school.inspections, draft.date) ||
-    hasQueuedInspectionOnDate(items, school.id, draft.date);
+    hasInspectionOnDate(school.inspections, draft.date, submissionId) ||
+    hasQueuedInspectionOnDate(items, school.id, draft.date, submissionId);
   const isFollowUp = draft.type === "Follow-up";
-  const previousOpen = isFollowUp
+  // Earlier recommendations are ticked in a Follow-up, and in any inspection of
+  // a school that still has open ones.
+  const showsPrevious = isFollowUp || school.openRecommendations > 0;
+  const previousOpen = showsPrevious
     ? (school.recommendations ?? []).filter(isOpenRecommendation)
     : [];
   const previousDone = previousOpen.filter(
@@ -394,7 +397,7 @@ function SchoolReview({ school, draft }) {
     // Sent, or saved in the outbox: the draft, also the saved copy on the
     // device, is done with. A refused or failed submit keeps it.
     clearDraft(school.id);
-    refetch();
+    if (result.status === "sent") refetch();
   }
   return (
     <Page>
@@ -406,7 +409,7 @@ function SchoolReview({ school, draft }) {
       />
       <Panel>
         <div className={classes.summary}>
-          {isFollowUp && (
+          {showsPrevious && (
             <div>
               <span className={classes.muted}>Previous recommendations</span>
               <p>
@@ -484,7 +487,7 @@ function SchoolReview({ school, draft }) {
         onToggleSection={toggleSection}
       />
       <Panel title="Recommendations">
-        {isFollowUp && previousOpen.length > 0 && (
+        {previousOpen.length > 0 && (
           <div className={classes.stack}>
             <div className={classes.groupHeading}>
               <h3>From earlier visits ({previousOpen.length})</h3>
@@ -529,7 +532,7 @@ function SchoolReview({ school, draft }) {
               ? "Nothing is left to do after this visit."
               : "Still to do after this visit: " + stillToDo}
           </strong>
-          {stillToDo > 0 && isFollowUp && (
+          {stillToDo > 0 && showsPrevious && (
             <span className={classes.muted}>
               {" "}
               ({notDoneBefore} from earlier visits, {newRecommendations.length}{" "}

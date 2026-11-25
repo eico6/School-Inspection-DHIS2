@@ -9,8 +9,10 @@ export function hasInspectionOnDate(inspections, date, exceptId) {
   );
 }
 
-export function hasQueuedInspectionOnDate(items, schoolId, date) {
+export function hasQueuedInspectionOnDate(items, schoolId, date, exceptId) {
   return Boolean(schoolId && date) && items.some(
-    (item) => item.school.id === schoolId && item.date === date,
+    (item) =>
+      (!exceptId || item.id !== exceptId) &&
+      item.school.id === schoolId && item.date === date,
   );
 }

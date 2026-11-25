@@ -38,12 +38,15 @@ import classes from "../App.module.css";
 
 export function PreviousRecommendationsPage() {
   const { school, draft, update } = useSchoolPreview();
-  const isFollowUp = draft?.type === "Follow-up";
-  const { entries } = useSchoolHistory(isFollowUp ? school?.id : undefined);
+  // Shown in a Follow-up, and in any inspection of a school that still has
+  // open recommendations (a Routine after the follow-up window, for example).
+  const showsPrevious =
+    draft?.type === "Follow-up" || school?.openRecommendations > 0;
+  const { entries } = useSchoolHistory(showsPrevious ? school?.id : undefined);
   const navigate = useNavigate();
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
-  if (!isFollowUp) return <Navigate to={base + "/inspect/form"} replace />;
+  if (!showsPrevious) return <Navigate to={base + "/inspect/form"} replace />;
   // Every recommendation of the school that is not done yet, oldest first.
   const open = (school.recommendations ?? [])
     .filter(isOpenRecommendation)

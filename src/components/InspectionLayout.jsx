@@ -154,7 +154,9 @@ export function Steps({ school, type, active }) {
       label: "Start",
       path: school ? base + "/inspect" : "/inspect",
     },
-    ...(type === "Routine"
+    // Earlier recommendations are ticked in a Follow-up, and in any inspection
+    // of a school that still has open ones.
+    ...(type === "Routine" && !(school?.openRecommendations > 0)
       ? []
       : [
           {

@@ -331,7 +331,7 @@ Both statements about the server were checked with validate-only imports, which 
 | `schoolId` | Organisation unit of the school. |
 | `date`, `time` | Local date (`YYYY-MM-DD`) and time (`HH:MM`) of the visit. `time` is `""` when no time was planned. |
 | `type` | `ROUTINE` or `FOLLOW_UP`. |
-| `status` | `PLANNED`, `COMPLETED` or `CANCELLED`. A removed visit is kept as `CANCELLED` with a `cancelReason`. |
+| `status` | `PLANNED`, `COMPLETED` or `CANCELLED`. Removing a visit requires confirmation and keeps the record as `CANCELLED`; no cancellation reason is collected. Older records may retain an unused `cancelReason` field. |
 | `lastInspectionAt` | `occurredAt` of the school's latest inspection when the visit was planned, or `null`. |
 | `knownInspectionIds` | Event ids of all the school's inspections when the visit was planned (`[]` if none). Missing in visits saved before 16 Nov 2026. |
 | `eventId` | Only when `status` is `COMPLETED`: the inspection that completed the visit. |

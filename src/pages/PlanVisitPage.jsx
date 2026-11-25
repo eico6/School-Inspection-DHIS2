@@ -66,9 +66,12 @@ function typeAdvice(school, date) {
   const deadline = displayDate(followUpDeadline(school.lastIso));
   const last = `${school.name} was last inspected on ${school.date}.`;
   if (canFollowUpOn(school, date)) {
+    const open = school.points.length + school.openRecommendations > 0;
     return {
       title: "Inspected less than 6 months before this visit",
-      text: `${last} A follow-up is possible until ${deadline}. Follow-up is suggested. You can change it.`,
+      text: open
+        ? `${last} A follow-up is possible until ${deadline}. Follow-up is suggested, because the last inspection left points to follow up. You can change it.`
+        : `${last} A follow-up is possible until ${deadline}, but the last inspection left nothing to follow up, so Routine is suggested. You can change it.`,
     };
   }
   return {
@@ -130,7 +133,9 @@ function PlanVisitForm({ linkedSchoolId }) {
   const validDate = DATE.test(date);
   const on = validDate ? date : today;
   const canFollowUp = canFollowUpOn(school, on);
-  const suggested = suggestNextType(school?.lastIso, on);
+  const somethingToFollowUp =
+    Boolean(school) && school.points.length + school.openRecommendations > 0;
+  const suggested = suggestNextType(school?.lastIso, on, somethingToFollowUp);
   const type = canFollowUp ? (chosenType ?? suggested) : "Routine";
   const advice = typeAdvice(school, on);
   const choices = TYPES.filter(
@@ -292,6 +297,8 @@ function PlanVisitForm({ linkedSchoolId }) {
                 classes.typeChoice +
                 (type === choice && school ? " " + classes.selectedChoice : "")
               }
+              // The whole box selects the type, not only the radio button.
+              onClick={() => school && setChosenType(choice)}
             >
               <Radio
                 name="visit-type"

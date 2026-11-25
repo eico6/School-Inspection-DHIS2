@@ -9,7 +9,6 @@ import {
   ModalContent,
   ModalTitle,
   NoticeBox,
-  TextAreaField,
 } from "@dhis2/ui";
 import { usePlanner } from "../hooks/usePlanner";
 import { usePlans } from "../hooks/PlansProvider";
@@ -83,7 +82,6 @@ function RescheduleModal({ plan, school, today, onSave, onClose }) {
 }
 
 function RemoveModal({ plan, school, onRemove, onClose }) {
-  const [reason, setReason] = useState("");
   const { saving, problem, run } = useSaving();
   return (
     <Modal small onClose={saving ? undefined : onClose}>
@@ -94,14 +92,6 @@ function RemoveModal({ plan, school, onRemove, onClose }) {
             Remove the planned visit to {school.name} on{" "}
             {displayDate(plan.date)}?
           </p>
-          <TextAreaField
-            label="Reason"
-            name="remove-reason"
-            required
-            value={reason}
-            helpText="Say why the visit will not happen."
-            onChange={({ value }) => setReason(value)}
-          />
           <NotSaved problem={problem} />
         </div>
       </ModalContent>
@@ -113,8 +103,7 @@ function RemoveModal({ plan, school, onRemove, onClose }) {
           <Button
             destructive
             loading={saving}
-            disabled={!reason.trim()}
-            onClick={() => !saving && run(() => onRemove(reason.trim()))}
+            onClick={() => !saving && run(onRemove)}
           >
             Remove visit
           </Button>
@@ -156,8 +145,8 @@ export function VisitDialog({ dialog, school, today, onClose, onDone }) {
       plan={plan}
       school={school}
       onClose={onClose}
-      onRemove={async (reason) => {
-        await cancel(plan.id, reason);
+      onRemove={async () => {
+        await cancel(plan.id);
         finish(`Visit to ${school.name} removed from the plan`);
       }}
     />
