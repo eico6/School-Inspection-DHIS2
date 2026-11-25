@@ -13,8 +13,13 @@ export const buildAreaQuery = (config) => ({
 const SCHOOL_FIELDS =
   "id,displayName,code,openingDate,closedDate,parent[displayName,parent[displayName]]";
 
-const EVENT_FIELDS =
-  "event,status,orgUnit,occurredAt,dataValues[dataElement,value],notes[value,storedAt]";
+// No answers here, they are fetched separately (buildEventDetailsQuery).
+const EVENT_FIELDS = "event,orgUnit,occurredAt";
+
+const EVENT_DETAIL_FIELDS = "event,orgUnit,occurredAt,dataValues[dataElement,value]";
+
+// Keeps the URL short.
+export const DETAILS_PER_REQUEST = 100;
 
 const RECOMMENDATION_FIELDS =
   "event,status,orgUnit,occurredAt,dataValues[dataElement,value]";
@@ -70,3 +75,15 @@ export function buildSchoolsQuery(areas, config) {
   });
   return query;
 }
+
+export const buildEventDetailsQuery = (programId, eventIds) => ({
+  events: {
+    resource: "tracker/events",
+    params: {
+      program: programId,
+      events: eventIds.join(","),
+      fields: EVENT_DETAIL_FIELDS,
+      paging: false,
+    },
+  },
+});

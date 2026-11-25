@@ -1,7 +1,15 @@
-import React, { createContext, useContext, useMemo } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+} from "react";
 import { buildAreaQuery, buildSchoolsQuery } from "../queries/schools";
 import { buildSchools } from "../utils/schools";
+import { eventsOf } from "../utils/schools";
 import { useConfig } from "./ConfigProvider";
+import { useEventDetails } from "./useEventDetails";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
@@ -20,9 +28,46 @@ function SchoolsLoader({ areas, children }) {
   const config = useConfig();
   const query = useMemo(() => buildSchoolsQuery(areas, config), [areas, config]);
   const key = "schools:" + areas.map((area) => area.id).join(",");
-  const { loading, error, data, refetch, savedAt } = useSnapshotQuery(
-    key,
-    query,
+  const schoolsQuery = useSnapshotQuery(key, query);
+  const { data, savedAt } = schoolsQuery;
+  // Step 3: the answers of the newest inspections.
+  const eventLists = useMemo(
+    () => (data ? areas.map((_, index) => data[`events${index}`]) : null),
+    [data, areas],
+  );
+  const details = useEventDetails(
+    "eventDetails:" + key.slice("schools:".length),
+    config.programId,
+    eventLists,
+  );
+  // Keep the old list while reloading, so it doesn't go blank.
+  const lastMerged = useRef(null);
+  const merged = useMemo(() => {
+    if (!data || details.pending) return lastMerged.current;
+    if (details.error && !lastMerged.current) return null;
+    const withAnswers = { ...data };
+    areas.forEach((_, index) => {
+      const name = `events${index}`;
+      withAnswers[name] = {
+        events: eventsOf(data[name]).map(
+          (event) => details.details.get(event.event) ?? event,
+        ),
+      };
+    });
+    lastMerged.current = withAnswers;
+    return withAnswers;
+  }, [data, areas, details.details, details.pending, details.error]);
+  const loading =
+    schoolsQuery.loading || (Boolean(data) && !merged && !details.error);
+  const error = schoolsQuery.error ?? (merged ? null : details.error);
+  const refetchSchools = schoolsQuery.refetch;
+  const resetDetails = details.reset;
+  const refetch = useCallback(
+    (...args) => {
+      resetDetails();
+      return refetchSchools(...args);
+    },
+    [refetchSchools, resetDetails],
   );
   // The form tells the inspection type and the points to follow up. While it
   // loads the schools wait for it, so their priority does not jump; when it
@@ -32,14 +77,15 @@ function SchoolsLoader({ areas, children }) {
   const waiting = inspectionForm.loading && !form;
   const value = useMemo(
     () => ({
-      schools: data && !waiting ? buildSchools(areas, data, form, config) : [],
+      schools:
+        merged && !waiting ? buildSchools(areas, merged, form, config) : [],
       areas,
       loading: loading || waiting,
       error,
       savedAt,
       refetch,
     }),
-    [areas, data, form, config, waiting, loading, error, savedAt, refetch],
+    [areas, merged, form, config, waiting, loading, error, savedAt, refetch],
   );
   return (
     <SchoolsContext.Provider value={value}>{children}</SchoolsContext.Provider>
