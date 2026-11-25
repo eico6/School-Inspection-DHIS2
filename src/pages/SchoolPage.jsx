@@ -5,9 +5,7 @@ import {
   ButtonStrip,
   CircularLoader,
   IconFileDocument16,
-  IconSearch16,
   IconView16,
-  InputField,
   NoticeBox,
   SingleSelectField,
   SingleSelectOption,
@@ -46,17 +44,13 @@ export function SchoolPage() {
 
 function SchoolLog({ school }) {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("any");
   const { entries, loading, error, refetch } = useSchoolHistory(school.id);
 
   const base = "/schools/" + school.id;
-  const query = search.trim().toLowerCase();
   const matches = entries.filter(
     (entry) =>
-      entry.searchText.includes(query) &&
-      (typeFilter === "any" ||
-        (typeFilter === "unknown" ? !entry.type : entry.type === typeFilter)),
+      typeFilter === "any" || entry.type === typeFilter,
   );
   const reportPath = (entry) => base + "/report?event=" + entry.id;
 
@@ -117,14 +111,6 @@ function SchoolLog({ school }) {
         <>
           <Panel>
             <div className={classes.filters}>
-              <InputField
-                label="Search reports"
-                name="search-reports"
-                value={search}
-                onChange={({ value }) => setSearch(value)}
-                placeholder="Comment or recommendation contains…"
-                prefixIcon={<IconSearch16 />}
-              />
               <SingleSelectField
                 label="Inspection type"
                 selected={typeFilter}
@@ -133,7 +119,6 @@ function SchoolLog({ school }) {
                 <SingleSelectOption value="any" label="All types" />
                 <SingleSelectOption value="Routine" label="Routine" />
                 <SingleSelectOption value="Follow-up" label="Follow-up" />
-                <SingleSelectOption value="unknown" label="Type not recorded" />
               </SingleSelectField>
             </div>
           </Panel>
@@ -188,7 +173,7 @@ function SchoolLog({ school }) {
             />
           ) : (
             <NoticeBox title="No matching reports">
-              Try another search or inspection type.
+              Try another inspection type.
             </NoticeBox>
           )}
           <p className={classes.muted}>

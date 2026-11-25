@@ -32,9 +32,6 @@ export function useSchoolHistory(schoolId) {
           return {
             ...entry,
             recommendations: own,
-            searchText: [entry.searchText, ...own.map((item) => item.text)]
-              .join(" ")
-              .toLowerCase(),
           };
         })
         .sort((a, b) => b.iso.localeCompare(a.iso)),

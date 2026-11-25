@@ -114,13 +114,3 @@ export function OutboxPanel() {
     </>
   );
 }
-
-export function LastSent() {
-  const { lastSentAt, items } = useOutbox();
-  if (!lastSentAt || items.length > 0) return null;
-  return (
-    <p className={classes.muted}>
-      Everything is sent. Last sent <RelativeTime value={lastSentAt} />.
-    </p>
-  );
-}

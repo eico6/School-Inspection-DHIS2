@@ -22,7 +22,7 @@ import {
 } from "../components/InspectionLayout";
 import { DraftInProgress } from "../components/DraftInProgress";
 import { OfflineSave } from "../components/OfflineSave";
-import { OutboxPanel, LastSent } from "../components/OutboxPanel";
+import { OutboxPanel } from "../components/OutboxPanel";
 import {
   MoreActions,
   PriorityBadge,
@@ -351,7 +351,6 @@ export function DashboardPage() {
         </p>
       )}
       <OutboxPanel />
-      <LastSent />
       <OfflineSave />
       {loading && <CircularLoader aria-label="Loading" />}
       {error && (

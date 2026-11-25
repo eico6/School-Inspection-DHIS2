@@ -91,9 +91,6 @@ export const valuesOf = (event) =>
   );
 
 export function toHistoryEntry(event, typeElementId) {
-  const comments = (event.notes ?? [])
-    .map((note) => (note.value ?? "").trim())
-    .filter(Boolean);
   return {
     id: event.event,
     iso: event.occurredAt,
@@ -104,7 +101,6 @@ export function toHistoryEntry(event, typeElementId) {
     // Filled in by useSchoolHistory: the recommendation events of this inspection.
     recommendations: [],
     values: valuesOf(event),
-    searchText: comments.join(" ").toLowerCase(),
   };
 }
 
