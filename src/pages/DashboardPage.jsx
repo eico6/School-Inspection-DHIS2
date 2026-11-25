@@ -112,7 +112,13 @@ function NextVisits({ schools, today, onStart, itemsFor }) {
   const visit = school.nextVisit ?? school.missedVisit;
   const days = daysFromToday(visit.date, today);
   const passed = !missed && isTimePassed(visit);
-  const tone = missed || passed ? "missed" : days === 0 ? "today" : "later";
+  const tone = missed
+    ? "missed"
+    : passed
+      ? "passed"
+      : days === 0
+        ? "today"
+        : "later";
   const month = new Date(visit.date + "T12:00:00")
     .toLocaleString("en-GB", { month: "short" })
     .toUpperCase();

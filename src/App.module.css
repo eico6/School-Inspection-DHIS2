@@ -166,6 +166,10 @@
   background: var(--colors-red100, #ffe5e8);
   color: var(--colors-red800, #891515);
 }
+.visitCard[data-tone="passed"] .visitDate {
+  background: var(--colors-yellow100, #ffecb3);
+  color: var(--colors-yellow900, #6f3205);
+}
 .visitDateEmpty {
   background: var(--colors-grey200, #f3f5f7);
   color: var(--colors-grey700, #4a5768);
@@ -182,6 +186,9 @@
 .visitCard[data-tone="today"] .visitTone {
   color: var(--colors-blue800, #0d47a1);
 }
+.visitCard[data-tone="passed"] .visitTone {
+  color: var(--colors-yellow900, #6f3205);
+}
 .visitCard[data-tone="missed"] .visitTone {
   color: var(--colors-red800, #891515);
 }
@@ -194,6 +201,19 @@
 }
 .missed {
   color: var(--colors-red700);
+}
+/* The time of a planned visit has passed, but the day has not: a warning, not a miss. */
+.warningTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--colors-yellow100, #ffecb3);
+  color: var(--colors-yellow900, #6f3205);
+  font-size: 14px;
+  line-height: 24px;
+  white-space: nowrap;
 }
 .twoColumns {
   display: grid;

@@ -79,7 +79,7 @@ export function SchoolVisitBar({ schoolId }) {
     <>
       <div
         className={classes.visitCard}
-        data-tone={missed || passed ? "missed" : "later"}
+        data-tone={missed ? "missed" : passed ? "passed" : "later"}
       >
         <div className={classes.visitDate} aria-hidden="true">
           <span>{month}</span>
@@ -92,9 +92,9 @@ export function SchoolVisitBar({ schoolId }) {
                 Missed
               </Tag>
             ) : passed ? (
-              <Tag negative icon={<IconWarning16 />}>
-                Time passed
-              </Tag>
+              <span className={classes.warningTag}>
+                <IconWarning16 /> Time passed
+              </span>
             ) : (
               <Tag positive icon={<IconCheckmark16 />}>
                 Planned

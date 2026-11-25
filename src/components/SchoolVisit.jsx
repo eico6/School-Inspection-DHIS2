@@ -5,6 +5,7 @@ import {
   IconInfo16,
   IconMore16,
   IconMore24,
+  IconWarning16,
   Layer,
   MenuItem,
   NoticeBox,
@@ -122,7 +123,9 @@ export function TimePassedTag({ plan }) {
   if (!isTimePassed(plan)) return null;
   return (
     <span>
-      <Tag negative>Time passed</Tag>
+      <span className={classes.warningTag}>
+        <IconWarning16 /> Time passed
+      </span>
     </span>
   );
 }
