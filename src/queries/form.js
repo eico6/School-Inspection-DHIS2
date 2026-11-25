@@ -1,5 +1,3 @@
-// The inspection program (stage, sections, questions) and the recommendation
-// program (its three questions), from the app settings.
 export const buildFormQuery = (config) => ({
   program: {
     resource: "programs",
@@ -11,7 +9,6 @@ export const buildFormQuery = (config) => ({
       ],
     },
   },
-  // The recommendation program: its stage and its three questions.
   recommendationProgram: {
     resource: "programs",
     id: config.recommendationsProgramId,

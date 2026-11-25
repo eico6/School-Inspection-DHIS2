@@ -6,8 +6,6 @@ import { useConfig } from "./ConfigProvider";
 import { useInspectionForm } from "./InspectionFormProvider";
 import { useSnapshotQuery } from "./useSnapshotQuery";
 
-// The query variables for one school: the census data set and the last
-// config.censusYears years.
 export function censusVariables(schoolId, config) {
   const thisYear = new Date().getFullYear();
   return {
@@ -18,7 +16,6 @@ export function censusVariables(schoolId, config) {
   };
 }
 
-// The latest school census values for the questions
 export function useSchoolCensus(schoolId) {
   const config = useConfig();
   const { form } = useInspectionForm();

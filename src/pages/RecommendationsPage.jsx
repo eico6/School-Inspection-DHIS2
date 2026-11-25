@@ -38,8 +38,6 @@ import classes from "../App.module.css";
 
 export function PreviousRecommendationsPage() {
   const { school, draft, update } = useSchoolPreview();
-  // Shown in a Follow-up, and in any inspection of a school that still has
-  // open recommendations (a Routine after the follow-up window, for example).
   const showsPrevious =
     draft?.type === "Follow-up" || school?.openRecommendations > 0;
   const { entries } = useSchoolHistory(showsPrevious ? school?.id : undefined);
@@ -47,11 +45,9 @@ export function PreviousRecommendationsPage() {
   if (!school) return <MissingSchool />;
   const base = "/schools/" + school.id;
   if (!showsPrevious) return <Navigate to={base + "/inspect/form"} replace />;
-  // Every recommendation of the school that is not done yet, oldest first.
   const open = (school.recommendations ?? [])
     .filter(isOpenRecommendation)
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-  // Unticked = not done. A recommendation is done only when the inspector ticks it.
   const isDone = (item) => draft.statuses[item.id] === DONE;
   const doneCount = open.filter(isDone).length;
   const fromWhen = (item) => {
@@ -138,9 +134,9 @@ export function PreviousRecommendationsPage() {
 export function RecommendationsPage() {
   const { school, draft, update } = useSchoolPreview();
   const navigate = useNavigate();
-  const [editing, setEditing] = useState(null); // { id, text }: id is null when new
-  const [removing, setRemoving] = useState(null); // the recommendation to remove
-  const [tried, setTried] = useState(false); // Save was pressed
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [tried, setTried] = useState(false);
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
   if (!gate.loaded) return <CircularLoader aria-label="Loading" />;

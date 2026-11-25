@@ -5,8 +5,6 @@ import { useSnapshotQuery } from "./useSnapshotQuery";
 
 const ConfigContext = createContext(null);
 
-// Reads the app's settings from the DHIS2 data store before the rest of the
-// app starts. A copy is kept on the device, so the app opens offline too.
 export function ConfigProvider({ children }) {
   const { loading, data } = useSnapshotQuery("config", CONFIG_QUERY);
   if (data?.config) {
@@ -25,6 +23,4 @@ export function ConfigProvider({ children }) {
   );
 }
 
-// { scopeId (optional: without it the user's own org units are used), programId, recommendationsProgramId, censusDatasetId,
-//   censusYears, censusComparisons, validationRules, priorityRules }
 export const useConfig = () => useContext(ConfigContext);

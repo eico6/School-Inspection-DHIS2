@@ -57,8 +57,6 @@ function SchoolReport({ school }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
 
-  // The inspection chosen in the school log (?event=), or the latest; the
-  // one before it (entries are newest first) is what it is compared with.
   const entry =
     entries.find((item) => item.id === params.get("event")) ?? entries[0];
   const previous = entry ? entries[entries.indexOf(entry) + 1] : undefined;

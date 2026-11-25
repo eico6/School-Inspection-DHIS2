@@ -22,19 +22,17 @@ const empty = {
   areas: [],
   loading: true,
   error: null,
-  savedAt: null, // set when the schools shown are a copy saved on this device
+  savedAt: null,
   refetch: () => {},
 };
 const SchoolsContext = createContext(empty);
 
-// Step 2: the area is known, so the schools query can be built.
 function SchoolsLoader({ areas, children }) {
   const config = useConfig();
   const query = useMemo(() => buildSchoolsQuery(areas, config), [areas, config]);
   const key = "schools:" + areas.map((area) => area.id).join(",");
   const schoolsQuery = useSnapshotQuery(key, query);
   const { data, savedAt } = schoolsQuery;
-  // Step 3: the answers of the newest inspections.
   const eventLists = useMemo(
     () => (data ? areas.map((_, index) => data[`events${index}`]) : null),
     [data, areas],
@@ -44,7 +42,6 @@ function SchoolsLoader({ areas, children }) {
     config.programId,
     eventLists,
   );
-  // Keep the old list while reloading, so it doesn't go blank.
   const lastMerged = useRef(null);
   const merged = useMemo(() => {
     if (!data || details.pending) return lastMerged.current;
@@ -73,8 +70,6 @@ function SchoolsLoader({ areas, children }) {
     },
     [refetchSchools, resetDetails],
   );
-// The form gives the inspection type and the follow-up points. Wait for it
-// so school priorities don't jump; if it fails, show the schools without it.
   const inspectionForm = useInspectionForm();
   const form = inspectionForm.form;
   const waiting = inspectionForm.loading && !form;

@@ -40,8 +40,6 @@ import classes from "../App.module.css";
 const TYPES = typeOptions.map((option) => option.label);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// A follow-up needs an earlier inspection of the school, at most six months
-// before the visit. Otherwise only Routine can be chosen.
 function canFollowUpOn(school, date) {
   return (
     Boolean(school?.lastIso) &&
@@ -106,7 +104,6 @@ export function PlanVisitPage() {
       </Page>
     );
   }
-  // ?school=<id> fills in the school, for "Plan visit" on a school. The key
   const schoolId = params.get("school") ?? "";
   return <PlanVisitForm key={schoolId} linkedSchoolId={schoolId} />;
 }
@@ -125,7 +122,7 @@ function PlanVisitForm({ linkedSchoolId }) {
   const [schoolId, setSchoolId] = useState(linkedSchoolId);
   const [date, setDate] = useState(addDays(1));
   const [time, setTime] = useState("");
-  const [chosenType, setChosenType] = useState(null); // null = use the suggestion
+  const [chosenType, setChosenType] = useState(null);
   const [note, setNote] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -150,7 +147,6 @@ function PlanVisitForm({ linkedSchoolId }) {
         ? "Choose today or a later date"
         : "",
   };
-  // One visit per school: reschedule or remove the visit it has instead.
   const existing = plans.find(
     (plan) =>
       plan.schoolId === schoolId &&
@@ -297,7 +293,6 @@ function PlanVisitForm({ linkedSchoolId }) {
                 classes.typeChoice +
                 (type === choice && school ? " " + classes.selectedChoice : "")
               }
-              // The whole box selects the type, not only the radio button.
               onClick={() => school && setChosenType(choice)}
             >
               <Radio

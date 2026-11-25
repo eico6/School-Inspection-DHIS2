@@ -9,8 +9,6 @@ import { formatCensus } from "./census";
 
 const AVAILABLE = { true: "Available", false: "Unavailable" };
 
-// Condition ratings are coded 1 (Inadequate) to 4 (Outstanding), as in
-// utils/schoolPriority.js. Other codes are compared for equality only.
 const rank = (field, value) => {
   const code = field.options?.find((option) => option.code === value)?.code;
   const number = Number(code);
@@ -85,7 +83,6 @@ function condition(section, field, answers) {
   };
 }
 
-// What one inspection says about a card: shown as "current" and "previous".
 function readings(section, group, answers) {
   const { main, part, rating } = group;
   const value = answers?.[main.id];
@@ -118,8 +115,6 @@ function readings(section, group, answers) {
   return read;
 }
 
-// The short line for the earlier inspection or the school records:
-// "Available · Needs improvement".
 function summary(read) {
   if (!read || !read.answered) return null;
   return [read.display, read.condition?.label].filter(Boolean).join(" · ");
@@ -229,7 +224,6 @@ function cardOf(section, group, answers, previous, census) {
     }
   }
 
-  // "Needs attention": follow-up points, missing facilities, or not all classrooms clean and secure.
   const attention =
     (main.kind === "boolean" && needsFollowUp(main, answers[main.id])) ||
     Boolean(current.condition?.poor) ||

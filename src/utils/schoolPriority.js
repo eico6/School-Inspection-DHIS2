@@ -24,8 +24,18 @@ const facilityIssue = (missing, condition, name) => {
   if (poorCondition(condition)) return name + " in poor condition";
   return null;
 };
-// A school's priority: { level, reasons, healthProblem }. The levels are
-// explained in docs/priority.md.
+// A school's priority: { level: "High" | "Medium" | "Low", reasons, healthProblem }.
+// Reasons list what decides the level first, then the problems found.
+// Follow-ups are due within 6 months of an inspection.
+//   High:   never inspected, last one a year ago or more, a health problem overdue
+//           for follow-up or still there after one, or a recommendation open 6+ months.
+//   Medium: a follow-up due, over 6 months since the last inspection, or a lesser
+//           problem (anti-bullying policy, electricity, computer lab, classrooms).
+//   Low:    inspected within 6 months, nothing found.
+// Health problem: handwashing, toilets or clean water missing or in poor condition.
+//
+// ids: { questionCode: questionId }; rules: settings priorityRules (by code);
+// recommendations: with status and source date.
 export function schoolPriority(
   inspection,
   ids = {},
@@ -96,7 +106,10 @@ export function schoolPriority(
   const { policy, classroomShare } = rules;
   const classrooms = classroomShare && answer(classroomShare.total);
   const secureClassrooms = classroomShare && answer(classroomShare.clean);
-  // Lesser problems: LESSER_FOR_MEDIUM or more make a school Medium.
+  // Lesser problems: no anti-bullying policy, electricity or computer lab
+  // missing or poor, classrooms that are not all clean and secure. They count
+  // for less: LESSER_FOR_MEDIUM or more make a school Medium, one is listed as
+  // a minor point.
   const lesser = [
     policy && answer(policy.available) === "false" && policy.label,
     ...(rules.medium ?? []).map(facility),

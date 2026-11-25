@@ -18,12 +18,8 @@ import {
 import { censusDifference, formatCensus } from "../utils/census";
 import classes from "../App.module.css";
 
-// The light blue behind the column of this inspection (its header is darker,
-// see .currentHeader).
 const CURRENT_TINT = "#F2F7FC";
 
-// A question with the questions that belong to it (its condition rating, or
-// the clean and secure classrooms), in form order: [[question, condition], …].
 function groupsOf(section) {
   const ids = new Set(section.fields.map((field) => field.id));
   return section.fields
@@ -34,9 +30,6 @@ function groupsOf(section) {
     ]);
 }
 
-// How the answer changed since the last inspection, only when it did:
-// numbers show +2 or −2 with an arrow, a Yes/No or a condition rating shows
-// just the arrow. Green is up (improved or more), red is down.
 function change(field, answer, before) {
   if (!isAnswered(answer) || !isAnswered(before)) return null;
   let direction = 0;
@@ -53,8 +46,6 @@ function change(field, answer, before) {
   return { direction, amount: amount === null ? null : Math.abs(amount) };
 }
 
-// The answers of one section before submitting, next to the last inspection
-// and the school records.
 export function ReviewTable({ section, answers, previous, census, label }) {
   const before = previous?.values ?? {};
   const years = [

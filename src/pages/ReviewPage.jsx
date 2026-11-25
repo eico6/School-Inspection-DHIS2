@@ -60,8 +60,6 @@ import {
 } from "../utils/recommendations";
 import classes from "../App.module.css";
 
-// The answers that differ clearly from the school census:
-// [{ id, label, note }].
 function censusDifferences(form, draft, census) {
   return (form?.sections ?? []).flatMap((section) =>
     visibleFields(section, draft.answers)
@@ -83,7 +81,6 @@ function AnswerSections({
 }) {
   const navigate = useNavigate();
   const { form, loading, error } = useInspectionForm();
-  // The latest earlier inspection, to put next to the new answers.
   const { entries } = useSchoolHistory(school.id);
   if (loading) return <CircularLoader />;
   if (!form) {
@@ -189,8 +186,6 @@ function SchoolReview({ school, draft }) {
     hasInspectionOnDate(school.inspections, draft.date, submissionId) ||
     hasQueuedInspectionOnDate(items, school.id, draft.date, submissionId);
   const isFollowUp = draft.type === "Follow-up";
-  // Earlier recommendations are ticked in a Follow-up, and in any inspection of
-  // a school that still has open ones.
   const showsPrevious = isFollowUp || school.openRecommendations > 0;
   const previousOpen = showsPrevious
     ? (school.recommendations ?? []).filter(isOpenRecommendation)
@@ -199,8 +194,6 @@ function SchoolReview({ school, draft }) {
     (item) => draft.statuses[item.id] === DONE,
   ).length;
   const newRecommendations = draft.recommendations ?? [];
-  // What the school is asked about at the next follow-up: the earlier
-  // recommendations that are not ticked, and the new ones.
   const notDoneBefore = previousOpen.length - previousDone;
   const stillToDo = notDoneBefore + newRecommendations.length;
 
@@ -210,7 +203,6 @@ function SchoolReview({ school, draft }) {
     ? changesSinceLastVisit(form, draft.answers, history[0]?.values)
     : [];
   const unusual = unusualAnswers(form, draft.answers);
-  // What the inspector should look at once more before submitting.
   const checks = [
     {
       title: "Higher than usual",
@@ -242,8 +234,6 @@ function SchoolReview({ school, draft }) {
     );
     if (!section) return;
     toggleSection(section.id, true);
-    // Scroll after React has rendered the expanded section. Use a new object
-    // so clicking the same warning again still scrolls to its answer.
     setAnswerToShow({ id });
   };
   const censusYears = [
@@ -276,8 +266,6 @@ function SchoolReview({ school, draft }) {
     navigate(base + "/confirmation-preview", {
       state: { submitted: draft, queued: result.status === "queued" },
     });
-    // Sent, or saved in the outbox: the draft, also the saved copy on the
-    // device, is done with. A refused or failed submit keeps it.
     clearDraft(school.id);
     if (result.status === "sent") refetch();
   }
@@ -329,7 +317,6 @@ function SchoolReview({ school, draft }) {
         }
       >
         {checkCount === 0 ? (
-          // Name only what there was to compare with.
           comparedTo.length > 0 ? (
             "The answers match " + comparedTo.join(" and ") + "."
           ) : (

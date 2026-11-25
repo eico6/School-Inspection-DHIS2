@@ -121,9 +121,6 @@ export function visitsBySchool(plans) {
 }
 
 
-// Upcoming visits to other schools on the same day: { sameTime, visits }.
-// `visits` holds the visits at the same time when there are any (both need a
-// time), otherwise every visit that day.
 export function clashingVisits(plans, { schoolId, date, time }) {
   const sameDay = plans.filter(
     (plan) =>
@@ -203,9 +200,6 @@ export function fromDocument(document) {
     }));
 }
 
-// The HTTP status of a failed DHIS2 request, or null. The App Runtime gives it
-// in the answer from DHIS2 (details.httpStatusCode); without an answer body it
-// only leaves "Unauthorized" / "Forbidden" or "(404)" in the message.
 export function statusOf(error) {
   const code = Number(error?.details?.httpStatusCode);
   if (Number.isFinite(code)) return code;
@@ -217,8 +211,6 @@ export function statusOf(error) {
 
 const withoutEndPunctuation = (text) => String(text).replace(/[.\s]+$/, "");
 
-// A message for the user from an error of the App Runtime: what happened and
-// what to do about it. Other errors keep their own message.
 export function explainProblem(error) {
   if (error?.type === "network") {
     return "No connection to DHIS2. Check your internet connection and try again.";
@@ -231,7 +223,6 @@ export function explainProblem(error) {
   if (status === 403) {
     return "You do not have access to this in DHIS2. Ask an administrator if you need it.";
   }
-  // What DHIS2 itself said, when it said something.
   const said = error?.details?.message
     ? ` (${withoutEndPunctuation(error.details.message)})`
     : "";

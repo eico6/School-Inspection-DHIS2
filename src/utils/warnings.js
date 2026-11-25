@@ -1,14 +1,8 @@
-// Non-blocking warnings: unusually high, big change, or census mismatch (errors: answerProblem).
 import { censusDifference } from "./census";
 import { formatAnswer, isAnswered, visibleFields } from "./form";
 
-// A number must change by at least this much before it is pointed out, so that
-// 1 → 2 (+100 %) is not.
 const MIN_CHANGE = 3;
 
-// How a number changed since the last inspection, or null when it is close
-// enough. field.maxChange is a share (classrooms: 0.25); without it, more
-// than double or less than half.
 function numberChange(field, number, previous) {
   if (!isAnswered(previous)) return null;
   const last = Number(previous);
@@ -30,14 +24,11 @@ function numberChange(field, number, previous) {
   );
 }
 
-// [{ level, text }] for one answer: "warning" (check it) or "note" (a Yes/No
-// changed, likely fine). previous: last inspection's answer; census: { year, value }.
 export function answerWarnings(field, answer, { previous, census } = {}) {
   if (!isAnswered(answer)) return [];
   const warnings = [];
   if (field.kind === "number") {
     const number = Number(answer);
-    // Not a number or above the maximum: shown as an error instead.
     if (!Number.isFinite(number)) return [];
     if (field.max !== undefined && number > field.max) return [];
     if (field.warnAbove !== undefined && number > field.warnAbove) {
@@ -68,8 +59,6 @@ export function answerWarnings(field, answer, { previous, census } = {}) {
   return warnings;
 }
 
-// Number answers above the usual (field.warnAbove) in a whole inspection:
-// [{ id, label, note }], for the review.
 export function unusualAnswers(form, answers) {
   return (form?.sections ?? []).flatMap((section) =>
     visibleFields(section, answers)

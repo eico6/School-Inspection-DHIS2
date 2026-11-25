@@ -9,8 +9,6 @@ const timeOf = (iso) =>
     minute: "2-digit",
   });
 
-// "Save for offline use": saves every school's earlier inspections on this
-// device, so the reports can be read without a connection.
 export function OfflineSave() {
   const { status, done, total, failed, finishedAt, run, canRun } =
     useOfflinePreload();

@@ -13,9 +13,6 @@ import { usePreview } from "../preview/PreviewContext";
 import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
 
-// Save draft and Close for the steps of an inspection, with relative save time or
-// "Not saved yet". Closing with unsaved changes asks first. A reload or a
-// closed tab with unsaved changes gets the browser's own warning.
 export function DraftControls({ school }) {
   const navigate = useNavigate();
   const { saved, saveDraft, isUnsaved } = usePreview();

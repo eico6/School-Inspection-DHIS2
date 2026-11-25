@@ -43,8 +43,6 @@ export function StartInspectionPage() {
   const draft = school && preview.drafts[school.id];
   const today = toDateString();
   const date = draft?.date ?? today;
-  // A follow-up needs an earlier inspection of the school, at most six months
-  // before the inspection date. Otherwise only a routine inspection is offered.
   const deadline = school?.lastIso ? followUpDeadline(school.lastIso) : null;
   const canFollowUp =
     Boolean(deadline) &&
@@ -69,7 +67,6 @@ export function StartInspectionPage() {
       </Page>
     );
   }
-  // One draft at a time: finish or discard it before another school.
   if (preview.saved && preview.saved.schoolId !== schoolId) {
     return (
       <Page size="narrow">
@@ -182,7 +179,6 @@ export function StartInspectionPage() {
                 classes.typeChoice +
                 (type === choice && school ? " " + classes.selectedChoice : "")
               }
-              // The whole box selects the type, not only the radio button.
               onClick={() => school && update({ type: choice })}
             >
               <Radio

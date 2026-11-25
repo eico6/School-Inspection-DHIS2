@@ -1,12 +1,8 @@
 import { isAnswered } from "./form";
 
-// A number that differs from the census by at least this share (and by at
-// least MIN_DIFFERENCE) is pointed out on the review.
 const SHARE = 0.25;
 const MIN_DIFFERENCE = 2;
 
-// Maps census values (by code) to question ids via the settings pairs.
-// Returns { [questionId]: { year, value } }: latest year, summed over categories.
 export function censusByQuestion(dataValues = [], ids = {}, comparisons = []) {
   const totals = {};
   for (const item of dataValues) {
@@ -26,7 +22,6 @@ export function censusByQuestion(dataValues = [], ids = {}, comparisons = []) {
   return result;
 }
 
-// The census value as the answer to the question: Yes/No or a number.
 export function formatCensus(field, entry) {
   if (field.kind === "boolean") return entry.value > 0 ? "Yes" : "No";
   return String(entry.value);
@@ -42,7 +37,6 @@ export function censusDifference(field, answer, entry) {
   if (field.kind === "boolean") {
     const censusAnswer = entry.value > 0 ? "true" : "false";
     if (answer === censusAnswer) return null;
-    // Computer lab: only Yes where the records have no computers.
     if (direction === "yes") {
       return answer === "true" ? "None in " + records : null;
     }

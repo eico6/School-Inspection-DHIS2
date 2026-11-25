@@ -70,8 +70,6 @@ export function Heading({ title, subtitle, children }) {
     </header>
   );
 }
-// A DHIS2 Card with an optional heading. `flush` drops the padding, for
-// panels that hold a table.
 export function Panel({ title, children, action, flush = false }) {
   return (
     <Card className={classes.card}>
@@ -87,8 +85,6 @@ export function Panel({ title, children, action, flush = false }) {
     </Card>
   );
 }
-// A flush panel whose body the user can open and close. @dhis2/ui has no
-// accordion, so this is a heading button with aria-expanded.
 export function CollapsiblePanel({
   title,
   action,
@@ -155,8 +151,6 @@ export function Steps({ school, type, active }) {
       label: "Start",
       path: school ? base + "/inspect" : "/inspect",
     },
-    // Earlier recommendations are ticked in a Follow-up, and in any inspection
-    // of a school that still has open ones.
     ...(type === "Routine" && !(school?.openRecommendations > 0)
       ? []
       : [
@@ -175,7 +169,6 @@ export function Steps({ school, type, active }) {
     { id: "review", label: "Review & submit", path: base + "/review" },
   ];
   const current = steps.findIndex((step) => step.id === active);
-  // Steps after the form cannot be reached until the form is complete.
   const gate = useFormGate(school);
   const navigate = useNavigate();
   const locked = (step) =>
@@ -240,9 +233,6 @@ export function Actions({ children, back }) {
     </div>
   );
 }
-// columns: [{ key, label, width, align, sortDirection, onSort }]. A column
-// with `onSort` gets the sort button of DataTableColumnHeader;
-// sortDirection is "asc", "desc" or "default" (not sorted by this column).
 export function PreviewTable({ columns, rows, label, tableClassName }) {
   return (
     <div
@@ -288,8 +278,6 @@ export function PreviewTable({ columns, rows, label, tableClassName }) {
                     key={column.key}
                     align={column.align}
                     width={column.width}
-                    // row.highlight: a pale tint on the whole row (the review
-                    // uses it for answers that differ from the census)
                     backgroundColor={
                       row.highlight ? colors.yellow050 : undefined
                     }

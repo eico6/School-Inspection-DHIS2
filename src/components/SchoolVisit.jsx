@@ -29,7 +29,6 @@ export function ReasonTag({ reason }) {
   );
 }
 
-// The priority badge of a school. Clicking it opens a popover with the reasons for the priority.
 export function PriorityBadge({ level, reasons = [] }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
@@ -74,7 +73,6 @@ export function RowActions({ children, className = "" }) {
   return <div className={`${classes.rowActions} ${className}`}>{children}</div>;
 }
 
-// A "…" button that opens a dropdown of actions:
 export function MoreActions({ label, items, text, primary = true }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
@@ -175,8 +173,6 @@ export function SchoolWarnings({ school }) {
   );
 }
 
-// Warns when another school already has a visit on the chosen day or time.
-// `clash` comes from clashingVisits.
 export function VisitClash({ clash, schools, date }) {
   if (!clash.visits.length) return null;
   const nameOf = (plan) =>

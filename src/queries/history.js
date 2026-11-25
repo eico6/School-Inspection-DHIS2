@@ -1,4 +1,3 @@
-// Both queries take the inspection program: variables { schoolId, programId }.
 export const INSPECTION_DATES_QUERY = {
   events: {
     resource: "tracker/events",

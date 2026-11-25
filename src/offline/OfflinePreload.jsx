@@ -15,7 +15,6 @@ import { CENSUS_QUERY } from "../queries/census";
 import { HISTORY_QUERY } from "../queries/history";
 import { loadSnapshot, saveSnapshot } from "./snapshot";
 
-// A copy newer than this is not read again by the automatic run.
 const FRESH_MS = 30 * 60 * 1000;
 
 const PreloadContext = createContext({
@@ -27,9 +26,6 @@ const PreloadContext = createContext({
   run: () => {},
 });
 
-// Saves all schools' inspections and census values on the device for offline
-// reports. Runs once per online visit, or again via "Save for offline use"
-// (useOfflinePreload().run). Loads one school at a time and skips failures.
 export function OfflinePreloadProvider({ children }) {
   const engine = useDataEngine();
   const { isConnected } = useDhis2ConnectionStatus();
@@ -37,7 +33,7 @@ export function OfflinePreloadProvider({ children }) {
   const { schools, loading, error } = useSchools();
   const ids = useMemo(() => schools.map((school) => school.id), [schools]);
   const [state, setState] = useState({
-    status: "idle", // "idle" | "running" | "done"
+    status: "idle",
     done: 0,
     total: 0,
     failed: 0,
@@ -46,7 +42,6 @@ export function OfflinePreloadProvider({ children }) {
   const running = useRef(false);
   const started = useRef(false);
 
-  // Ask the browser to keep the saved copies (it may clear them otherwise).
   useEffect(() => {
     navigator.storage?.persist?.().catch(() => {});
   }, []);
@@ -75,7 +70,7 @@ export function OfflinePreloadProvider({ children }) {
             const data = await engine.query(query, { variables });
             await saveSnapshot(key, data);
           } catch {
-            failed += 1; // the school page reads it when it is opened
+            failed += 1;
           }
         }
         setState((current) => ({ ...current, done: index + 1, failed }));
@@ -91,7 +86,6 @@ export function OfflinePreloadProvider({ children }) {
     [engine, ids, config],
   );
 
-  // Once per visit, when online and the schools are known.
   useEffect(() => {
     if (started.current || !isConnected || loading || error) return;
     if (ids.length === 0) return;

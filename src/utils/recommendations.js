@@ -1,5 +1,3 @@
-// Recommendations are events of their own program, one event per
-// recommendation (see docs/setup.md).
 
 export const DONE = "DONE";
 export const NOT_DONE = "NOT_DONE";
@@ -7,13 +5,9 @@ export const NOT_DONE = "NOT_DONE";
 export const isOpenRecommendation = (recommendation) =>
   recommendation.status !== DONE;
 
-// A new id for a recommendation in the draft, before it has an event UID.
 export const newRecommendationId = () =>
   "rec" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-// program: the recommendationProgram part of FORM_QUERY.
-// Returns { programId, stageId, textId, statusId, inspectionId }.
-// Throws an Error with a plain message when the program is not set up.
 export function buildRecommendationForm(program) {
   const stage = program?.programStages?.[0];
   const elements = (stage?.programStageDataElements ?? []).map(
@@ -73,8 +67,6 @@ export function newRecommendationEvent(recForm, school, draft, inspectionId, eve
   };
 }
 
-// An earlier recommendation, the same event with its status changed. The whole
-// event is sent again, so no answer is lost in the update.
 export function updatedRecommendationEvent(recForm, recommendation, status) {
   return {
     event: recommendation.id,
@@ -92,7 +84,6 @@ export function updatedRecommendationEvent(recForm, recommendation, status) {
   };
 }
 
-// Status wording used in the school log: "3 open", "2 done".
 const STATUS_WORDS = { [NOT_DONE]: "open", [DONE]: "done" };
 
 export function summariseRecommendations(recommendations) {

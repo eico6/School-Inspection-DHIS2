@@ -22,13 +22,11 @@ export function useSubmitInspection() {
     success: true,
     duration: 6000,
   });
-  // Saved on the device but not sent yet: a warning, not a success or an error.
   const { show: showQueued } = useAlert(({ message }) => message, {
     warning: true,
     duration: 10000,
   });
 
-  // A failed save is shown in the box on the review page (errors), not as a pop-up.
   function fail(messages) {
     setSubmissionId(null);
     setErrors(messages);
@@ -45,13 +43,11 @@ export function useSubmitInspection() {
     }
     setSubmitting(true);
     try {
-      // One UID for the inspection, and one for each new recommendation.
       const ids = [];
       for (let i = 0; i <= (draft.recommendations ?? []).length; i++) {
         ids.push(await takeEventId(engine));
       }
       const events = buildSubmission(form, school, draft, ids);
-      // Identify our own queue entry before publishing it to the review page.
       setSubmissionId(ids[0]);
       const queued = await addToOutbox({
         events,

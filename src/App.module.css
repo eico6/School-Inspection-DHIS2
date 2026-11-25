@@ -76,9 +76,6 @@
 .muted {
   color: var(--colors-grey700, #4a5768);
 }
-/* The DHIS2 Card gives the white box, corners and shadow. Card sets
-   inline-block and height: 100%, which do not suit a stack of panels, so
-   they are reset here (.app raises the specificity above the Card's own). */
 .app .card {
   display: block;
   height: auto;
@@ -202,7 +199,6 @@
 .missed {
   color: var(--colors-red700);
 }
-/* The time of a planned visit has passed, but the day has not: a warning, not a miss. */
 .warningTag {
   display: inline-flex;
   align-items: center;
@@ -322,7 +318,6 @@
   gap: 16px;
   flex-wrap: wrap;
 }
-/* A back button and a pagination on one row; the pagination takes the rest. */
 .listFooter {
   display: flex;
   align-items: center;
@@ -779,7 +774,6 @@
   content: "⚠ ";
 }
 
-/* Inspection report: summary, toolbar and assessment cards */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -983,12 +977,10 @@
   text-underline-offset: 3px;
 }
 
-/* Linked relative dates use the link's normal underline instead. */
 a .relativeTime {
   text-decoration: none;
 }
 
-/* The change since the last inspection on the review: green up, red down. */
 .change {
   display: inline-flex;
   align-items: center;
@@ -1008,7 +1000,6 @@ a .relativeTime {
   color: var(--colors-red700, #b71c1c);
 }
 
-/* The review table: the column of this inspection stands out a little. */
 .tableWrap th.currentHeader {
   background-color: #e8f1fa;
 }

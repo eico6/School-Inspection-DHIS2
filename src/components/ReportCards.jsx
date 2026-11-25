@@ -20,7 +20,6 @@ import { Panel, StatusTag } from "./InspectionLayout";
 import { DONE, isOpenRecommendation } from "../utils/recommendations";
 import classes from "../App.module.css";
 
-// Icons by condition rating code (1 Inadequate … 4 Outstanding).
 const CONDITION_ICONS = {
   1: [IconThumbDown16, "bad"],
   2: [IconWarning16, "warn"],
@@ -44,8 +43,6 @@ function changeIcon(item) {
   }
   return item.direction === "none" ? IconQuestion16 : IconSubtract16;
 }
-
-// Summary
 
 function SummaryCard({ icon: Icon, title, value, note, tone }) {
   return (
@@ -96,8 +93,6 @@ export function SummaryCards({ assessment, hasPrevious, recommendations }) {
   );
 }
 
-// Toolbar
-
 export function FindingsToolbar({ title, previous, recordYears }) {
   return (
     <div className={classes.reportToolbar}>
@@ -115,8 +110,6 @@ export function FindingsToolbar({ title, previous, recordYears }) {
     </div>
   );
 }
-
-// Cards
 
 function Line({ icon: Icon, tone = "neutral", children }) {
   return (
@@ -296,8 +289,6 @@ export function AssessmentGrid({ cards, recordYears }) {
     </div>
   );
 }
-
-// Recommendations
 
 export function RecommendationsPanel({ recommendations, full = false, onOpen }) {
   const total = recommendations.length;

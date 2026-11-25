@@ -21,7 +21,6 @@ export function buildSchools(areas, data, form, config) {
   const areaOf = new Map();
   const inspections = new Map();
   const seen = new Set();
-  // Schools both programs are assigned to; null = no list, show all.
   const idsOf = (program) =>
     program?.organisationUnits
       ? new Set(program.organisationUnits.map((unit) => unit.id))
@@ -74,7 +73,6 @@ export function buildSchools(areas, data, form, config) {
           recommendations: recommendations.get(unit.id) ?? [],
         },
       );
-      // Problems found and recommendations still open: what a follow-up checks.
       const followUpPoints =
         (latest ? pointsToFollowUp(form, valuesOf(latest)).length : 0) +
         (recommendations.get(unit.id) ?? []).filter(isOpenRecommendation).length;
@@ -102,7 +100,6 @@ export function buildSchools(areas, data, form, config) {
         suggested: suggestNextType(iso, undefined, followUpPoints > 0),
         inspectionCount: events.length,
         points: latest ? pointsToFollowUp(form, valuesOf(latest)) : [],
-        // Every recommendation of the school, newest first.
         recommendations: recommendations.get(unit.id) ?? [],
         openRecommendations: (recommendations.get(unit.id) ?? []).filter(
           isOpenRecommendation,

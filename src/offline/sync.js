@@ -24,9 +24,7 @@ export function getLastSentAt() {
 function setLastSentAt() {
   try {
     localStorage.setItem(LAST_SENT_KEY, new Date().toISOString());
-  } catch {
-    // storage blocked: the line simply stays empty
-  }
+  } catch {}
 }
 
 const FALLBACK = "The inspection could not be saved. Try again.";
@@ -96,7 +94,6 @@ export async function retryItem(engine, id) {
 
 let running = false;
 
-// Sends the waiting inspections in order. Returns how many reached DHIS2.
 export async function sendAll(engine) {
   if (running) return 0;
   running = true;

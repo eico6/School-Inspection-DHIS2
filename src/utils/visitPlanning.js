@@ -10,8 +10,6 @@ import {
   visitsBySchool,
 } from "./plans";
 
-// `help` says which schools have this reason, `sorted` how they are ordered
-// among themselves (see `order` in visitNeed).
 export const REASONS = [
   {
     id: "missed",
@@ -67,14 +65,12 @@ export const reasonLabel = (id) =>
 
 const asDate = (day) => new Date(day + "T12:00:00");
 
-// A school that opened less than three years ago counts as new.
 const NEW_SCHOOL_DAYS = 3 * 365;
 
 export const isNewSchool = (school, today = toDateString()) =>
   Boolean(school.opened) &&
   school.opened >= addDays(-NEW_SCHOOL_DAYS, asDate(today));
 
-// A closing date in the future means the school is still open today.
 export const isClosed = (school, today = toDateString()) =>
   Boolean(school.closed) && school.closed <= today;
 
@@ -83,7 +79,6 @@ const monthYear = (day) =>
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// Why (and how urgently) a school needs a visit: { reason, detail, note, order }.
 export function visitNeed(
   school,
   missedVisit = null,
@@ -97,23 +92,20 @@ export function visitNeed(
       order: "",
     };
   }
-  // A visit the inspector already promised comes before everything else.
   if (missedVisit) {
     return {
       reason: "missed",
       detail: "Was planned for " + displayDate(missedVisit.date),
       note: "Reschedule or remove it",
-      order: missedVisit.date, // longest overdue first
+      order: missedVisit.date,
     };
   }
-  // Then the visits already in the plan, so a planned school does not look
-  // as if it needs nothing.
   if (nextVisit) {
     return {
       reason: "planned",
       detail: nextVisit.type + " planned",
       note: `${displayWhen(nextVisit)} (${describeWhen(nextVisit.date, today)})`,
-      order: nextVisit.date + (nextVisit.time ?? ""), // soonest first
+      order: nextVisit.date + (nextVisit.time ?? ""),
     };
   }
   if (!school.lastIso) {
@@ -123,7 +115,7 @@ export function visitNeed(
       detail: isNew
         ? "New school, opened " + monthYear(school.opened)
         : "No inspection on record",
-      order: isNew ? "0" : "1", // new schools first
+      order: isNew ? "0" : "1",
     };
   }
   const deadline = followUpDeadline(school.lastIso);
@@ -131,11 +123,9 @@ export function visitNeed(
     return {
       reason: "routine",
       detail: "Last inspected " + school.ago,
-      order: school.lastIso, // longest ago first
+      order: school.lastIso,
     };
   }
-  // Inside the follow-up window. A follow-up is only due when the last
-  // inspection left something to check.
   const points = school.points.length + school.openRecommendations;
   if (points === 0) {
     return {
@@ -150,7 +140,7 @@ export function visitNeed(
     reason: "followUp",
     detail: count(points, "point", "points") + " to follow up",
     note: `Follow up by ${displayDate(deadline)} (${describeWhen(deadline, today)})`,
-    order: deadline, // the window that closes first comes first
+    order: deadline,
   };
 }
 
@@ -162,15 +152,10 @@ export function byVisitPriority(a, b) {
   );
 }
 
-// Combines the schools with the visit plan: what happened to each planned
-// visit, and for each school its planned visit and its reason to visit.
-// Returns { schools (highest priority first), plans (with `state`) }.
 export function buildPlanner(schools, storedPlans, today = toDateString()) {
   const inspections = new Map(
     schools.map((school) => [school.id, school.inspections]),
   );
-  // A visit to a school that is no longer assigned to the inspector cannot be
-  // shown. It stays saved, and comes back if the school is assigned again.
   const plans = resolvePlans(
     storedPlans.filter((plan) => inspections.has(plan.schoolId)),
     inspections,
@@ -182,8 +167,6 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
     return {
       ...school,
       nextVisit: next,
-      // The visit the inspector has to deal with: the missed one, until the
-      // school is planned again.
       missedVisit: next ? null : missed,
       need: visitNeed(school, next ? null : missed, today, next),
     };
@@ -191,12 +174,7 @@ export function buildPlanner(schools, storedPlans, today = toDateString()) {
   return { schools: rows.sort(byVisitPriority), plans };
 }
 
-// Sort the dashboard table by inspection priority, name, or date.
-// "last" ascending puts the longest wait first: never inspected, then the
-// oldest inspection. Schools that are equal stay A to Z.
 const byName = (a, b) => a.name.localeCompare(b.name);
-// Missed visits (past dates) come before planned ones; schools without a visit
-// come last.
 export const visitKey = (school) => {
   const visit = school.nextVisit ?? school.missedVisit;
   return visit ? visit.date + (visit.time ?? "") : "~";
@@ -215,7 +193,6 @@ export function sortSchools(schools, { key, direction }) {
   return [...schools].sort((a, b) => sign * compare(a, b));
 }
 
-// { all: 537, never: 533, ... } with every reason present.
 export function countReasons(schools) {
   const counts = { all: schools.length };
   for (const reason of REASONS) counts[reason.id] = 0;

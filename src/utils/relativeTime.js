@@ -1,7 +1,6 @@
 const DAY_MS = 86400000;
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "always" });
 
-// Inspection dates are calendar dates, even when DHIS2 returns a time suffix.
 const calendarDay = (date) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 

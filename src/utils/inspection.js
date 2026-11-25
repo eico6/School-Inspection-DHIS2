@@ -46,9 +46,6 @@ export const formatAgo = (days) => {
 export const followUpDeadline = (iso) =>
   addDays(FOLLOW_UP_WINDOW_DAYS, new Date(iso.slice(0, 10) + "T12:00:00"));
 
-// Follow-up when the school was inspected within the last 6 months of `on`
-// AND the last inspection left something to follow up (a problem or an open
-// recommendation). Otherwise Routine.
 export const suggestNextType = (
   iso,
   on = toDateString(),
@@ -123,9 +120,6 @@ export function buildEvent(form, school, draft, eventId) {
   };
 }
 
-// Everything one submit sends, in one import: the inspection, a recommendation
-// event for each new recommendation, and the earlier recommendations the
-// inspector ticked as done (their events, updated). All or nothing.
 export function buildSubmission(form, school, draft, ids) {
   const [inspectionId, ...recommendationIds] = ids;
   const inspection = buildEvent(form, school, draft, inspectionId);
@@ -139,7 +133,6 @@ export function buildSubmission(form, school, draft, ids) {
       item.text,
     ),
   );
-  // Earlier recommendations the inspector ticked as done (in any inspection).
   const done = (school.recommendations ?? [])
     .filter(
       (item) => isOpenRecommendation(item) && draft.statuses?.[item.id] === DONE,

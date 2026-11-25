@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 
-// DHIS2 fields don't accept these aria props, so set them on the input.
 export function useFieldA11y({ describedBy, required, invalid }) {
   const ref = useRef(null);
   useLayoutEffect(() => {

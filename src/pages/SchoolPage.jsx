@@ -57,7 +57,6 @@ function SchoolLog({ school }) {
   const matches = entries.filter(
     (entry) => typeFilter === "any" || entry.type === typeFilter,
   );
-  // The history is shown PAGE_SIZE inspections at a time.
   const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visible = matches.slice(
@@ -193,7 +192,6 @@ function SchoolLog({ school }) {
           )}
         </>
       )}
-      {/* The back button and the pagination share one row. */}
       <div className={classes.listFooter}>
         <Button
           small

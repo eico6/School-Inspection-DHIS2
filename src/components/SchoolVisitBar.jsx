@@ -16,7 +16,6 @@ import { daysFromToday, isTimePassed } from "../utils/plans";
 import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
 
-// "Friday, 27 November"
 function longDate(date) {
   const day = new Date(date + "T12:00:00");
   return (
@@ -28,9 +27,6 @@ function longDate(date) {
   );
 }
 
-// A card on the school page: the school's planned (or missed) visit with
-// Reschedule and Remove, or a note that none is planned. A school has one
-// visit at a time.
 export function SchoolVisitBar({ schoolId }) {
   const navigate = useNavigate();
   const planner = usePlanner();

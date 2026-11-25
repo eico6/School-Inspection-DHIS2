@@ -15,8 +15,6 @@ import { usePreview } from "../preview/PreviewContext";
 import { RelativeTime } from "./RelativeTime";
 import classes from "../App.module.css";
 
-// The one saved draft on this device, with Continue and Discard. `note`
-// replaces the default line, for the page that stops a second inspection.
 export function DraftInProgress({ note }) {
   const navigate = useNavigate();
   const { saved, discardSaved } = usePreview();

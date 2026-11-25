@@ -1,6 +1,5 @@
 import { getDb, EVENT_IDS } from "./db";
 
-// 
 const TARGET = 10;
 const LOW = 3;
 

@@ -1,8 +1,4 @@
-// Shapes the DHIS2 form (queries/form.js) for the pages and formats answers.
-// Values are DHIS2 strings: "true"/"false", option codes, numbers as text.
 
-// Inspection types. Codes must match the DHIS2 option set; `label` is the
-// display name. Follow-up first, as on the start page.
 export const typeOptions = [
   { code: "FOLLOWUP_INSPECTION", label: "Follow-up" },
   { code: "ROUTINE_INSPECTION", label: "Routine" },
@@ -19,11 +15,8 @@ const NUMBER_TYPES = [
   "UNIT_INTERVAL",
 ];
 
-// Data elements in the shared instance start with "SI - " (School Inspection).
-// Inspectors do not need it, so it is cut off the question text.
 const LABEL_PREFIX = /^SI\s*-\s*/;
 
-// The form name is what DHIS2 itself shows in forms; it falls back to the name.
 const labelOf = (dataElement) =>
   (dataElement.displayFormName || dataElement.displayName).replace(
     LABEL_PREFIX,
@@ -32,8 +25,6 @@ const labelOf = (dataElement) =>
 
 const bySortOrder = (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
 
-// kind: "boolean" | "choice" | "number" | "text".
-// integer: whole numbers only. options: [{ code, label }] for a choice.
 function toField({ compulsory, dataElement }) {
   const options = dataElement.optionSet?.options
     ? [...dataElement.optionSet.options]
@@ -60,9 +51,6 @@ function toField({ compulsory, dataElement }) {
   return { ...base, kind: "text" };
 }
 
-// A choice question (condition rating) right after a Yes/No or number question
-// depends on it (`dependsOn`): it's asked only if the answer is Yes or above 0.
-// Otherwise it stays empty and isn't sent to DHIS2.
 function linkConditions(fields) {
   return fields.map((field, index) => {
     const before = fields[index - 1];
@@ -74,20 +62,15 @@ function linkConditions(fields) {
   });
 }
 
-// Is a condition question asked, given the answer to the question it follows?
 const exists = (parent, value) =>
   parent.kind === "boolean" ? value === "true" : Number(value) > 0;
 
-// True when a condition question is not asked: its parent says the thing does
-// not exist (no library, no toilets) or is not answered yet.
 export function isHidden(section, field, answers) {
   if (!field.dependsOn) return false;
   const parent = section.fields.find((item) => item.id === field.dependsOn);
   return parent ? !exists(parent, answers[parent.id]) : false;
 }
 
-// A condition that was skipped on purpose: its parent is answered and says the
-// thing does not exist. (An unanswered parent is "not answered", not this.)
 export function isNotApplicable(section, field, answers) {
   const parentValue = answers[field.dependsOn];
   return (
@@ -126,16 +109,11 @@ export function answerProblem(field, value, answers = {}) {
   return "";
 }
 
-// Must this question be answered now? Questions marked compulsory in DHIS2 are
-// required, and so is a condition dropdown that is shown
 export function isRequired(section, field, answers) {
   if (isHidden(section, field, answers)) return false;
   return field.required || Boolean(field.dependsOn);
 }
 
-// The questions of one section that block moving on: required and unanswered,
-// or answered with a value that is not valid. A condition that does not apply
-// never blocks.
 export function missingInSection(section, answers) {
   return section.fields.filter((field) => {
     if (isHidden(section, field, answers)) return false;
@@ -145,7 +123,6 @@ export function missingInSection(section, answers) {
   });
 }
 
-// Per section: [{ section, fields }]. Empty when the form is complete.
 export function missingAnswers(sections, answers) {
   return sections
     .map((section) => ({
@@ -182,7 +159,6 @@ export function applyAnswer(sections, answers, fieldId, value) {
   return next;
 }
 
-// config: the app settings (limits by question code, the census pairing).
 export function buildForm(program, config) {
   const rules = config.validationRules;
   const stage = program?.programStages?.[0];
@@ -209,7 +185,6 @@ export function buildForm(program, config) {
   const fieldByCode = new Map(
     fields.filter((field) => field.code).map((field) => [field.code, field]),
   );
-  // Limits for number questions, see the app settings (keyed by question code).
   for (const field of fields) {
     if (field.kind !== "number" || !field.code) continue;
     if (rules.maxAnswer[field.code] !== undefined) {
@@ -222,7 +197,6 @@ export function buildForm(program, config) {
       field.maxChange = rules.maxChange[field.code];
     }
   }
-  // Which way a difference from the census is worth pointing out.
   for (const item of config.censusComparisons) {
     const field = fieldByCode.get(item.inspectionCode);
     if (field && item.direction) field.censusDirection = item.direction;
@@ -269,9 +243,6 @@ export function buildForm(program, config) {
   };
 }
 
-// { question code: question id } for every question of the form that has a
-// code. The rules in the app settings name questions by code; answers are stored
-// by id.
 export const idsByCode = (form) =>
   Object.fromEntries(
     (form?.sections ?? [])
@@ -311,9 +282,6 @@ export function pointsToFollowUp(form, values) {
     }));
 }
 
-// Answers that differ from the same question in the latest inspection:
-// [{ id, label, from, to }]. Unanswered questions and conditions that do not
-// apply are left out.
 export function changesSinceLastVisit(form, answers, previous) {
   return (form?.sections ?? []).flatMap((section) =>
     visibleFields(section, answers).flatMap((field) => {

@@ -39,9 +39,6 @@ import {
 } from "../utils/form";
 import classes from "../App.module.css";
 
-// reference: what is known from before ("Last time: Yes · School records
-// 2025: Yes"), shown above the answer. warnings: [{ level, text }] about the
-// answer, shown under it while there is no error.
 function PreviewField({
   field,
   value,
@@ -193,7 +190,6 @@ export function InspectionPage() {
   const { loaded: draftsLoaded } = usePreview();
   const { form, loading, error, refetch } = useInspectionForm();
   const isFollowUp = draft?.type === "Follow-up";
-  // The last inspection, in both types: answers are checked against it.
   const { entries } = useSchoolHistory(school?.id);
   const previousValues = entries[0]?.values ?? {};
   const { census } = useSchoolCensus(school?.id);
@@ -284,8 +280,6 @@ export function InspectionPage() {
             {sections.map((item, itemIndex) => {
               const current = index === itemIndex;
               const answered = doneCount(item, draft.answers);
-              // "Done" only once the section is complete and the inspector
-              // has moved on.
               const done = !current && answered === item.fields.length;
               return (
                 <li key={item.id}>
@@ -367,8 +361,6 @@ export function InspectionPage() {
                     census: census[field.id],
                   })}
                   error={
-                    // A wrong answer (500 classrooms) is shown at once; a
-                    // missing one only when the inspector tries to go on.
                     missingIds.has(field.id) ||
                     isAnswered(draft.answers[field.id])
                       ? answerProblem(

@@ -7,10 +7,8 @@ import {
 } from "../queries/schools";
 import { eventsOf } from "../utils/schools";
 
-// Priority only looks at the latest inspection and the one before it.
 const NEWEST = 2;
 
-// Skips events that already have answers (old offline copies).
 function neededIds(lists) {
   const bySchool = new Map();
   for (const event of lists.flatMap(eventsOf)) {
@@ -33,8 +31,6 @@ const chunks = (items, size) =>
     items.slice(index * size, (index + 1) * size),
   );
 
-// Fetches the answers for the newest inspections of each school and saves
-// them for offline use.
 export function useEventDetails(key, programId, lists) {
   const engine = useDataEngine();
   const cache = useRef(new Map());
@@ -71,7 +67,6 @@ export function useEventDetails(key, programId, lists) {
         saveSnapshot(key, saved).catch(() => {});
       })
       .catch(async (error) => {
-        // Offline: use the saved copy.
         const saved = await loadSnapshot(key).catch(() => null);
         if (!saved) throw error;
         remember(saved.data);

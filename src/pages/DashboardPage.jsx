@@ -44,7 +44,6 @@ import { RelativeTime } from "../components/RelativeTime";
 import classes from "../App.module.css";
 
 const PAGE_SIZE = 10;
-// Up to this width (a tablet) the bar's Start inspection moves into the menu.
 const TABLET = "(max-width: 1024px)";
 const BY_PRIORITY = { key: "priority", direction: "asc" };
 const BY_DATE = { key: "next", direction: "asc" };
@@ -89,8 +88,6 @@ function NextVisit({ school, today }) {
   );
 }
 
-// The next planned visit (a missed one first), whatever the filters say, as a
-// card: the date, what it is, the school and the type, and the actions.
 function NextVisits({ schools, today, onStart, itemsFor }) {
   const tablet = useMediaQuery(TABLET);
   const school = schools
@@ -192,9 +189,6 @@ export function DashboardPage() {
   const planner = usePlanner();
   const { schools, areas, today, loading, error, savedAt, refetch } = planner;
   const preview = usePreview();
-  // One blue button per page: New inspection, unless a draft is waiting. Then
-  // Continue on the draft card is the blue one. New inspection still works: it
-  // opens the "Finish your draft first" page.
   const newInspection = (
     <Button
       primary={!preview.saved}
@@ -220,8 +214,6 @@ export function DashboardPage() {
     (school) => area === "all" || school.areaId === area,
   );
   const shown = SHOW.find((option) => option.id === show) ?? SHOW[0];
-  // "All schools" is sorted by priority. "Planned visits" and "Missed visits"
-  // are sorted by the date of the visit, unless the inspector picked a column.
   const byPriority = sort.key === BY_PRIORITY.key && sort.direction === "asc";
   const activeSort =
     byPriority && shown.id !== "all" ? BY_DATE : sort;
@@ -276,7 +268,6 @@ export function DashboardPage() {
     navigate("/schools/" + school.id + "/inspect");
   }
 
-  // Reschedule and remove, for a school that has a planned or missed visit.
   const visitItems = (plan) =>
     plan && !planner.plansError
       ? [
@@ -294,7 +285,6 @@ export function DashboardPage() {
         ]
       : [];
 
-  // All actions of a school are in one "more" menu on its row.
   const actionsFor = (school) => {
     const plan = school.nextVisit ?? school.missedVisit;
     const items = [];
@@ -327,8 +317,6 @@ export function DashboardPage() {
 
   let subtitle = "Loading schools…";
   if (!loading && !error) {
-    // The districts the schools are in ("Banjul"); the area names when there
-    // are no schools.
     const places = [...new Set(schools.map((school) => school.path))].filter(
       Boolean,
     );

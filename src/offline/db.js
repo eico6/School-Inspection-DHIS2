@@ -1,18 +1,14 @@
 import { openDB } from "idb";
 
-// IndexedDB database name and version.
 const DB_NAME = "school-inspection";
 const DB_VERSION = 4;
 
-// Finished inspections waiting to be sent to DHIS2, keyed by event UID.
 export const OUTBOX = "outbox";
 
-// Event UIDs fetched from DHIS2 while online, so an inspection can get its UID when there is no connection. { id }
 export const EVENT_IDS = "eventIds";
 
 export const SNAPSHOT = "snapshot";
 
-// The one inspection draft on this device. { id: "current", ... }
 export const DRAFTS = "drafts";
 
 let opening = null;
