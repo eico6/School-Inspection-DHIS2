@@ -17,6 +17,7 @@ export function useSubmitInspection() {
   const { form } = useInspectionForm();
   const [errors, setErrors] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionId, setSubmissionId] = useState(null);
   const { show: showSaved } = useAlert(({ message }) => message, {
     success: true,
     duration: 6000,
@@ -27,6 +28,7 @@ export function useSubmitInspection() {
   const showFailed = useErrorAlert(10000);
 
   function fail(messages) {
+    setSubmissionId(null);
     setErrors(messages);
     showFailed("Inspection not saved. " + messages[0]);
     return null;
@@ -48,6 +50,8 @@ export function useSubmitInspection() {
         ids.push(await takeEventId(engine));
       }
       const events = buildSubmission(form, school, draft, ids);
+      // Identify our own queue entry before publishing it to the review page.
+      setSubmissionId(ids[0]);
       const queued = await addToOutbox({
         events,
         school,
@@ -74,5 +78,5 @@ export function useSubmitInspection() {
     }
   }
 
-  return { submit, submitting, errors };
+  return { submit, submitting, errors, submissionId };
 }

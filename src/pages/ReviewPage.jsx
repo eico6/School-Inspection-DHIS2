@@ -263,7 +263,7 @@ function SchoolReview({ school, draft }) {
   const { clearDraft } = usePreview();
   const { refetch } = useSchools();
   const { form } = useInspectionForm();
-  const { submit, submitting, errors } = useSubmitInspection();
+  const { submit, submitting, errors, submissionId } = useSubmitInspection();
   const { items } = useOutbox();
   const { census, loading: censusLoading } = useSchoolCensus(school.id);
   const followUpVisit = draft?.type === "Follow-up" && Boolean(school?.date);
@@ -297,8 +297,8 @@ function SchoolReview({ school, draft }) {
   }
   const base = "/schools/" + school.id;
   const duplicateDate =
-    hasInspectionOnDate(school.inspections, draft.date) ||
-    hasQueuedInspectionOnDate(items, school.id, draft.date);
+    hasInspectionOnDate(school.inspections, draft.date, submissionId) ||
+    hasQueuedInspectionOnDate(items, school.id, draft.date, submissionId);
   const isFollowUp = draft.type === "Follow-up";
   const previousOpen = isFollowUp
     ? (school.recommendations ?? []).filter(isOpenRecommendation)
