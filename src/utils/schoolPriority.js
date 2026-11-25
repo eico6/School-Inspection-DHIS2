@@ -8,6 +8,10 @@ import {
 } from "./inspection";
 
 const OVERDUE_DAYS = 365;
+// How many lesser problems it takes to make a school Medium.
+const LESSER_FOR_MEDIUM = 2;
+// How many basic needs missing at once make a school High.
+const SEVERAL_BASIC_NEEDS = 2;
 const RANK = { High: 0, Medium: 1, Low: 2 };
 
 const poorCondition = (value) => [1, 2].includes(Number(value));
@@ -37,7 +41,7 @@ export function schoolPriority(
   inspection,
   ids = {},
   rules = {},
-  { type = null, recommendations = [], previous = null } = {},
+  { recommendations = [] } = {},
 ) {
   if (!inspection) {
     return {
@@ -53,25 +57,17 @@ export function schoolPriority(
   const values = valuesOf(inspection);
   const answer = (code) => values[ids[code]];
   // A facility: missing (No, or a count of 0) or in poor condition.
-  const facilityIn = (get, rule) =>
+  const facility = (rule) =>
     facilityIssue(
-      rule.count ? get(rule.count) === "0" : get(rule.available) === "false",
-      get(rule.condition),
+      rule.count
+        ? answer(rule.count) === "0"
+        : answer(rule.available) === "false",
+      answer(rule.condition),
       rule.label,
     );
-  const facility = (rule) => facilityIn(answer, rule);
 
   const healthProblems = (rules.high ?? []).map(facility).filter(Boolean);
-  // The health problems (by facility) that were already in the inspection
-  // before this one. A problem there and still there after a follow-up is not
-  // fixed.
-  const earlierValues = previous ? valuesOf(previous) : {};
-  const stillProblems = (rules.high ?? []).filter(
-    (rule) =>
-      previous &&
-      facility(rule) &&
-      facilityIn((code) => earlierValues[ids[code]], rule),
-  );
+  const hasHealthProblem = healthProblems.length > 0;
   const windowPassed = age > FOLLOW_UP_WINDOW_DAYS;
   // Recommendations still open although 6 months have passed since the
   // inspection they came from (oldest first).
@@ -86,11 +82,9 @@ export function schoolPriority(
 
   const high = [
     age > OVERDUE_DAYS && last + ", over a year ago",
-    type === "Follow-up" &&
-      stillProblems.length > 0 &&
-      "Not fixed after the follow-up inspection: " +
-        stillProblems.map((rule) => rule.label.toLowerCase()).join(", "),
-    healthProblems.length > 0 &&
+    healthProblems.length >= SEVERAL_BASIC_NEEDS &&
+      "Several basic needs are not met at the same time",
+    hasHealthProblem &&
       windowPassed &&
       "Not followed up within 6 months (the follow-up window closed on " +
         deadline +
@@ -106,17 +100,18 @@ export function schoolPriority(
     return {
       level: "High",
       reasons: [...high, ...healthProblems],
-      healthProblem: healthProblems.length > 0,
+      healthProblem: hasHealthProblem,
     };
   }
 
   const { policy, classroomShare } = rules;
   const classrooms = classroomShare && answer(classroomShare.total);
   const secureClassrooms = classroomShare && answer(classroomShare.clean);
-  const medium = [
-    healthProblems.length > 0 && "Follow-up due by " + deadline,
-    ...healthProblems,
-    windowPassed && last + ", over 6 months ago",
+  // Lesser problems: no anti-bullying policy, electricity or computer lab
+  // missing or poor, classrooms that are not all clean and secure. They count
+  // for less: LESSER_FOR_MEDIUM or more make a school Medium, one is listed as
+  // a minor point.
+  const lesser = [
     policy && answer(policy.available) === "false" && policy.label,
     ...(rules.medium ?? []).map(facility),
     answered(classrooms) &&
@@ -128,14 +123,26 @@ export function schoolPriority(
         classrooms +
         " classrooms are clean and secure",
   ].filter(Boolean);
-  const healthProblem = healthProblems.length > 0;
-  if (medium.length) return { level: "Medium", reasons: medium, healthProblem };
+  const deciding = [
+    hasHealthProblem && "Follow-up due by " + deadline,
+    ...healthProblems,
+    windowPassed && last + ", over 6 months ago",
+  ].filter(Boolean);
+  if (deciding.length > 0 || lesser.length >= LESSER_FOR_MEDIUM) {
+    return {
+      level: "Medium",
+      reasons: [...deciding, ...lesser],
+      healthProblem: hasHealthProblem,
+    };
+  }
 
   return {
     level: "Low",
     reasons: [
       last + ", within the last 6 months",
-      "No problems found in the last inspection",
+      ...(lesser.length > 0
+        ? lesser.map((reason) => "Minor point: " + reason)
+        : ["No problems found in the last inspection"]),
     ],
     healthProblem: false,
   };

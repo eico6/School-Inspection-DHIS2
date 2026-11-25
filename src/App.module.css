@@ -956,3 +956,31 @@
 a .relativeTime {
   text-decoration: none;
 }
+
+/* The change since the last inspection on the review: green up, red down. */
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.change svg {
+  fill: currentColor;
+}
+.up {
+  color: var(--colors-green700, #1b5e20);
+}
+.down {
+  color: var(--colors-red700, #b71c1c);
+}
+
+/* The review table: the column of this inspection stands out a little. */
+.tableWrap th.currentHeader {
+  background-color: #e8f1fa;
+}
+.currentCell {
+  font-weight: 500;
+}

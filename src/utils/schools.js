@@ -71,9 +71,7 @@ export function buildSchools(areas, data, form, config) {
         idsByCode(form),
         config.priorityRules,
         {
-          type: latest ? inspectionTypeOf(latest, form?.typeElementId) : null,
           recommendations: recommendations.get(unit.id) ?? [],
-          previous: events[events.length - 2] ?? null,
         },
       );
       // Problems found and recommendations still open: what a follow-up checks.
