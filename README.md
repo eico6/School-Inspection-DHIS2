@@ -4,35 +4,30 @@ A DHIS2 app for school inspectors in Edutopia. Our chosen additional requirement
 
 ## Functionality
 
-- **School overview:** Search and filter schools, see priorities based on inspection history and recorded problems, and open previous inspection reports. The priority system is explained in [docs/priority.md](docs/priority.md).
-- **Visit planning:** Plan, reschedule and remove planned visits for a school based on date and inspection type.
-- **Inspections:** Carry out routine inspections or follow-up inspections. Follow-up inspections can be carried out within six months of a previous inspection. Follow-up inspections show earlier answers. Inspectors can add recommendations and mark previous ones as done.
-- **Validation and review:** Validate answers, flag unusual values, and review all answers before submission. The review step shows a table that compares this inspection with the school's census data and with the last inspection. The last inspection is shown in follow-ups, and in routine inspections when the school has open recommendations.
-- **Drafts and offline work:** Save and resume a draft on the device. Use previously loaded data offline and submit inspections without a connection. Queued inspections are sent automatically when DHIS2 is reachable again, with feedback on pending, successful and failed submissions.
+- **School overview:** See the schools in the inspector's cluster with a priority (High, Medium, Low), filter them, and open previous inspection reports.
+- **Visit planning:** Plan, reschedule and remove visits for a school with date, time and inspection type.
+- **Inspections:** Carry out routine and follow-up inspections, with earlier answers shown in follow-ups. Inspectors add recommendations and mark earlier ones as done.
+- **Validation and review:** Answers are validated and unusual values are flagged. Before submitting, the review compares the inspection with the last one and with school census data.
+- **Drafts and offline work:** Save and resume an unfinished inspection. Inspections can be submitted without a connection and are sent automatically when DHIS2 is reachable again.
 
 ## Implementation
 
-Built with React, the DHIS2 App Platform, JavaScript, and CSS. API requests use `@dhis2/app-runtime`. The inspection questions are loaded from DHIS2. Inspections and their recommendations are saved in DHIS2 as events, and personal visit plans use DHIS2's user data store. School census data is used as a baseline in the review.
+Built with React and the DHIS2 App Platform, using `@dhis2/app-runtime` and the DHIS2 UI library. The inspection form is built from the program in DHIS2, and inspections and recommendations are saved there as events. Visit plans are stored in DHIS2's user data store, and school priority is calculated from the inspection history ([details](docs/priority.md)).
 
-Offline support uses the DHIS2 App Platform's PWA to cache the app in the browser. Data is stored separately in IndexedDB. While online, the app also preloads inspection history and census data for the assigned schools. Inspectors can refresh these copies with **Save for offline use**.
-
-**Save draft** stores the current inspection's answers on the device so it can be resumed later. The app keeps one draft, linked to the signed-in user. Drafts older than seven days are removed when loaded. Every submitted inspection is first saved locally before the app attempts to send it to DHIS2. Queued inspections are sent when the app is online again.
-
-The app depends on a settings entry in the DHIS2 data store and on the program setup in DHIS2. This is already in place on the group instance, and described in [docs/setup.md](docs/setup.md).
+Offline support uses the App Platform's PWA caching and IndexedDB. Drafts and queued inspections are stored on the device. The app needs a settings entry and a program setup in DHIS2, which is described in [docs/setup.md](docs/setup.md).
 
 ## Assumptions
 
-- The app's scope is revolved around a single school inspector who is given a set of schools to inspect. The school cluster is the schools in the inspector's own organisation units that are assigned to the inspection program. A district can optionally be set in the app settings to narrow it down.
-- Offline use requires an initial online visit and previously loaded data.
-- Only one draft is kept per user. The school inspector is assumed to complete the current inspection before moving on to a new school.
+- The app is for a single school inspector with a set of assigned schools. The cluster is the assigned schools within the inspector's organisation units.
+- Offline use requires an initial online visit.
+- One draft is kept per user, on the device.
 
 ## Missing functionality and limitations
 
-- **Visit plans cannot be changed offline.** Planning, rescheduling and removing visits needs a connection.
-- **The first visit must be online.** Offline use only works after the app and its data have been loaded once.
-- **Drafts stay on the device.** A draft cannot be continued on another device, there is one draft per user, and it is removed after seven days.
-- **No map.** Schools are shown on a landing page (dashboard) with priority, filters and links to previous reports.
-- **The app needs the DHIS2 setup** (settings entry and programs). Without it the app shows an error and cannot be used.
+- Visit plans cannot be changed offline.
+- Drafts stay on the device and are removed after seven days.
+- There is no map. Schools are shown on a landing page.
+- The app needs the DHIS2 setup (settings entry and programs) to work.
 
 ## Running the app locally
 
@@ -55,5 +50,3 @@ npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Enter `http://localhost:9999` as the server and log in with the group account from the technical starting point.
-
-Offline use only works on a deployed copy, not on `npm start`. See [docs/setup.md](docs/setup.md) for deployment.
