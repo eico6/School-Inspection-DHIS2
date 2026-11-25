@@ -41,11 +41,12 @@ export function PriorityBadge({ level, reasons = [] }) {
         className={`${classes.priorityBadge} ${classes.priorityButton}`}
         data-priority={level}
         aria-label={level + " priority. Show why"}
+        aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       >
-        <IconInfo16 />
+        <IconInfo16 aria-hidden="true" />
         {level}
       </button>
       {open && (
@@ -87,7 +88,9 @@ export function MoreActions({ label, items, text, primary = true }) {
         <Button
           primary={primary}
           icon={text ? <IconMore16 /> : <IconMore24 />}
-          ariaLabel={label}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
           title="More actions"
           onClick={() => setOpen(!open)}
         >

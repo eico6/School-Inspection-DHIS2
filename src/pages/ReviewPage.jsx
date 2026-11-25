@@ -28,6 +28,7 @@ import {
   PreviewTable,
   StatusTag,
   MissingSchool,
+  usePageTitle,
 } from "../components/InspectionLayout";
 import {
   useSchoolPreview,
@@ -105,7 +106,7 @@ function AnswerSections({
   // first), to compare with.
   const reportIndex = report && entry ? entries.indexOf(entry) : -1;
   const earlier = reportIndex >= 0 ? entries[reportIndex + 1] : undefined;
-  if (loading) return <CircularLoader />;
+  if (loading) return <CircularLoader aria-label="Loading" />;
   if (!form) {
     return (
       <NoticeBox error title="Could not load the inspection form">
@@ -142,6 +143,7 @@ function AnswerSections({
             <Button
               small
               icon={<IconEdit16 />}
+              aria-label={"Edit " + section.label}
               onClick={() =>
                 navigate(
                   "/schools/" + school.id + "/inspect/form?section=" + section.id
@@ -203,16 +205,18 @@ function AnswerSections({
                   <span>
                     <strong>{formatAnswer(field, answer)}</strong>
                     {change !== 0 && (
-                      <span
-                        className={classes.delta}
-                        aria-label={
-                          (change > 0 ? "up " : "down ") +
-                          Math.abs(change) +
-                          " since last visit"
-                        }
-                      >
-                        {change > 0 ? "▲ " : "▼ "}
+                      <span className={classes.delta}>
+                        <span aria-hidden="true">
+                          {change > 0 ? "▲ " : "▼ "}
+                        </span>
+                        <span className={classes.visuallyHidden}>
+                          {change > 0 ? ", up " : ", down "}
+                        </span>
                         {Math.abs(change)}
+                        <span className={classes.visuallyHidden}>
+                          {" "}
+                          since last visit
+                        </span>
                       </span>
                     )}
                   </span>
@@ -255,7 +259,7 @@ export function ReviewPage() {
   const { school, draft } = useSchoolPreview();
   const { loaded } = usePreview();
   if (!school) return <MissingSchool />;
-  if (!loaded) return <CircularLoader />;
+  if (!loaded) return <CircularLoader aria-label="Loading" />;
   return <SchoolReview key={school.id} school={school} draft={draft} />;
 }
 
@@ -275,13 +279,15 @@ function SchoolReview({ school, draft }) {
   const [answerToShow, setAnswerToShow] = useState(null);
   useEffect(() => {
     if (!answerToShow) return;
-    document
-      .getElementById("answer-" + answerToShow.id)
-      ?.scrollIntoView({ block: "center" });
+    const row = document.getElementById("answer-" + answerToShow.id);
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    row.setAttribute("tabindex", "-1");
+    row.focus({ preventScroll: true });
   }, [answerToShow]);
   const navigate = useNavigate();
   const gate = useFormGate(school);
-  if (!gate.loaded) return <CircularLoader />;
+  if (!gate.loaded) return <CircularLoader aria-label="Loading" />;
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   if (gate.ready && !gate.complete) {
     return (
@@ -293,7 +299,7 @@ function SchoolReview({ school, draft }) {
     );
   }
   if (censusLoading || (followUpVisit && historyLoading)) {
-    return <CircularLoader />;
+    return <CircularLoader aria-label="Loading" />;
   }
   const base = "/schools/" + school.id;
   const duplicateDate =
@@ -485,6 +491,7 @@ function SchoolReview({ school, draft }) {
               <Button
                 small
                 icon={<IconEdit16 />}
+                aria-label="Edit recommendations from earlier visits"
                 onClick={() => navigate(base + "/inspect/previous")}
               >
                 Edit
@@ -504,6 +511,7 @@ function SchoolReview({ school, draft }) {
             <Button
               small
               icon={<IconEdit16 />}
+              aria-label="Edit new recommendations"
               onClick={() => navigate(base + "/inspect/recommendations")}
             >
               Edit
@@ -530,6 +538,7 @@ function SchoolReview({ school, draft }) {
           )}
         </p>
       </Panel>
+      <div role="alert">
       {duplicateDate && (
         <NoticeBox error title="Inspection date already used">
           {DUPLICATE_INSPECTION_DATE}
@@ -545,6 +554,7 @@ function SchoolReview({ school, draft }) {
           </ul>
         </NoticeBox>
       )}
+      </div>
       <Actions
         back={
           <BackButton
@@ -603,7 +613,14 @@ export function ConfirmationPage() {
   const { clearDraft } = usePreview();
   const navigate = useNavigate();
   const submittedDraft = useLocation().state?.submitted;
-  const queued = Boolean(useLocation().state?.queued); 
+  const queued = Boolean(useLocation().state?.queued);
+  usePageTitle(
+    submittedDraft
+      ? queued
+        ? "Inspection saved on this device"
+        : "Inspection submitted"
+      : undefined,
+  );
   useEffect(() => {
     if (submittedDraft && school) clearDraft(school.id);
   }, [submittedDraft, school?.id]);

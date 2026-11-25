@@ -84,7 +84,7 @@ export function PlanVisitPage() {
   if (loading) {
     return (
       <Page size="narrow">
-        <CircularLoader />
+        <CircularLoader aria-label="Loading" />
       </Page>
     );
   }

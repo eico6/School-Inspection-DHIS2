@@ -96,7 +96,7 @@ function SchoolLog({ school }) {
         </ButtonStrip>
       </Heading>
       <SchoolVisitBar schoolId={school.id} />
-      {loading && <CircularLoader />}
+      {loading && <CircularLoader aria-label="Loading" />}
       {error && (
         <NoticeBox error title="Could not load previous inspections">
           {error.message}
@@ -137,6 +137,11 @@ function SchoolLog({ school }) {
               </SingleSelectField>
             </div>
           </Panel>
+          <p className={classes.visuallyHidden} role="status">
+            {matches.length === 1
+              ? "1 report found"
+              : matches.length + " reports found"}
+          </p>
           {matches.length ? (
             <PreviewTable
               label="Inspection history"
@@ -173,6 +178,7 @@ function SchoolLog({ school }) {
                   <Button
                     small
                     icon={<IconView16 />}
+                    aria-label={"View report from " + entry.date}
                     onClick={() => navigate(reportPath(entry))}
                   >
                     View

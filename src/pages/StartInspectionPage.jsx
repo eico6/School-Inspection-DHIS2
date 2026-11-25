@@ -65,7 +65,7 @@ export function StartInspectionPage() {
   if (!preview.loaded) {
     return (
       <Page size="narrow">
-        <CircularLoader />
+        <CircularLoader aria-label="Loading" />
       </Page>
     );
   }
