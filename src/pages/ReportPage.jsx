@@ -84,10 +84,16 @@ function SchoolReport({ school }) {
     FILTERS.find((item) => item.id === filter).test,
   );
   const title = sectionTab ? sectionTab.label + " findings" : "Inspection findings";
+  const tabLabel =
+    tab === "recommendations"
+      ? "Recommendations"
+      : sectionTab
+        ? sectionTab.label
+        : "Overview";
 
   let body;
   if (loading || formLoading) {
-    body = <CircularLoader />;
+    body = <CircularLoader aria-label="Loading" />;
   } else if (error) {
     body = (
       <NoticeBox error title="Could not load previous inspections">
@@ -145,6 +151,7 @@ function SchoolReport({ school }) {
             Recommendations
           </Tab>
         </TabBar>
+        <div role="tabpanel" aria-label={tabLabel}>
         {tab === "recommendations" ? (
           <RecommendationsPanel recommendations={recommendations} full />
         ) : (
@@ -172,6 +179,7 @@ function SchoolReport({ school }) {
             )}
           </>
         )}
+        </div>
       </>
     );
   }

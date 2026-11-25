@@ -1,12 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   CircularLoader,
   IconCheckmark16,
   InputField,
-  Menu,
-  MenuItem,
   NoticeBox,
   Radio,
   SingleSelectField,
@@ -25,6 +23,7 @@ import { usePreview, useSchoolPreview } from "../preview/PreviewContext";
 import { useSchoolHistory } from "../hooks/useSchoolHistory";
 import { useSchoolCensus } from "../hooks/useSchoolCensus";
 import { useInspectionForm } from "../hooks/InspectionFormProvider";
+import { useFieldA11y } from "../hooks/useFieldA11y";
 import { censusLabel } from "../utils/census";
 import { answerWarnings } from "../utils/warnings";
 import {
@@ -33,6 +32,7 @@ import {
   doneCount,
   formatAnswer,
   isAnswered,
+  isRequired,
   missingInSection,
   visibleFields,
 } from "../utils/form";
@@ -41,15 +41,56 @@ import classes from "../App.module.css";
 // reference: what is known from before ("Last time: Yes · School records
 // 2025: Yes"), shown above the answer. warnings: [{ level, text }] about the
 // answer, shown under it while there is no error.
-function PreviewField({ field, value, reference, error, warnings, onChange }) {
+function PreviewField({
+  field,
+  value,
+  reference,
+  required,
+  error,
+  warnings,
+  onChange,
+}) {
+  const id = useId();
+  const referenceId = id + "-reference";
+  const warningsId = id + "-warnings";
+  const errorId = id + "-error";
+  const showWarnings = !error && warnings.length > 0;
+  const describedBy = [
+    reference && referenceId,
+    showWarnings && warningsId,
+    error && errorId,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const boolean = field.kind === "boolean";
+  const fieldRef = useFieldA11y({
+    describedBy: boolean ? undefined : describedBy,
+    required: !boolean && required,
+    invalid: !boolean && Boolean(error),
+  });
   return (
-    <div className={classes.formField}>
+    <div className={classes.formField} ref={fieldRef}>
       {reference && (
-        <span className={classes.previousValue}>{reference}</span>
+        <span className={classes.previousValue} id={referenceId}>
+          {reference}
+        </span>
       )}
       {field.kind === "boolean" ? (
-        <fieldset className={classes.radioField}>
-          <legend>{field.label}</legend>
+        <fieldset
+          className={classes.radioField}
+          aria-describedby={describedBy || undefined}
+        >
+          <legend>
+            {field.label}
+            {required && (
+              <>
+                <span className={classes.requiredMark} aria-hidden="true">
+                  *
+                </span>
+                <span className={classes.visuallyHidden}> (required)</span>
+              </>
+            )}
+          </legend>
           <div className={classes.radioRow}>
             {[
               ["true", "Yes"],
@@ -68,21 +109,18 @@ function PreviewField({ field, value, reference, error, warnings, onChange }) {
               <button
                 type="button"
                 className={classes.textButton}
+                aria-label={"Clear answer: " + field.label}
                 onClick={() => onChange("")}
               >
                 Clear
               </button>
             )}
           </div>
-          {error && (
-            <span className={classes.fieldError} role="alert">
-              {error}
-            </span>
-          )}
         </fieldset>
       ) : field.kind === "choice" ? (
         <SingleSelectField
           label={field.label}
+          required={required}
           selected={value}
           onChange={({ selected }) => onChange(selected)}
           placeholder="Select an answer"
@@ -90,7 +128,6 @@ function PreviewField({ field, value, reference, error, warnings, onChange }) {
           // the "Last time" chip on the right.
           inputWidth="280px"
           error={Boolean(error)}
-          validationText={error}
           clearable
         >
           {field.options.map((option) => (
@@ -104,28 +141,35 @@ function PreviewField({ field, value, reference, error, warnings, onChange }) {
       ) : field.kind === "text" ? (
         <InputField
           label={field.label}
+          required={required}
           name={field.id}
           value={value}
+          error={Boolean(error)}
           onChange={({ value: answer }) => onChange(answer)}
         />
       ) : (
         <InputField
           label={field.label}
+          required={required}
           name={field.id}
           type="number"
           value={value}
           onChange={({ value: answer }) => onChange(answer)}
           error={Boolean(error)}
-          validationText={error}
           placeholder="Enter a number"
           inputWidth="280px"
           min="0"
           step={field.integer ? "1" : "any"}
         />
       )}
-      {!error && warnings.length > 0 && (
-        <div className={classes.fieldWarnings} role="status">
-          {warnings.map((item) => (
+      {error && (
+        <span className={classes.fieldError} id={errorId}>
+          {error}
+        </span>
+      )}
+      <div className={classes.fieldWarnings} role="status" id={warningsId}>
+        {showWarnings &&
+          warnings.map((item) => (
             <span
               key={item.text}
               className={
@@ -135,13 +179,12 @@ function PreviewField({ field, value, reference, error, warnings, onChange }) {
               {item.text}
             </span>
           ))}
-          {warnings.some((item) => item.level === "warning") && (
-            <span className={classes.muted}>
-              Check the answer. If it is right, you can continue.
-            </span>
-          )}
-        </div>
-      )}
+        {showWarnings && warnings.some((item) => item.level === "warning") && (
+          <span className={classes.muted}>
+            Check the answer. If it is right, you can continue.
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -160,12 +203,21 @@ export function InspectionPage() {
   const location = useLocation();
   const [triedToGoOn, setShowErrors] = useState(false);
   const showErrors = triedToGoOn || Boolean(location.state?.showErrors);
+  const sectionParam = params.get("section");
+  const shownSection = useRef(sectionParam);
+  useEffect(() => {
+    if (shownSection.current === sectionParam) return;
+    shownSection.current = sectionParam;
+    document
+      .querySelector("#form-section h2")
+      ?.focus({ preventScroll: true });
+  }, [sectionParam]);
 
   if (!school) return <MissingSchool />;
   if (loading || !draftsLoaded) {
     return (
       <Page>
-        <CircularLoader />
+        <CircularLoader aria-label="Loading" />
       </Page>
     );
   }
@@ -228,46 +280,46 @@ export function InspectionPage() {
       />
       <div className={classes.formLayout}>
         <nav className={classes.sectionNav} aria-label="Form sections">
-          <p>Sections</p>
-          <Menu>
+          <p id="form-sections-title">Sections</p>
+          <ol className={classes.sectionList}>
             {sections.map((item, itemIndex) => {
               const current = index === itemIndex;
               const answered = doneCount(item, draft.answers);
               // "Done" only once the section is complete and the inspector
               // has moved on.
               const done = !current && answered === item.fields.length;
-              const label = itemIndex + 1 + ". " + item.label;
               return (
-                <MenuItem
-                  key={item.id}
-                  active={current}
-                  className={current ? classes.activeSection : undefined}
-                  label={label}
-                  ariaLabel={
-                    label +
-                    (done
-                      ? ", done"
-                      : ", " + answered + " of " + item.fields.length) +
-                    (current ? ", current section" : "")
-                  }
-                  suffix={
-                    done ? (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={classes.sectionButton}
+                    aria-current={current ? "true" : undefined}
+                    onClick={() => goTo(itemIndex)}
+                  >
+                    <span>
+                      {itemIndex + 1}. {item.label}
+                    </span>
+                    {done ? (
                       <span className={classes.sectionDone}>
-                        <IconCheckmark16 /> Done
+                        <IconCheckmark16 aria-hidden="true" /> Done
                       </span>
                     ) : (
                       <span className={classes.muted}>
                         {answered} of {item.fields.length}
+                        <span className={classes.visuallyHidden}>
+                          {" "}
+                          answered
+                        </span>
                       </span>
-                    )
-                  }
-                  onClick={() => goTo(itemIndex)}
-                />
+                    )}
+                  </button>
+                </li>
               );
             })}
-          </Menu>
+          </ol>
         </nav>
         <div className={classes.sectionContent} id="form-section">
+          <div role="alert">
           {missingIds.size > 0 && (
             <NoticeBox
               error
@@ -281,6 +333,7 @@ export function InspectionPage() {
               continue.
             </NoticeBox>
           )}
+          </div>
           <Panel
             title={index + 1 + ". " + section.label}
             action={
@@ -289,11 +342,17 @@ export function InspectionPage() {
               </span>
             }
           >
+            <p className={classes.muted}>
+              Questions marked <span aria-hidden="true">*</span>
+              <span className={classes.visuallyHidden}>required</span> must be
+              answered.
+            </p>
             <div className={classes.fields}>
               {visibleFields(section, draft.answers).map((field) => (
                 <PreviewField
                   key={field.id}
                   field={field}
+                  required={isRequired(section, field, draft.answers)}
                   reference={[
                     isFollowUp && school.date
                       ? "Last time: " +

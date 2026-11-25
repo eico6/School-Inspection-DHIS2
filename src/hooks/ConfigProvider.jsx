@@ -16,7 +16,7 @@ export function ConfigProvider({ children }) {
       </ConfigContext.Provider>
     );
   }
-  if (loading) return <CircularLoader />;
+  if (loading) return <CircularLoader aria-label="Loading" />;
   return (
     <NoticeBox error title="The app settings are missing">
       Add the entry {CONFIG_NAMESPACE}/{CONFIG_KEY} to the DHIS2 data store (see

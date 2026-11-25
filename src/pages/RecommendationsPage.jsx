@@ -143,7 +143,7 @@ export function RecommendationsPage() {
   const [tried, setTried] = useState(false); // Save was pressed
   const gate = useFormGate(school);
   if (!school) return <MissingSchool />;
-  if (!gate.loaded) return <CircularLoader />;
+  if (!gate.loaded) return <CircularLoader aria-label="Loading" />;
   if (!gate.hasDraft) return <Navigate to={gate.schoolPath} replace />;
   if (gate.ready && !gate.complete) {
     return (
@@ -219,6 +219,7 @@ export function RecommendationsPage() {
                   <Button
                     small
                     icon={<IconEdit16 />}
+                    aria-label={"Edit recommendation: " + item.text}
                     onClick={() => setEditing({ id: item.id, text: item.text })}
                   >
                     Edit
@@ -226,6 +227,7 @@ export function RecommendationsPage() {
                   <Button
                     small
                     icon={<IconDelete16 />}
+                    aria-label={"Remove recommendation: " + item.text}
                     onClick={() => setRemoving(item)}
                   >
                     Remove

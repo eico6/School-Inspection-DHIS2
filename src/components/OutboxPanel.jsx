@@ -58,10 +58,18 @@ export function OutboxPanel() {
                 )}
                 {item.status === STATUS.FAILED && (
                   <>
-                    <Button small onClick={() => retry(item.id)}>
+                    <Button
+                      small
+                      aria-label={"Try sending again: " + item.school.name}
+                      onClick={() => retry(item.id)}
+                    >
                       Try again
                     </Button>
-                    <Button small onClick={() => setDeleting(item)}>
+                    <Button
+                      small
+                      aria-label={"Delete inspection of " + item.school.name}
+                      onClick={() => setDeleting(item)}
+                    >
                       Delete
                     </Button>
                   </>

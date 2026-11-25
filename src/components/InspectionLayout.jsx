@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useDhis2ConnectionStatus } from "@dhis2/app-runtime";
 import { Link, useNavigate } from "react-router";
 import {
@@ -45,7 +45,20 @@ export function Page({ children, size = "wide" }) {
     </main>
   );
 }
+const APP_TITLE = "School Inspection";
+
+export function usePageTitle(title) {
+  useEffect(() => {
+    if (!title) return undefined;
+    document.title = title + " · " + APP_TITLE;
+    return () => {
+      document.title = APP_TITLE;
+    };
+  }, [title]);
+}
+
 export function Heading({ title, subtitle, children }) {
+  usePageTitle(typeof title === "string" ? title : undefined);
   return (
     <header className={classes.heading}>
       <div>
@@ -64,7 +77,7 @@ export function Panel({ title, children, action, flush = false }) {
       <section className={classes.panel + (flush ? " " + classes.flush : "")}>
         {title && (
           <div className={classes.panelHeading}>
-            <h2>{title}</h2>
+            <h2 tabIndex={-1}>{title}</h2>
             {action}
           </div>
         )}
@@ -101,7 +114,11 @@ export function CollapsiblePanel({
                 onToggle?.(!open);
               }}
             >
-              {open ? <IconChevronUp16 /> : <IconChevronDown16 />}
+              {open ? (
+                <IconChevronUp16 aria-hidden="true" />
+              ) : (
+                <IconChevronDown16 aria-hidden="true" />
+              )}
               {title}
             </button>
           </h2>
@@ -287,12 +304,15 @@ export function PreviewTable({ columns, rows, label, tableClassName }) {
     </div>
   );
 }
+export function Loading({ label = "Loading" }) {
+  return <CircularLoader aria-label={label} />;
+}
 export function MissingSchool() {
   const { loading, error, refetch } = useSchools();
   if (loading) {
     return (
       <Page>
-        <CircularLoader />
+        <Loading label="Loading schools" />
       </Page>
     );
   }

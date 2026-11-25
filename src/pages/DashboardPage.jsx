@@ -353,7 +353,7 @@ export function DashboardPage() {
       <OutboxPanel />
       <LastSent />
       <OfflineSave />
-      {loading && <CircularLoader />}
+      {loading && <CircularLoader aria-label="Loading" />}
       {error && (
         <NoticeBox error title="Could not load your schools">
           {error.message}
@@ -441,6 +441,11 @@ export function DashboardPage() {
               )}
             </div>
           </Panel>
+          <p className={classes.visuallyHidden} role="status">
+            {matches.length === 1
+              ? "1 school found"
+              : matches.length + " schools found"}
+          </p>
           {matches.length ? (
             <>
               <PreviewTable
