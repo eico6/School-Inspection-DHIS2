@@ -7,6 +7,7 @@ import {
   IconFileDocument16,
   IconView16,
   NoticeBox,
+  Pagination,
   SingleSelectField,
   SingleSelectOption,
 } from "@dhis2/ui";
@@ -42,15 +43,24 @@ export function SchoolPage() {
   return <SchoolLog school={school} />;
 }
 
+const PAGE_SIZE = 10;
+
 function SchoolLog({ school }) {
   const navigate = useNavigate();
   const [typeFilter, setTypeFilter] = useState("any");
+  const [page, setPage] = useState(1);
   const { entries, loading, error, refetch } = useSchoolHistory(school.id);
 
   const base = "/schools/" + school.id;
   const matches = entries.filter(
-    (entry) =>
-      typeFilter === "any" || entry.type === typeFilter,
+    (entry) => typeFilter === "any" || entry.type === typeFilter,
+  );
+  // The history is shown PAGE_SIZE inspections at a time.
+  const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visible = matches.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
   const reportPath = (entry) => base + "/report?event=" + entry.id;
 
@@ -114,7 +124,10 @@ function SchoolLog({ school }) {
               <SingleSelectField
                 label="Inspection type"
                 selected={typeFilter}
-                onChange={({ selected }) => setTypeFilter(selected)}
+                onChange={({ selected }) => {
+                  setTypeFilter(selected);
+                  setPage(1);
+                }}
               >
                 <SingleSelectOption value="any" label="All types" />
                 <SingleSelectOption value="Routine" label="Routine" />
@@ -145,7 +158,7 @@ function SchoolLog({ school }) {
                   width: "16%",
                 },
               ]}
-              rows={matches.map((entry) => ({
+              rows={visible.map((entry) => ({
                 id: entry.id,
                 date: (
                   <Link to={reportPath(entry)}>
@@ -176,9 +189,25 @@ function SchoolLog({ school }) {
               Try another inspection type.
             </NoticeBox>
           )}
-          <p className={classes.muted}>
-            Showing {matches.length} of {entries.length} inspections
-          </p>
+          {matches.length > 0 && (
+            <Pagination
+              page={currentPage}
+              pageCount={pageCount}
+              pageSize={PAGE_SIZE}
+              total={matches.length}
+              onPageChange={setPage}
+              hidePageSizeSelect
+              pageSummaryText={({ firstItem, lastItem, total }) =>
+                "Showing " +
+                firstItem +
+                "–" +
+                lastItem +
+                " of " +
+                total +
+                " inspections"
+              }
+            />
+          )}
         </>
       )}
     </Page>
